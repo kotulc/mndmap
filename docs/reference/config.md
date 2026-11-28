@@ -31,4 +31,5 @@ map:
 | `exclude` | none | pages or folders, under `content`, left off the map and out of lookup |
 | `strict` | `false` | fail the build on a link that names no page |
 | `map.width`, `map.height` | 800, 520 | the size a site map is laid out at |
+| `toggle` | none | an MDX component, by its path from `content`, put atop every page to switch it to its cards; each page's deck is written to `<assets>/cards/<page>.json`. See [Cards view](../guide/cards.md#cards-view) |
 | `cards` | `false` | also write the whole site as one deck, `<assets>/site.html`: folders, pages and their sections, zoomed through as cards; a card's address is its page's url and anchor |

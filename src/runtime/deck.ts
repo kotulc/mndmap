@@ -30,8 +30,13 @@ const TRACE = .7;
 const EASE = "cubic-bezier(.65,0,.35,1)";
 
 
+/** How a deck starts and stops: the card it opens at (else the url's hash, else the root), and a
+ *  signal that, aborted, stops it listening (for a host page that keeps running). */
+export type Run = { start?: string; signal?: AbortSignal };
+
+
 /** Run the deck in `host` (holding `.mm-viewport > .mm-world` and `.mm-panel`). */
-export function deck(host: HTMLElement, data: Deck) {
+export function deck(host: HTMLElement, data: Deck, { start, signal }: Run = {}) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const viewport = host.querySelector<HTMLElement>(".mm-viewport")!;
   const world = viewport.querySelector<HTMLElement>(".mm-world")!;
@@ -135,7 +140,7 @@ export function deck(host: HTMLElement, data: Deck) {
     over.querySelector("g")!.innerHTML = drawn.labels;
     trace(svg, over, first ? 450 : ms * TRACE, reduce);
     turn(side, panel(data, id), data.order.indexOf(id) >= data.order.indexOf(before), reduce || first);
-    if (location.hash.slice(1) !== id) history.replaceState(null, "", `#${id}`);
+    if (location.hash.slice(1) !== id) history.replaceState(history.state, "", `#${id}`);
     const through = via && boxes.get(via) ? fit(boxes.get(via)!, v) : null;
     fly(world, v, from ?? to, to, through, ms).then(() => { if (focus === id) level(to.s); });
   };
@@ -178,9 +183,9 @@ export function deck(host: HTMLElement, data: Deck) {
       ArrowLeft: () => step(-1), ArrowUp: () => step(-1), Escape: up, Backspace: up,
     };
     if (keys[e.key]) { e.preventDefault(); keys[e.key]!(); }
-  });
-  addEventListener("hashchange", () => show(decodeURIComponent(location.hash.slice(1)) || data.root));
-  new ResizeObserver(() => {
+  }, { signal });
+  addEventListener("hashchange", () => show(decodeURIComponent(location.hash.slice(1)) || data.root), { signal });
+  const resized = new ResizeObserver(() => {
     const v = view();
     const open = opened(focus);
     world.getAnimations().forEach((a) => a.finish());
@@ -188,19 +193,22 @@ export function deck(host: HTMLElement, data: Deck) {
     const shot = fit(boxes.get(framed(focus))!, v);
     world.style.transform = transform(shot, v);
     level(shot.s);
-  }).observe(viewport);
+  });
+  resized.observe(viewport);
+  signal?.addEventListener("abort", () => resized.disconnect());
 
   // A swipe across the drawing or the panel steps, as a feed is read on a phone
-  let start: { x: number; y: number } | null = null;
-  host.addEventListener("pointerdown", (e) => { start = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY }; });
+  let touch: { x: number; y: number } | null = null;
+  host.addEventListener("pointerdown", (e) => { touch = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY }; });
   host.addEventListener("pointerup", (e) => {
-    const dx = start ? e.clientX - start.x : 0;
-    if (start && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - start.y) * 1.5) step(dx < 0 ? 1 : -1);
-    start = null;
+    const dx = touch ? e.clientX - touch.x : 0;
+    if (touch && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - touch.y) * 1.5) step(dx < 0 ? 1 : -1);
+    touch = null;
   });
 
   // Arrival: the first card's blocks rise in one after another, then its lines draw
-  show(decodeURIComponent(location.hash.slice(1)) || data.root, true);
+  const hash = decodeURIComponent(location.hash.slice(1));
+  show([start, hash].find((id) => id && data.cards[id]) ?? data.root, true);
   if (!reduce) {
     [...blocks.values()].filter((el) => !el.hidden).forEach((el, i) => el.animate(
       [{ opacity: 0, transform: "translateY(14px) scale(.96)" }, { opacity: 1, transform: "none" }],

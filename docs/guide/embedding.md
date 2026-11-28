@@ -48,6 +48,8 @@ mndsite build --config mndsite.yaml --content build
 
 In mndsite's deploy workflow, the first line goes before its build step and `content:` points at `build`.
 
+For the [cards view](cards.md#cards-view), build with `--toggle ../components/custom/CardsView` and set mndsite's `components:` to a folder holding mndmap's `site/components/CardsView.jsx`. In this repo, `npm run dev` does both in a copy of mndsite (`dist/shell`, served at `localhost:7350`) and leaves the mndsite checkout untouched.
+
 ## The look
 
-Diagrams are set in mndflow's type and colour ramp: monospace text, neutral grounds, colour only as a thin mark. The dark theme is mndflow's `retro` (or `modern`, by `dark` in configuration); the light one its whiteprint.
+A deck in a cards view takes the host's colours and font. Diagrams elsewhere are set in mndflow's type and colour ramp: monospace text, neutral grounds, colour only as a thin mark. The dark theme is mndflow's `retro` (or `modern`, by `dark` in configuration); the light one its whiteprint.

@@ -31,6 +31,13 @@ const HEAD = 84;
 const GAP = 40;
 
 
+/** A deck's stage and narration panel, holding `poster` until the script draws the cards, and
+ *  `extra` over the stage. */
+export function stage(poster = "", extra = ""): string {
+  return `<div class="mm-deck"><div class="mm-viewport"><div class="mm-world">${poster}</div>${extra}`
+    + `<div class="mm-hint">← → step · Esc out · click a card</div></div><aside class="mm-panel" aria-live="polite"></aside></div>`;
+}
+
 /** The box of every card drawn, the root's at the origin. A card is drawn open (a box round its
  *  parts) when `open` says so, else closed (a block, its parts not drawn); by default all are open.
  *  `shape` is the width over height the layout should suit: a wide view gets more columns. */

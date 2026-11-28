@@ -32,6 +32,11 @@ const LADDERS: Record<Dark | "light", Ladder> = {
  *  at one lightness and chroma); later folders stay neutral rather than repeat one. */
 export const HUES = [210, 25, 290, 100];
 
+/** Each identity hue as `--mm-id` on `.mm-h1`… under `scope`, at the theme's `--mm-edge-l`. */
+export function identity(scope: string): string {
+  return HUES.map((h, i) => `${scope} .mm-h${i + 1}{--mm-id:oklch(var(--mm-edge-l) .14 ${h})}`).join("");
+}
+
 /** The drawing rules: grounds, boxes, chips, cards, routes, and their hover and current states. */
 const RULES = `
 svg.mm{display:block;max-width:100%;height:auto;margin:1.5rem auto}
@@ -65,8 +70,7 @@ svg.mm{display:block;max-width:100%;height:auto;margin:1.5rem auto}
 .mm .mm-dim{opacity:.28}
 .mm .mm-lit .mm-card,.mm .mm-lit .mm-chip{stroke:var(--mm-accent);fill:var(--mm-wash)}
 .mm .mm-route.mm-lit{stroke:var(--mm-accent)}
-${HUES.map((h, i) => `.mm .mm-h${i + 1}{--mm-id:oklch(var(--mm-edge-l) .14 ${h})}.mm .mm-h${i + 1} .mm-edge{fill:var(--mm-id)}`)
-    .join("")}`;
+${identity(".mm")}${HUES.map((h, i) => `.mm .mm-h${i + 1} .mm-edge{fill:var(--mm-id)}`).join("")}`;
 
 
 /** A ladder's named colours, each a literal. */

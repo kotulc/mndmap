@@ -11,6 +11,7 @@
  *  | the rest of the section | its detail, shown when the card is in focus |
  *  | a link to a heading in the page (`[pages](#build)`) | a relationship, labelled by the link's text |
  *  | a section naming another section's heading | a relationship, unlabelled |
+ *  | a fence in `drawn` (a flowchart, by its source) | its drawing, in the card's detail |
  *
  *  Card ids are the anchors the site gives the same headings, so a card and its section share a
  *  link. Links to other pages are checked and rewritten as the diagrams' are. */
@@ -49,9 +50,11 @@ export type Read = {
 };
 
 
-/** The page's text as a deck whose page links are relative to `from`. */
+/** The page's text as a deck whose page links are relative to `from`; fences whose source is in
+ *  `drawn` are shown as the HTML it holds for them. */
 export function deck(
   site: Site, page: Page, text: string, config: Config, from: string, href: string,
+  drawn = new Map<string, string>(),
 ): Read {
   const lexer = new Marked();
   const { content, data } = matter(text);
@@ -159,6 +162,9 @@ export function deck(
           const local = !/^([a-z][a-z+.-]*:|\/|#)/i.test(src);
           const to = local ? href_to(from, `/${posix.join(posix.dirname(page.path), src)}`, config.urls) : src;
           return `<img src="${to}" alt="${alt.replace(/"/g, "&quot;")}">`;
+        },
+        code({ text: source }) {
+          return drawn.get(source) ?? false;
         },
       },
     });

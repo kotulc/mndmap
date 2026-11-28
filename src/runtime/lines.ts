@@ -44,20 +44,20 @@ export function lines(deck: Deck, focus: string, frame: string, drawn: Map<strin
     ({ ...line, label: n > 1 ? `${line.label || "links"} +${n - 1}` : line.label }));
 }
 
-/** The lines as SVG paths, each from the side of one box facing the other, and the lit ones'
- *  labels midway. `k` is the text's counter-scale, so labels read at the same size at any zoom. */
+/** The lines as SVG paths, each a right-angled elbow from the side of one box facing the other,
+ *  and the lit ones' labels midway. `k` is the text's counter-scale, so labels read at the same size at any zoom. */
 export function draw(found: Line[], boxes: Map<string, Box>, k: number, focus: string): { paths: string; labels: string } {
   const drawn = found.map((l) => {
-    const [p, q, c1, c2] = ends(boxes.get(l.from)!, boxes.get(l.to)!);
+    const route = elbow(boxes.get(l.from)!, boxes.get(l.to)!);
     // A lit line is labelled near the card in focus, so the label stays in view as the line leaves it
-    const mid = bezier(p, c1, c2, q, l.from === focus ? .28 : l.to === focus ? .72 : .5);
+    const mid = along(route, l.from === focus ? .28 : l.to === focus ? .72 : .5);
     const size = 11 * k;
     const lw = measure(l.label, size) + 10 * k;
     const label = l.lit && l.label ? `<g class="mm-line-label${l.lit ? " mm-lit" : ""}"><rect x="${mid.x - lw / 2}" y="${mid.y - size}"`
       + ` width="${lw}" height="${size * 2}" rx="${3 * k}"/><text x="${mid.x}" y="${mid.y + size * .35}"`
       + ` style="font-size:${size}px">${esc(l.label)}</text></g>` : "";
     const path = `<path class="mm-line${l.lit ? " mm-lit" : ""}" pathLength="1"`
-      + ` d="M${p.x},${p.y}C${c1.x},${c1.y} ${c2.x},${c2.y} ${q.x},${q.y}"/>`;
+      + ` d="M${route.map((at) => `${at.x},${at.y}`).join("L")}"/>`;
     return { path, label };
   });
   return { paths: drawn.map((d) => d.path).join(""), labels: drawn.map((d) => d.label).join("") };
@@ -76,25 +76,29 @@ export function trace(paths: SVGElement, labels: SVGElement, delay: number, redu
 
 type Point = { x: number; y: number };
 
-/** Start, end and control points: out of the sides that face each other, across or down. */
-function ends(a: Box, b: Box): [Point, Point, Point, Point] {
+/** The elbow's corners: out of the sides that face each other, across or down, turning midway. */
+function elbow(a: Box, b: Box): Point[] {
   const dx = (b.x + b.w / 2) - (a.x + a.w / 2);
   const dy = (b.y + b.h / 2) - (a.y + a.h / 2);
   if (Math.abs(dx) / (a.w + b.w) >= Math.abs(dy) / (a.h + b.h)) {
     const p = { x: dx > 0 ? a.x + a.w : a.x, y: a.y + a.h / 2 };
     const q = { x: dx > 0 ? b.x : b.x + b.w, y: b.y + b.h / 2 };
-    const bend = Math.max(36, Math.abs(q.x - p.x) / 2) * Math.sign(dx || 1);
-    return [p, q, { x: p.x + bend, y: p.y }, { x: q.x - bend, y: q.y }];
+    const turn = (p.x + q.x) / 2;
+    return [p, { x: turn, y: p.y }, { x: turn, y: q.y }, q];
   }
   const p = { x: a.x + a.w / 2, y: dy > 0 ? a.y + a.h : a.y };
   const q = { x: b.x + b.w / 2, y: dy > 0 ? b.y : b.y + b.h };
-  const bend = Math.max(36, Math.abs(q.y - p.y) / 2) * Math.sign(dy || 1);
-  return [p, q, { x: p.x, y: p.y + bend }, { x: q.x, y: q.y - bend }];
+  const turn = (p.y + q.y) / 2;
+  return [p, { x: p.x, y: turn }, { x: q.x, y: turn }, q];
 }
 
-/** A point along a cubic curve. */
-function bezier(p: Point, c1: Point, c2: Point, q: Point, t: number): Point {
-  const u = 1 - t;
-  const at = (a: number, b: number, c: number, d: number) => u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d;
-  return { x: at(p.x, c1.x, c2.x, q.x), y: at(p.y, c1.y, c2.y, q.y) };
+/** The point `t` of the way along a path of straight runs. */
+function along(route: Point[], t: number): Point {
+  const runs = route.slice(1).map((q, i) => ({ p: route[i]!, q, n: Math.hypot(q.x - route[i]!.x, q.y - route[i]!.y) }));
+  let left = t * runs.reduce((sum, r) => sum + r.n, 0);
+  for (const { p, q, n } of runs) {
+    if (left <= n && n) return { x: p.x + (q.x - p.x) * left / n, y: p.y + (q.y - p.y) * left / n };
+    left -= n;
+  }
+  return route[route.length - 1]!;
 }
