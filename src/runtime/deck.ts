@@ -30,13 +30,14 @@ const TRACE = .7;
 const EASE = "cubic-bezier(.65,0,.35,1)";
 
 
-/** How a deck starts and stops: the card it opens at (else the url's hash, else the root), and a
- *  signal that, aborted, stops it listening (for a host page that keeps running). */
-export type Run = { start?: string; signal?: AbortSignal };
+/** How a deck starts and stops: the card it opens at (else the url's hash, else the root), a
+ *  signal that, aborted, stops it listening (for a host page that keeps running), and who to tell
+ *  of each card it focuses. */
+export type Run = { start?: string; signal?: AbortSignal; focused?: (id: string) => void };
 
 
 /** Run the deck in `host` (holding `.mm-viewport > .mm-world` and `.mm-panel`). */
-export function deck(host: HTMLElement, data: Deck, { start, signal }: Run = {}) {
+export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: Run = {}) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const viewport = host.querySelector<HTMLElement>(".mm-viewport")!;
   const world = viewport.querySelector<HTMLElement>(".mm-world")!;
@@ -141,6 +142,7 @@ export function deck(host: HTMLElement, data: Deck, { start, signal }: Run = {})
     trace(svg, over, first ? 450 : ms * TRACE, reduce);
     turn(side, panel(data, id), data.order.indexOf(id) >= data.order.indexOf(before), reduce || first);
     if (location.hash.slice(1) !== id) history.replaceState(history.state, "", `#${id}`);
+    focused?.(id);
     const through = via && boxes.get(via) ? fit(boxes.get(via)!, v) : null;
     fly(world, v, from ?? to, to, through, ms).then(() => { if (focus === id) level(to.s); });
   };
@@ -151,7 +153,7 @@ export function deck(host: HTMLElement, data: Deck, { start, signal }: Run = {})
   const pages = new Map(Object.entries(data.hrefs ?? {})
     .map(([url, h]) => [new URL(h, location.href).pathname, url]));
   const carded = (a: HTMLAnchorElement) => {
-    const to = new URL(a.href);
+    const to = new URL(a.getAttribute("href")!, location.href);
     const url = to.origin === location.origin ? pages.get(to.pathname) : undefined;
     const id = url !== undefined && to.hash ? `${url}#${decodeURIComponent(to.hash.slice(1))}` : url;
     return id !== undefined && data.cards[id] ? id : url;

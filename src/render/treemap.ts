@@ -120,7 +120,7 @@ function box({ b, x, y, w, h }: Cell, view: MapView): string {
   const title = `<text class="mm-title" x="${x + PAD}" y="${y + 16}">${esc(name)}`
     + `<tspan class="mm-quiet"> ${count(b)}</tspan></text>`;
   const index = b.kids.find((k) => k.page?.url === b.path);
-  return `<rect class="mm-box" x="${x + .5}" y="${y + .5}" width="${w - 1}" height="${h - 1}" rx="4"/>`
+  return `<rect class="mm-box" x="${x + .5}" y="${y + .5}" width="${Math.max(0, w - 1)}" height="${Math.max(0, h - 1)}" rx="4"/>`
     + (view.zoom ? `<a data-zoom="${b.path}" tabindex="0">${title}</a>`
       : index ? `<a href="${view.href(b.path)}">${title}</a>` : title);
 }
@@ -155,7 +155,7 @@ function shut({ b, x, y, w, h }: Cell, view: MapView): string {
 
 /** A chip's ground and its colour edge on the left. */
 function frame(x: number, y: number, w: number, h: number): string {
-  return `<rect class="mm-chip" x="${x + .5}" y="${y + .5}" width="${w - 1}" height="${h - 1}" rx="3"/>`
+  return `<rect class="mm-chip" x="${x + .5}" y="${y + .5}" width="${Math.max(0, w - 1)}" height="${Math.max(0, h - 1)}" rx="3"/>`
     + `<rect class="mm-edge" x="${x}" y="${y}" width="3" height="${h}" rx="1.5"/>`;
 }
 

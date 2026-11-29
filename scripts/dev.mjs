@@ -1,18 +1,17 @@
-/** Serve `npm run try`'s output, alone and inside an mndsite shell; rebuild on every edit.
+/** Serve `npm run try`'s output inside mndmap's copy of mndsite; rebuild on every edit.
  *
- *  Usage: npm run dev [-- ../mndsite]
- *  Watches src/, samples/, site/ and the site's docs. The gallery is at http://localhost:7342,
- *  the shell (see scripts/shell.mjs) at http://localhost:7350. */
+ *  Usage: npm run dev
+ *  Watches src/, samples/ and the copy's docs/ and site/; the site (see scripts/shell.mjs) is at
+ *  http://localhost:7350, and reloads itself as ingest rewrites its pages. */
 
 import { execFileSync } from "node:child_process";
 import { existsSync, watch } from "node:fs";
-import { resolve } from "node:path";
-import { createServer } from "vite";
-import { export_shell, ingest_shell, serve_shell } from "./shell.mjs";
+import { createServer } from "node:net";
+import { join } from "node:path";
+import { ingest_shell, prepare_shell, serve_shell, shell } from "./shell.mjs";
 
 
-const site = resolve(process.argv[2] ?? "../mndsite");
-const gallery = "/build/_assets/mndmap/index.html";
+const PORT = 7350;
 let timer = null;
 
 
@@ -20,35 +19,32 @@ let timer = null;
 function rebuild() {
   try {
     execFileSync("npm", ["run", "build", "--silent"], { stdio: "inherit", shell: true });
-    execFileSync(process.execPath, ["scripts/try.mjs", site], { stdio: "inherit" });
+    execFileSync(process.execPath, ["scripts/try.mjs"], { stdio: "inherit" });
     ingest_shell();
-    return true;
   } catch {
     console.log("[dev] build failed; waiting for the next edit");
-    return false;
   }
 }
 
-export_shell(site);
+// One dev at a time: a second would rebuild and clear the copy under the first
+const busy = await new Promise((done) => {
+  const probe = createServer().once("error", () => done(true));
+  probe.listen(PORT, () => probe.close(() => done(false)));
+});
+if (busy) {
+  console.log(`[dev] :${PORT} is in use (another npm run dev?); stop it first`);
+  process.exit(1);
+}
+
+prepare_shell();
 rebuild();
-const next = serve_shell(7350);
+const next = serve_shell(PORT);
 process.on("exit", () => next.kill());
 
-// Serve dist/try (not build/, which each build replaces); reloads come from the rebuilds below
-const server = await createServer({
-  configFile: false,
-  root: resolve("dist/try"),
-  server: { port: 7342, open: gallery, watch: null },
-});
-await server.listen();
-server.printUrls();
-
-// Any edit: rebuild once things settle, then reload every open page
-for (const dir of ["src", "samples", "site", resolve(site, "docs")].filter(existsSync)) {
+// Any edit: rebuild once things settle (not the copy's pages/, which ingest writes)
+for (const dir of ["src", "samples", join(shell, "docs"), join(shell, "site")].filter(existsSync)) {
   watch(dir, { recursive: true }, () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (rebuild()) server.ws.send({ type: "full-reload" });
-    }, 200);
+    timer = setTimeout(rebuild, 200);
   });
 }

@@ -48,7 +48,7 @@ mndsite build --config mndsite.yaml --content build
 
 In mndsite's deploy workflow, the first line goes before its build step and `content:` points at `build`.
 
-For the [cards view](cards.md#cards-view), build with `--toggle ../components/custom/CardsView` and set mndsite's `components:` to a folder holding mndmap's `site/components/CardsView.jsx`. In this repo, `npm run dev` does both in a copy of mndsite (`dist/shell`, served at `localhost:7350`) and leaves the mndsite checkout untouched.
+For the [cards view](cards.md#cards-view), build with `--toggle ../components/custom/CardsView` and give mndsite the `CardsView.jsx` component (in this repo, `mndsite/site/components/`). `npm run dev` does both in mndmap's copy of mndsite (`mndsite/`, served at `localhost:7350`).
 
 ## The look
 

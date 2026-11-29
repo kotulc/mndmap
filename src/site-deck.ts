@@ -18,11 +18,13 @@ import type { Config } from "./config.js";
 import { href, published } from "./links.js";
 import type { Card, Deck } from "./render/blocks.js";
 import { esc } from "./render/text.js";
-import type { Site } from "./site.js";
+import type { Page, Site } from "./site.js";
 
 
-/** The site's deck, its page links relative to `from`. */
-export function site_deck(site: Site, config: Config, from: string): Deck {
+/** The site's deck, its page links relative to `from`; `drawn` gives each page's drawn fences. */
+export function site_deck(
+  site: Site, config: Config, from: string, drawn: (page: Page) => Map<string, string> = () => new Map(),
+): Deck {
   const cards: Record<string, Card> = {};
   const add = (id: string, title: string, parent: string | null): Card => {
     const card: Card = {
@@ -45,7 +47,7 @@ export function site_deck(site: Site, config: Config, from: string): Deck {
   const reached: { node: string; url: string; hash?: string }[] = [];
   for (const page of site.pages) {
     hrefs[page.url] = href(from, published(page.url, config.urls), config.urls);
-    const read = page_deck(site, page, readFileSync(page.file, "utf8"), config, from, hrefs[page.url]!);
+    const read = page_deck(site, page, readFileSync(page.file, "utf8"), config, from, hrefs[page.url]!, drawn(page));
     const own = page.url === page.dir ? cards[folder(page.dir)]! : add(page.url, page.title, folder(page.dir));
 
     // The page's ids made the site's: its root is the page's card, the rest the page's url and id;

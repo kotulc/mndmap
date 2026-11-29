@@ -1,46 +1,34 @@
-/** Run mndsite as a read-only shell around mndmap's output, in an exported copy.
+/** Run mndmap's copy of mndsite (`mndsite/`, copied from its c797ebc, updated to c51867c) around mndmap's output.
  *
- *  `../mndsite` is only read: its HEAD is exported (`git archive`) into dist/shell, its
- *  node_modules are linked, and the copy gets its own mndsite.yaml (content: dist/try/build;
- *  components: the copy's own plus mndmap's site/components). Ingest and `next dev` run there. */
+ *  The copy is ours to change; its mndsite.yaml points content at dist/try/build. Its packages
+ *  are installed once per lockfile, and Next starts on a fresh cache each time. */
 
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 
-const shell = resolve("dist/shell");
-const stamp = join(shell, ".commit");
-const components = resolve("site/components");
+export const shell = resolve("mndsite");
+const installed = join(shell, "node_modules/.lock-hash");
 
 
-/** Export the site's HEAD into dist/shell, unless that commit is already there. */
-export function export_shell(site) {
-  const commit = execFileSync("git", ["-C", site, "rev-parse", "HEAD"]).toString().trim();
-  if (existsSync(stamp) && readFileSync(stamp, "utf8") === commit) return;
-
-  // Drop the node_modules link on its own first, so removing the copy never reaches the site
-  rmSync(join(shell, "node_modules"), { force: true });
-  rmSync(shell, { recursive: true, force: true });
-  mkdirSync(shell, { recursive: true });
-
-  const archive = execFileSync("git", ["-C", site, "archive", "--format=tar", commit], { maxBuffer: 1 << 30 });
-  execFileSync("tar", ["-xf", "-"], { cwd: shell, input: archive });
-  symlinkSync(join(site, "node_modules"), join(shell, "node_modules"), "junction");
+/** Install the copy's packages when its lockfile changed, and drop Next's cache. */
+export function prepare_shell() {
+  const lock = createHash("sha1").update(readFileSync(join(shell, "package-lock.json"))).digest("hex");
+  if (!existsSync(installed) || readFileSync(installed, "utf8") !== lock) {
+    console.log("[shell] installing mndsite's packages (once per lockfile)");
+    execFileSync("npm", ["ci", "--no-audit", "--no-fund"], { cwd: shell, stdio: "inherit", shell: true });
+    writeFileSync(installed, lock);
+  }
+  rmSync(join(shell, ".next-dev"), { recursive: true, force: true });
   // Ingest's reading-cards step needs Next to find pages/ before ingest has written it
-  mkdirSync(join(shell, "pages"));
-
-  // The copy's config, with content pointed at mndmap's build
-  const yaml = readFileSync(join(shell, "mndsite.yaml"), "utf8");
-  writeFileSync(join(shell, "mndsite.yaml"), yaml.replace(/^content: .*$/m, "content: ../try/build"));
-  writeFileSync(stamp, commit);
-  console.log(`[shell] exported mndsite ${commit.slice(0, 7)} into dist/shell`);
+  mkdirSync(join(shell, "pages"), { recursive: true });
 }
 
 
-/** Lay mndmap's components over the copy's own, then ingest the try build. */
+/** Ingest the try build into the copy. */
 export function ingest_shell() {
-  if (existsSync(components)) cpSync(components, join(shell, "site/components"), { recursive: true });
   execFileSync(process.execPath, ["scripts/ingest.js"], { cwd: shell, stdio: "inherit" });
 }
 

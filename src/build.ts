@@ -1,11 +1,11 @@
 /** A build: the content folder copied to `out` with every diagram fence drawn in its page, each
  *  diagram's own page and the gallery written under the assets folder. With a `toggle`, every page
- *  also carries a cards view: the component atop it, its deck beside the assets. A site build then
- *  reads `out` as its content, as it would any markdown. */
+ *  also carries a cards view: the component atop it, the site's deck beside the assets. A site
+ *  build then reads `out` as its content, as it would any markdown. */
 
 import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
-import { deck as page_deck } from "./cards.js";
+import { drawing } from "./cards.js";
 import type { Config } from "./config.js";
 import { DECK_CSS } from "./deck-style.js";
 import { diagrams, type Diagram, type Skipped } from "./diagrams.js";
@@ -46,7 +46,7 @@ export async function build(config: Config): Promise<Report> {
   writeFileSync(join(config.out, MARK), "Built by mndmap: this folder is replaced on every build.\n");
 
   // Each page's fences swapped for their drawings, in the copy; with a toggle, every page carries
-  // it, and a cards fence is dropped (the cards view shows the page's deck)
+  // it, and a cards fence is dropped (the cards view shows the page's cards)
   const by_page = Map.groupBy(report.found, (d) => d.page);
   for (const at of config.toggle ? report.site.pages : [...by_page.keys()]) {
     const swaps = (by_page.get(at) ?? []).map((d) => ({ fence: d.fence, with: config.toggle && d.deck ? "" : embed(d, config) }));
@@ -61,9 +61,10 @@ export async function build(config: Config): Promise<Report> {
   writeFileSync(join(assets, "index.html"), gallery(report.found, config, report.site.title));
   if (config.cards) {
     const at = `/${config.assets}/site.html`;
-    writeFileSync(join(assets, "site.html"), site_page(site_deck(report.site, config, at), config));
+    const deck = site_deck(report.site, config, at, drawings(report.found, config, at));
+    writeFileSync(join(assets, "site.html"), site_page(deck, config));
   }
-  if (config.toggle) views(report, config, assets);
+  if (config.toggle) await views(report, config, assets);
   return report;
 }
 
@@ -79,37 +80,34 @@ function embed(d: Diagram, config: Config): string {
     + ` loading="lazy" frameBorder="0"></iframe>`;
 }
 
-/** A page's name under the assets' `cards/` folder. */
-function stem(page: Page): string {
-  return page.path.replace(/\.mdx?$/i, "");
-}
-
 /** The page with the toggle atop it, after any frontmatter: the component imported (its path from
- *  the page) and placed, told where the assets and the page's deck are. */
+ *  the page) and placed, told where the assets are and the page's card in the site's deck. */
 function toggled(text: string, page: Page, config: Config): string {
   const component = "../".repeat(page.path.split("/").length - 1) + config.toggle;
   const assets = href(published(page.url, config.urls), `/${config.assets}`, config.urls);
   const head = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(text)?.[0] ?? "";
-  return `${head}\nimport CardsView from "${component}"\n\n<CardsView assets="${assets}" deck="${stem(page)}" />\n\n`
+  return `${head}\nimport CardsView from "${component}"\n\n<CardsView assets="${assets}" page="${page.url}" />\n\n`
     + text.slice(head.length);
 }
 
-/** What the cards views load: the script, the styles (the host sets the colours) and each page's
- *  deck, its links relative to the page and its flowcharts drawn. */
-function views(report: Report, config: Config, assets: string) {
+/** Each page's flowcharts and site maps drawn from `from`, by fence, for its cards. */
+function drawings(found: Diagram[], config: Config, from: string): (page: Page) => Map<string, string> {
+  const by_page = Map.groupBy(found.filter((d) => d.kind !== "deck"), (d) => d.page);
+  return (page) => new Map((by_page.get(page) ?? [])
+    .map((d) => [drawing(d.fence.lang, d.fence.body), inline(d.draw(from), config)]));
+}
+
+/** What the cards views load: the script, the styles (the host sets the colours) and the site's
+ *  deck, `site.json`, its links from the site's root (`base`, else `/`) so it reads the same from
+ *  every page. */
+async function views(report: Report, config: Config, assets: string) {
   copyFileSync(new URL("./runtime.js", import.meta.url), join(assets, "runtime.js"));
   const eyebrow = ".mm-hosted .mm-eyebrow{color:var(--mm-dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase}";
   writeFileSync(join(assets, "cards.css"), identity(".mm-hosted") + eyebrow + DECK_CSS);
-  const by_page = Map.groupBy(report.found, (d) => d.page);
-  for (const page of report.site.pages) {
-    const from = published(page.url, config.urls);
-    const flows = (by_page.get(page) ?? []).filter((d) => d.kind === "flow");
-    const drawn = new Map(flows.map((d) => [d.fence.body, inline(d.draw(from), config)]));
-    const read = page_deck(report.site, page, readFileSync(page.file, "utf8"), config, from, from, drawn);
-    const file = join(assets, "cards", `${stem(page)}.json`);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(read.deck));
-  }
+  const rooted = { ...config, urls: { ...config.urls, base: config.urls.base ?? "/" } };
+  const { found } = await diagrams(report.site, rooted);
+  const deck = site_deck(report.site, rooted, "/", drawings(found, rooted, "/"));
+  writeFileSync(join(assets, "site.json"), JSON.stringify(deck));
 }
 
 /** Empty `out` for a build, refusing a folder a build did not make or the content itself. */

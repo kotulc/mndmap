@@ -11,7 +11,7 @@
  *  | the rest of the section | its detail, shown when the card is in focus |
  *  | a link to a heading in the page (`[pages](#build)`) | a relationship, labelled by the link's text |
  *  | a section naming another section's heading | a relationship, unlabelled |
- *  | a fence in `drawn` (a flowchart, by its source) | its drawing, in the card's detail |
+ *  | a fence in `drawn` (a flowchart or site map) | its drawing, in the card's detail |
  *
  *  Card ids are the anchors the site gives the same headings, so a card and its section share a
  *  link. Links to other pages are checked and rewritten as the diagrams' are. */
@@ -50,8 +50,8 @@ export type Read = {
 };
 
 
-/** The page's text as a deck whose page links are relative to `from`; fences whose source is in
- *  `drawn` are shown as the HTML it holds for them. */
+/** The page's text as a deck whose page links are relative to `from`; a fence `drawn` holds (by
+ *  `drawing(lang, source)`) is shown as its drawing. */
 export function deck(
   site: Site, page: Page, text: string, config: Config, from: string, href: string,
   drawn = new Map<string, string>(),
@@ -127,7 +127,7 @@ export function deck(
     const head = t.type === "heading" ? t as Tokens.Heading : null;
     const id = head ? slugger.slug(plain(head.text)) : "";
     if (head && head.depth <= DEEPEST && (head.depth > 1 || !order.length)) open(id, plain(head.text), head.depth);
-    else if (t.type === "code" && /^(cards|sitemap)\b/.test(String((t as Tokens.Code).lang ?? ""))) continue;
+    else if (t.type === "code" && /^cards\b/.test(String((t as Tokens.Code).lang ?? ""))) continue;
     else if (at) {
       if (t.type !== "space" && !opens.has(at.id)) opens.set(at.id, t.type);
       const took = split(t, tokens[i + 1], at);
@@ -163,8 +163,8 @@ export function deck(
           const to = local ? href_to(from, `/${posix.join(posix.dirname(page.path), src)}`, config.urls) : src;
           return `<img src="${to}" alt="${alt.replace(/"/g, "&quot;")}">`;
         },
-        code({ text: source }) {
-          return drawn.get(source) ?? false;
+        code({ text: source, lang }) {
+          return drawn.get(drawing(lang ?? "", source)) ?? false;
         },
       },
     });
@@ -183,6 +183,11 @@ export function deck(
   }
   mentions(cards, headed);
   return { deck: { title: cards[order[0]!]!.title, root: order[0]!, cards, order, source: href }, links, pages };
+}
+
+/** A drawn fence's key: its language (the first word, as fences reads it) and its source. */
+export function drawing(lang: string, source: string): string {
+  return `${lang.trim().split(/\s+/)[0]!.toLowerCase()}\n${source}`;
 }
 
 /** What a card without a meaning holds, told in a line: its parts (steps, when every part is one

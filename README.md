@@ -28,9 +28,9 @@ node dist/cli.js check <content>          # broken links, for CI
 
 `npm run demo` builds `docs/` into `dist/demo`; open `dist/demo/_assets/mndmap/index.html` for the gallery.
 
-`npm run try` builds mndsite's own docs (read from `../mndsite/docs`, never written) with `samples/mndsite/` laid over them into `dist/try/build`, the site deck included.
+`npm run try` builds mndsite's own docs (from the copy in `mndsite/docs`) with `samples/mndsite/` laid over them into `dist/try/build`, the site deck included.
 
-`npm run dev` does the same on every edit in `src/`, `samples/` or those docs, and serves the result: http://localhost:7342/build/_assets/mndmap/site.html is the site deck, `.../index.html` the gallery.
+`npm run dev` does the same on every edit in `src/`, `samples/` or those docs, and serves the result in mndmap's copy of mndsite (`mndsite/`) at http://localhost:7350.
 
 `--cards` also writes the whole site as one deck, `<assets>/site.html`.
 
@@ -54,7 +54,7 @@ node dist/cli.js check <content>          # broken links, for CI
 | `src/render/` | shared by build and page script: deck layout, the treemap, the theme, text fitting, icons |
 | `src/runtime/` | the script inside each diagram page: the deck (camera, lines, panel), theme, map, flow |
 | `samples/mndsite/` | pages laid over mndsite's docs by `npm run try`: About as written (the target) and rewritten, and the site map |
-| `scripts/try.mjs`, `scripts/dev.mjs` | build mndsite's docs with the samples; and that, served and rebuilt on edit |
+| `scripts/try.mjs`, `scripts/dev.mjs`, `scripts/shell.mjs` | build mndsite's docs with the samples; and that, served and rebuilt on edit; running the `mndsite/` copy (install, ingest, `next dev`) |
 | `docs/` | the guide, and the demo content |
 
 
@@ -63,4 +63,4 @@ node dist/cli.js check <content>          # broken links, for CI
 | Project | Role |
 |---|---|
 | **mndflow** | the look: colour ramp, monospace type, chips, cards and boxes follow its design language |
-| **mndsite** | a shell: publishes mndmap's output as any other content; mndmap never edits it |
+| **mndsite/** | a copy of mndsite, decoupled from its repo: publishes mndmap's output, and holds the cards view's adapter |

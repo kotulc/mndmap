@@ -37,7 +37,7 @@ It hands [MDX pages](#build) to Build.
 | a section naming another section's heading | a relationship, unlabelled |
 | a link to another page | a link in the panel, checked like any other |
 
-A Mermaid flowchart in a section is drawn in the card's detail, not shown as its source.
+A Mermaid flowchart or a `sitemap` fence in a section is drawn in the card's detail, not shown as its source.
 
 Pages are read as they are written: nothing needs reshaping. Only unambiguous structure becomes parts or lines; the rest stays as detail. Closed, a card says the page's `description` (at the root), else its meaning, else what it holds ("14 parts: …", "a table of 7 (Concern, Owner)").
 
@@ -45,16 +45,19 @@ With `cards` set in [configuration](../reference/config.md), the whole site is a
 
 ## Cards view
 
-With `toggle` set in [configuration](../reference/config.md), every page carries a **Page | Cards** switch instead of needing a fence. Cards replaces the page's text with its deck, in the site's own colours and font; Page puts the text back.
+With `toggle` set in [configuration](../reference/config.md), every page carries a **Page | Cards** switch (top right) instead of needing a fence. Cards replaces the page's text with the site's deck, opened at this page, in the site's own colours and font; Page puts the text back.
 
 | | |
 |---|---|
-| where it opens | the section being read (the last heading in the top third of the window) |
-| where it closes | the heading of the card in focus (a part's, its card's) |
-| remembered | the reader's choice holds across pages; a link in a card opens its page as cards |
+| where it opens | the section being read (the last heading in the top third of the window), else the page's card |
+| zooming out | Esc from the page's card goes to its folder, then the site; any page's cards can be walked into |
+| where you are | the address and sidebar follow the card in focus (the panel's breadcrumbs show its place): its page, folder (`/features/`) or the site (`/`); the page loaded stays, so the deck runs on |
+| the window | the deck fills it between the navbar and the support banner; the page doesn't scroll and the footer is hidden |
+| where it closes | the page and heading of the card in focus (a part's, its card's): another page by the router, a folder or the site on this page; "Read the page ↗" does the same |
+| remembered | the reader's choice holds across pages |
 | a `cards` fence | dropped from the page: the cards view shows the deck |
 
-`toggle` names an MDX component, by its path from the content folder; the build imports it atop each page and tells it where the page's deck is (`_assets/mndmap/cards/<page>.json`). mndmap supplies mndsite's (`site/components/CardsView.jsx`, synced by mndsite's `components:`). It loads the deck's script and styles from the assets, sets the deck's colours (`--mm-*`) from the site's, and mounts the deck with `mndmap.mount(element, deck, { start, signal })`.
+`toggle` names an MDX component, by its path from the content folder; the build imports it atop each page and tells it the assets folder and the page's url. The site's deck is written once, `_assets/mndmap/site.json`, its links from the site's root (`base`, else `/`) so it reads the same from every page; while it is open, the url's hash is the card in focus (`#/about#ingest`). mndsite's is in this repo's copy (`mndsite/site/components/CardsView.jsx`, synced by mndsite's `components:`). It loads the deck's script and styles from the assets, sets the deck's colours (`--mm-*`) from the site's, and mounts the deck with `mndmap.mount(element, deck, { start, signal, focused })`; `focused(id)` hears of each card focused.
 
 ## Reading a deck
 
