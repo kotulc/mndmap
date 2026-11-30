@@ -8,10 +8,11 @@
 | Built | State |
 |---|---|
 | **cards view** (`--toggle`) | every page carries a **Page \| Cards** switch (top right, under the navbar); Cards fills the article column with the site's deck (`site.json`) at this page, in the site's colours and font; opens at the section being read, Esc zooms out to the folder and site; the address and sidebar follow the card in focus; the deck fills the window (no page scroll); leaving lands on the page and heading of the card in focus; remembered across pages |
-| **page decks** | headings → cards; inferred parts (term lists, numbered steps, labelled lists); mention lines (right-angled); card faces; flowcharts and site maps drawn inside cards; camera, panel, keys, swipe, hash per card |
-| **site deck** (`--cards`) | `_assets/mndmap/site.html`: site → folders → pages → sections → parts; Esc zooms out; page links as lines |
-| **runtime** | one script: standalone diagram pages, or `mndmap.mount(el, deck, { start, signal, focused })` in a host page; colours from `--mm-*` tokens the host sets |
+| **page decks** | headings → cards; only pages and sections are cards (lists are detail); relationships (links, mentions; listed in the panel, not drawn: see step 4); card faces; flowcharts and site maps drawn inside cards; camera, panel, keys, swipe, hash per card |
+| **site deck** (`--cards`) | `_assets/mndmap/site.html`: site → folders → pages → sections; Esc zooms out; page links as lines |
+| **runtime** | one script: standalone diagram pages, or `mndmap.mount(el, deck, { start, signal, focused, layout })` in a host page; colours from `--mm-*` tokens the host sets |
 | **shell** | `mndsite/`: a copy of mndsite (from its `c797ebc`, updated to `c51867c` as a patch), committed here and ours to change; `mndsite.yaml` content is the try build. `npm run dev` installs its packages (once per lockfile), clears Next's cache, ingests and runs `next dev` on :7350; refuses to start while :7350 is taken |
+| **scenes** | every card with pages or sections is a scene filling the stage (`runtime/scene.ts`): those as tiles (`render/tiles.ts`, sized so every name fits the window), filled with their text and chips before it is shown; folders with room are boxes of tiles. Moving is one zoom (`runtime/camera.ts`): a window grows from the card to the stage, each scene moving as a rigid picture, so nothing shuffles or pops in |
 | flows, site map | Mermaid flowcharts; treemap of the site (```` ```sitemap ````) |
 | not yet | tests (design still moving); a commit of this work |
 
@@ -37,23 +38,24 @@
 |---|---|---|
 | 0 | **commit and check in Firefox**: commit this work (with `mndsite/`); confirm the cards view and the sidebar following in Firefox, where the React error was seen | committed; no errors in Firefox |
 | 1 | **mndsite's reading cards**: mndsite now has collapsible section cards of its own; decide how they and the deck relate | one story for "cards" across both |
-| 2 | **content the cards miss**: MDX lines (`import …`, JSX) show as text; numbered-step titles clip | every page's cards say what its text says |
-| 3 | **site deck or treemap**: the site deck now backs the cards view; does the treemap stay (a `sitemap` card), and should drawings in cards take the host's theme? | one is chosen |
-| 4 | the open questions below, then tests once the shape holds | |
+| 2 | **content the cards miss**: JSX shows as text | every page's cards say what its text says |
+| 3 | **scenes, rough edges**: in short, narrow windows (820×1180) a scene of many tiles leaves some with only a name; a tile with little to say stays part empty; a folder's tiles are arranged anew in its own scene (a fade, not a move); tables show two columns in a tile | the overview reads at a glance in any window |
+| 4 | **relationship lines**: no longer drawn (they said nothing legible); `runtime/lines.ts` is kept, unused. Decide what is drawn, when, and how | a reader can say what a line means |
+| 5 | the open questions below, then tests once the shape holds | |
 
 
 ## Open questions
 
 | Question | Notes |
 |---|---|
-| step titles | numbered items are whole sentences, clipped on blocks; "Step n" with the sentence as the face is the alternative |
-| tables | a table is detail today; its first column as parts is possible but riskier |
 | drawings in cards | flowcharts and site maps keep mndflow's look inside a themed deck, and a treemap is small in the panel; draw them from the host's tokens, larger? |
 | a shown address, reloaded | the address follows the focus by shallow routing; reloading a folder's address opens mndsite's redirect to its first page, the site's its landing page (`landing_page`), in the view last chosen |
 | lines through cards | right-angled lines can cross the cards between their ends; route round them? |
 | folder routes | `/updates` and `/features` are reported broken by mndmap, though mndsite now redirects folders to their first page |
 | `cards` fence | with the cards view on every page, the fence is dropped; keep it for sites without a toggle? |
-| site deck size | 394 cards, ~360 KB (`site.json`), loaded once per visit; load a page's cards as it opens once sites grow |
+| `sitemap` fence | the overview is now a treemap; does the fence (and `render/treemap.ts`) stay? |
+| hues past four | eight hues now, cycling; only the first four are validated for colour-blind separation |
+| site deck size | 200 cards, ~226 KB (`site.json`), loaded once per visit; load a page's cards as it opens once sites grow |
 
 
 ## Known issues
@@ -75,11 +77,11 @@
 
 | Direction | Ideas |
 |---|---|
-| **card sources** | headings and lists (now); agent-proposed cards, reviewed |
-| **card kinds** | system block and steps (now); concept (a glossary); decision (context, choice, consequence); example (code and output); update (a feed post, for Trendly) |
+| **card sources** | headings (now); agent-proposed cards, reviewed |
+| **card kinds** | system block (now); concept (a glossary); decision (context, choice, consequence); example (code and output); update (a feed post, for Trendly) |
 | **relationships** | written links (labelled), mentions and page links (unlabelled), drawn at right angles, now; typed relations drawn in their own dash, as mndflow does |
 | **inside a card** | flows and code in the panel; a small drawing that comes forward as the card is approached; images |
 | **presentations** | narrated paths through a deck (stops and steps, as mndflow's presentations); play / pause; a link to any step |
-| **layouts** | grid (now); a flow layout for steps; a radial one for concepts; chosen by what the content is |
+| **layouts** | map and page grid (now); a flow layout for steps; a radial one for concepts; chosen by what the content is |
 | **portability** | `mndmap.mount` and `--mm-*` tokens now; a web component; adapters for hosts other than mndsite |
 | **back to mndflow** | which motions to port (layout morph, rising flight, line draw-in, panel turn); a shared motion and token module |

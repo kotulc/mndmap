@@ -5,7 +5,7 @@ description: Cards and diagrams for static documentation, drawn from its markdow
 
 # mndmap
 
-Cards and diagrams for static documentation, drawn from the markdown it is published from. Add a `cards` fence and a page becomes a deck of bite-sized cards, one per heading, that open to show their parts and draw their relationships; a Mermaid flowchart or a `sitemap` fence is drawn the same way. mndmap links everything to the site's pages, checks the links, and hands the site back as markdown for any static site builder to publish.
+Cards and diagrams for static documentation, drawn from the markdown it is published from. Add a `cards` fence and a page becomes a deck of bite-sized cards, one per heading, that open to show their sections and list what is related; a Mermaid flowchart or a `sitemap` fence is drawn the same way. mndmap links everything to the site's pages, checks the links, and hands the site back as markdown for any static site builder to publish.
 
 ## Site map
 

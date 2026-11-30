@@ -13,7 +13,7 @@
 
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
-import { deck as page_deck, digest } from "./cards.js";
+import { deck as page_deck } from "./cards.js";
 import type { Config } from "./config.js";
 import { href, published } from "./links.js";
 import type { Card, Deck } from "./render/blocks.js";
@@ -80,12 +80,11 @@ export function site_deck(
     if (cards[to] && to !== node && !card.to.some((t) => t.id === to)) card.to.push({ id: to, label: "" });
   }
 
-  // Reading order, depth and colour from the root down; a folder without a page says what it holds
+  // Reading order, depth and colour from the root down
   const order: string[] = [];
   const walk = (id: string, depth: number, hue: number) => {
     const card = cards[id]!;
     Object.assign(card, { depth, hue });
-    card.face ||= digest(card, [], cards);
     order.push(id);
     card.kids.forEach((k, i) => walk(k, depth + 1, depth === 0 ? i + 1 : hue));
   };

@@ -26,6 +26,7 @@ height:calc(100vh - var(--nextra-navbar-height) - var(--support-banner-height, 0
 flex:1;min-height:0}
 .dark .mm-hosted{--mm-edge-l:.72}
 .mm-hosted .mm-deck{height:100%}
+@media (max-width:980px){.mm-hosted .mm-viewport{padding-top:60px}}
 html.mm-cards article.nextra-content>main,html.mm-cards .nextra-toc,html.mm-cards footer{display:none}
 html.mm-cards{overflow:hidden}
 html.mm-cards :has(>article.nextra-content){padding-right:0}
@@ -63,10 +64,10 @@ function reading() {
   }).map(el => el.id)
 }
 
-/** Where a site card is read: its page's url and heading (a part's is its card's). */
+/** Where a site card is read: its page's url and heading. */
 function place(id) {
   const [url, anchor = ''] = id.split('#')
-  return { url, heading: anchor.split('.')[0] }
+  return { url, heading: anchor }
 }
 
 /** The address a card is shown at: its page's, else its folder's (the site's for the root). */

@@ -3,15 +3,15 @@
  *  Shared by the build (the poster, a static picture of the deck) and the deck's page script. */
 
 import { esc, fit } from "./text.js";
+import { HUES } from "./theme.js";
 
 
 /** One card: what it is called, its one-line meaning and its detail (both HTML), what its block
- *  says closed (escaped text), where it sits, its parts, and the cards it links to. A `part` was
- *  read from a list, not a heading, so has no anchor of its own in the page. */
+ *  says closed (escaped text), where it sits, its parts, and the cards it links to. */
 export type Card = {
   id: string; title: string; summary: string; body: string; face: string; depth: number;
   parent: string | null; kids: string[]; to: { id: string; label: string }[];
-  hue: number; part?: boolean;
+  hue: number;
 };
 
 /** A deck: its cards by id, the root, and reading order. A site deck also carries each page's
@@ -21,11 +21,11 @@ export type Deck = {
   hrefs?: Record<string, string>;
 };
 
-/** A card placed: its box in world units. */
+/** A card placed: its box in pixels. */
 export type Box = { x: number; y: number; w: number; h: number };
 
 /** A block without parts, a box's padding and title room, and the gap between parts. */
-export const LEAF = { w: 248, h: 128 };
+const LEAF = { w: 248, h: 128 };
 const PAD = 18;
 const HEAD = 84;
 const GAP = 40;
@@ -38,17 +38,26 @@ export function stage(poster = "", extra = ""): string {
     + `<div class="mm-hint">← → step · Esc out · click a card</div></div><aside class="mm-panel" aria-live="polite"></aside></div>`;
 }
 
-/** The box of every card drawn, the root's at the origin. A card is drawn open (a box round its
- *  parts) when `open` says so, else closed (a block, its parts not drawn); by default all are open.
- *  `shape` is the width over height the layout should suit: a wide view gets more columns. */
-export function lay(deck: Deck, open: (id: string) => boolean = () => true, shape = 1.6): Map<string, Box> {
+/** What a card is: a page (or folder) of a site, or a section. */
+export function kind(deck: Deck, id: string): "page" | "section" {
+  return deck.hrefs && !id.includes("#") ? "page" : "section";
+}
+
+/** A hue's class number (`.mm-h1`…): the identity hues in turn, 0 for none. */
+export function tint(hue: number): number {
+  return hue ? (hue - 1) % HUES.length + 1 : 0;
+}
+
+/** The box of every card, all open, the root's at the origin. `shape` is the width over height the
+ *  layout should suit: a wide view gets more columns. */
+function lay(deck: Deck, shape = 1.6): Map<string, Box> {
   const sizes = new Map<string, { w: number; h: number }>();
   const grid = new Map<string, { cols: number[]; rows: number[]; n: number }>();
 
   // Sizes from the leaves up: an open box is its parts' grid plus padding and title room
   const size = (id: string): { w: number; h: number } => {
     const card = deck.cards[id]!;
-    if (!card.kids.length || !open(id)) { sizes.set(id, LEAF); return LEAF; }
+    if (!card.kids.length) { sizes.set(id, LEAF); return LEAF; }
     const kids = card.kids.map(size);
     // Columns to suit the view: a short row of up to three when wide, else about √(parts × shape)
     const fits = Math.max(1, Math.round(Math.sqrt(kids.length * shape * (LEAF.h / LEAF.w) * 1.6)));
@@ -69,8 +78,8 @@ export function lay(deck: Deck, open: (id: string) => boolean = () => true, shap
   const boxes = new Map<string, Box>();
   const place = (id: string, x: number, y: number) => {
     const { w, h } = sizes.get(id)!;
-    boxes.set(id, { x, y, w, h });
     const g = grid.get(id);
+    boxes.set(id, { x, y, w, h });
     if (!g) return;
     deck.cards[id]!.kids.forEach((kid, i) => {
       const c = i % g.n;
@@ -92,13 +101,13 @@ export function poster(deck: Deck, href: (id: string) => string): string {
     const card = deck.cards[id]!;
     const b = boxes.get(id)!;
     const box = card.kids.length;
-    const hue = card.hue <= 4 ? card.hue : 0;
+    const hue = tint(card.hue);
     const shape = box
       ? `<rect class="mm-box" x="${b.x + .5}" y="${b.y + .5}" width="${b.w - 1}" height="${b.h - 1}" rx="5"/>`
       : `<rect class="mm-chip" x="${b.x + .5}" y="${b.y + .5}" width="${b.w - 1}" height="${b.h - 1}" rx="4"/>`
         + `<rect class="mm-edge" x="${b.x}" y="${b.y}" width="3" height="${b.h}" rx="1.5"/>`;
     const title = `<text class="mm-title" x="${b.x + 14}" y="${b.y + 24}">${esc(fit(card.title, b.w - 28))}</text>`;
-    const parts = box ? `<text class="mm-small mm-quiet" x="${b.x + 14}" y="${b.y + 42}">${card.kids.length} parts</text>` : "";
+    const parts = box ? `<text class="mm-small mm-quiet" x="${b.x + 14}" y="${b.y + 42}">${card.kids.length} sections</text>` : "";
     return `<g class="mm-h${hue}"><a href="${href(id)}"><title>${esc(card.title)}</title>${shape}${title}</a>${parts}</g>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" class="mm mm-poster" viewBox="-12 -12 ${root.w + 24} ${root.h + 24}"`

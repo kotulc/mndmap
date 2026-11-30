@@ -28,9 +28,10 @@ const LADDERS: Record<Dark | "light", Ladder> = {
     ph: 235, pc: .14, nh: 232, nc: .026, scheme: "light" },
 };
 
-/** Identity hues for top-level folders, in fixed order (validated for colour-blind separation
- *  at one lightness and chroma); later folders stay neutral rather than repeat one. */
-export const HUES = [210, 25, 290, 100];
+/** Identity hues for top-level folders, in fixed order. The first four are validated for
+ *  colour-blind separation at one lightness and chroma; the next four sit between them, so
+ *  neighbours still differ, and past eight they repeat. */
+export const HUES = [210, 25, 290, 100, 165, 340, 250, 60];
 
 /** Each identity hue as `--mm-id` on `.mm-h1`… under `scope`, at the theme's `--mm-edge-l`. */
 export function identity(scope: string): string {

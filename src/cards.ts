@@ -3,12 +3,9 @@
  *  | Markdown | Card |
  *  |---|---|
  *  | `#` (or the page title) | the root: what the whole thing is |
- *  | `##`, `###`, `####` | parts, and parts of parts, in reading order |
- *  | a list whose every item leads with a term (`**Term** — …`) | a part per item |
- *  | a numbered list | a part per step, each leading to the next |
- *  | a bold label over a list (`**Phase 1**` then items) | a part holding the list |
+ *  | `##`, `###`, `####` | sections, and sections in them, in reading order |
  *  | the first sentence, when a section opens with a paragraph | the card's one-line meaning |
- *  | the rest of the section | its detail, shown when the card is in focus |
+ *  | the rest of the section, lists included | its detail, shown when the card is in focus |
  *  | a link to a heading in the page (`[pages](#build)`) | a relationship, labelled by the link's text |
  *  | a section naming another section's heading | a relationship, unlabelled |
  *  | a fence in `drawn` (a flowchart or site map) | its drawing, in the card's detail |
@@ -30,16 +27,14 @@ import { plain, type Page, type Site } from "./site.js";
 /** Headings deeper than this are detail inside a card, not cards of their own. */
 const DEEPEST = 4;
 
-/** A list item that leads with a term: `**Term** — text`, `**Term:** text` or `` `term` — text``. */
-const TERMS = [
-  /^\*\*(.+?):\*\*\s+([\s\S]+)$/, /^\*\*(.+?)\*\*\s*[—–:-]\s+([\s\S]+)$/, /^`([^`]+)`\s*[—–:-]\s+([\s\S]+)$/,
-];
+/** A paragraph's first sentence and the rest; a number it opens with (`**3. Push`) ends none. */
+const SENTENCE = /^((?:[*_]*\d+\.\s|(?![*_]*\d+\.\s))[\s\S]+?[.!?])\s+(?=[A-Z`*_[(])([\s\S]*)$/;
 
-/** A paragraph that is only a bold label, with an aside after it: `**Phase 1** *(complete)*`. */
-const LABEL = /^\*\*([^*\n]+)\*\*([^\n]*)$/;
+/** A heading that states its own anchor: `## Workflow [#flow]`. */
+const ANCHOR = /\s*\[#([^\]]+)\]\s*$/;
 
-/** A paragraph's first sentence and the rest. */
-const SENTENCE = /^([\s\S]+?[.!?])\s+(?=[A-Z`*_[(])([\s\S]*)$/;
+/** Lines of MDX that are code, not text. */
+const CODE = /^(import\s.*\sfrom\s+['"]|export\s+(const|default|function)\b)/;
 
 /** Mentions shorter than this are too likely to be chance. */
 const SHORTEST = 4;
@@ -60,20 +55,16 @@ export function deck(
   const { content, data } = matter(text);
   const tokens = lexer.lexer(content);
   // Headings are slugged as the site slugs them (every heading, in order), so a heading's card
-  // and its anchor share an id; parts and an untitled root have their own, which no anchor can
-  // take: a part's is its card's id and its own slug, joined by a dot
+  // and its anchor share an id
   const slugger = new GithubSlugger();
-  const parted = new GithubSlugger();
   const cards: Record<string, Card> = {};
   const order: string[] = [];
   const held = new Map<string, Token[]>();
   const headed = new Set<string>();
-  const opens = new Map<string, string>();
-  const steps = new Set<string>();
   const stack: Card[] = [];
 
-  // A card under `parent`, holding `own`; a part of the root takes the next hue, its parts wear it
-  const add = (id: string, title: string, depth: number, parent: Card | null, own: Token[] = []): Card => {
+  // A card under `parent`, holding nothing yet; a section of the root takes the next hue, its own wear it
+  const add = (id: string, title: string, depth: number, parent: Card | null): Card => {
     const card: Card = {
       id, title, summary: "", body: "", face: "", depth, parent: parent?.id ?? null, kids: [], to: [], hue: 0,
     };
@@ -81,7 +72,7 @@ export function deck(
     if (parent) card.hue = parent.parent === null ? parent.kids.length : parent.hue;
     cards[id] = card;
     order.push(id);
-    held.set(id, own);
+    held.set(id, []);
     return card;
   };
 
@@ -93,47 +84,18 @@ export function deck(
     stack.push(card);
   };
 
-  // Parts a list makes of `card`; how many tokens they took (none when the list isn't parts)
-  const part = (title: string, card: Card, own: Token[] = []) => {
-    const id = `${card.id}.${parted.slug(plain(title))}`;
-    return Object.assign(add(id, plain(title), card.depth + 1, card, own), { part: true });
-  };
-  const split = (t: Token, next: Token | undefined, card: Card): number => {
-    if (t.type === "list") {
-      const items = (t as Tokens.List).items;
-      if ((t as Tokens.List).ordered) {
-        const made = items.map((i) => part(i.text, card));
-        made.slice(1).forEach((s, i) => made[i]!.to.push({ id: s.id, label: "" }));
-        made.forEach((s) => steps.add(s.id));
-        return 1;
-      }
-      const terms = items.map((i) => TERMS.map((re) => re.exec(i.text)).find(Boolean));
-      if (!terms.every(Boolean)) return 0;
-      for (const [, term, rest] of terms as RegExpExecArray[]) part(term!, card, lexer.lexer(rest!));
-      return 1;
-    }
-    const label = t.type === "paragraph" ? LABEL.exec(t.text) : null;
-    if (!label || next?.type !== "list") return 0;
-    part(label[1]!, card, [...lexer.lexer(label[2]!.trim()), next]);
-    return 2;
-  };
-
-  // Cards from headings, and parts from the lists in them; a first `#` is the root
+  // Cards from headings; a first `#` is the root
   const first = tokens.find((t): t is Tokens.Heading => t.type === "heading");
-  if (first?.depth !== 1) open(parted.slug(page.title), page.title, 1);
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i]!;
+  if (first?.depth !== 1) open(new GithubSlugger().slug(page.title), page.title, 1);
+  for (const t of tokens) {
     const at = stack[stack.length - 1];
     const head = t.type === "heading" ? t as Tokens.Heading : null;
-    const id = head ? slugger.slug(plain(head.text)) : "";
-    if (head && head.depth <= DEEPEST && (head.depth > 1 || !order.length)) open(id, plain(head.text), head.depth);
+    const name = head ? plain(head.text.replace(ANCHOR, "")) : "";
+    const id = head ? ANCHOR.exec(head.text)?.[1] ?? slugger.slug(name) : "";
+    if (head && head.depth <= DEEPEST && (head.depth > 1 || !order.length)) open(id, name, head.depth);
+    else if (t.type === "paragraph" && CODE.test(t.raw)) continue;
     else if (t.type === "code" && /^cards\b/.test(String((t as Tokens.Code).lang ?? ""))) continue;
-    else if (at) {
-      if (t.type !== "space" && !opens.has(at.id)) opens.set(at.id, t.type);
-      const took = split(t, tokens[i + 1], at);
-      if (took) i += took - 1;
-      else held.get(at.id)!.push(t);
-    }
+    else if (at) held.get(at.id)!.push(t);
   }
 
   // Each card's text as HTML: links to cards become relationships, page links are checked
@@ -171,15 +133,14 @@ export function deck(
 
     // The meaning is the first sentence, only when the section opens with a paragraph
     const own = (held.get(card.id) ?? []).filter((t) => t.type !== "space");
-    const opened = headed.has(card.id) ? opens.get(card.id) : own[0]?.type;
-    const lead = opened === "paragraph" && own[0]?.type === "paragraph" ? (own[0] as Tokens.Paragraph).text : "";
+    const lead = own[0]?.type === "paragraph" ? (own[0] as Tokens.Paragraph).text : "";
     const [, said = lead, rest = ""] = SENTENCE.exec(lead) ?? [];
     card.summary = said ? `<p>${marked.parseInline(said)}</p>` : "";
     card.body = (rest ? marked.parse(rest) as string : "") + marked.parser(lead ? own.slice(1) : own);
 
-    // Closed, it says the page's description (the root), its meaning, or what it holds
+    // In a line, it says the page's description (the root) or its meaning
     const described = card.parent === null && typeof data.description === "string" ? esc(data.description) : "";
-    card.face = described || card.summary.replace(/<[^>]+>/g, "").trim() || digest(card, own, cards, steps);
+    card.face = described || card.summary.replace(/<[^>]+>/g, "").trim();
   }
   mentions(cards, headed);
   return { deck: { title: cards[order[0]!]!.title, root: order[0]!, cards, order, source: href }, links, pages };
@@ -188,25 +149,6 @@ export function deck(
 /** A drawn fence's key: its language (the first word, as fences reads it) and its source. */
 export function drawing(lang: string, source: string): string {
   return `${lang.trim().split(/\s+/)[0]!.toLowerCase()}\n${source}`;
-}
-
-/** What a card without a meaning holds, told in a line: its parts (steps, when every part is one
- *  of `steps`), tables, code, lists. */
-export function digest(card: Card, own: Token[], cards: Record<string, Card>, steps = new Set<string>()): string {
-  const told: string[] = [];
-  const titles = card.kids.map((k) => cards[k]!.title);
-  if (titles.length) {
-    const named = titles.slice(0, 3).join(", ") + (titles.length > 3 ? ", …" : "");
-    told.push(`${titles.length} ${card.kids.every((k) => steps.has(k)) ? "steps" : "parts"}: ${named}`);
-  }
-  for (const t of own) {
-    if (t.type === "table") {
-      const heads = (t as Tokens.Table).header.map((h) => plain(h.text)).join(", ");
-      told.push(`a table of ${(t as Tokens.Table).rows.length} (${heads})`);
-    } else if (t.type === "code") told.push("a code block");
-    else if (t.type === "list") told.push(`a list of ${(t as Tokens.List).items.length}`);
-  }
-  return esc(told.join(" · "));
 }
 
 /** Link each section to the sections whose headings it names, unless one holds the other. */

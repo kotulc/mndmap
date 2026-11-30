@@ -67,7 +67,7 @@ export function draw(found: Line[], boxes: Map<string, Box>, k: number, focus: s
 export function trace(paths: SVGElement, labels: SVGElement, delay: number, reduce: boolean) {
   if (reduce) return;
   const all = [...paths.querySelectorAll<SVGPathElement>(".mm-line")];
-  all.forEach((path, i) => path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+  all.forEach((path, i) => path.animate([{ strokeDashoffset: 1, opacity: 0 }, { opacity: 1, offset: .05 }, { strokeDashoffset: 0, opacity: 1 }],
     { duration: 650, delay: delay + i * 110, easing: "cubic-bezier(.3,0,.2,1)", fill: "backwards" }));
   labels.querySelectorAll(".mm-line-label").forEach((g) => g.animate([{ opacity: 0 }, { opacity: 1 }],
     { duration: 260, delay: delay + all.length * 110 + 300, fill: "backwards" }));

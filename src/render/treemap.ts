@@ -5,6 +5,7 @@
  *  small to give each page a readable chip is drawn closed, as one chip listing its pages. */
 
 import { hierarchy, treemap as layout, treemapSquarify } from "d3-hierarchy";
+import { tint } from "./blocks.js";
 import { esc, fit, measure, SMALL } from "./text.js";
 
 
@@ -135,7 +136,7 @@ function chip({ b, x, y, w, h }: Cell, view: MapView): string {
   const says = esc(page.title + (page.desc ? ` — ${page.desc}` : ""));
   const named = view.zoom ? `<a href="${view.href(page.url)}" aria-label="${says}">`
     : `<a href="${view.href(page.url)}"><title>${says}</title>`;
-  return `<g class="mm-h${b.hue <= 4 ? b.hue : 0}${current}" data-url="${page.url}">`
+  return `<g class="mm-h${tint(b.hue)}${current}" data-url="${page.url}">`
     + named + frame(x, y, w, h) + head(page.title, "", x, y, w, h) + "</a>"
     + strip(facts.filter(Boolean), x, y, w, h) + list(rows, x, y, w, h) + "</g>";
 }
@@ -147,7 +148,7 @@ function shut({ b, x, y, w, h }: Cell, view: MapView): string {
   walk(b);
   const rows = pages.map((p) => ({ text: p.title, href: view.href(p.url) }));
   const name = head(b.title, "folder", x, y, w, h);
-  return `<g class="mm-h${b.hue <= 4 ? b.hue : 0}" data-urls="${pages.map((p) => p.url).join(" ")}">`
+  return `<g class="mm-h${tint(b.hue)}" data-urls="${pages.map((p) => p.url).join(" ")}">`
     + frame(x, y, w, h)
     + (view.zoom ? `<a data-zoom="${b.path}" tabindex="0">${name}</a>` : name)
     + strip([`${pages.length} pages`], x, y, w, h) + list(rows, x, y, w, h) + "</g>";

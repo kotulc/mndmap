@@ -1,11 +1,11 @@
 ---
 title: Cards
-description: A page read as a deck of cards, one per heading, that open to show their parts
+description: A page read as a deck of cards, one per heading, that open to show their sections
 ---
 
 # Cards
 
-A ```` ```cards ```` fence turns its page into a deck: one card per heading, read one at a time. Each card says one thing, opens to show its parts, and draws lines to what it connects to. The page itself stays as written below the deck, for reading straight through.
+A ```` ```cards ```` fence turns its page into a deck: one card per heading, read one at a time. Each card says one thing, opens to show its sections, and lists what is related to it. The page itself stays as written below the deck, for reading straight through.
 
 ````markdown
 # mndsite
@@ -27,19 +27,16 @@ It hands [MDX pages](#build) to Build.
 | Markdown | Card |
 |---|---|
 | `#`, or the page title | the root: what the whole thing is |
-| `##`, `###`, `####` | parts, and parts of parts, in reading order |
-| a list whose every item leads with a term: `**Term** — …` | a part per item |
-| a numbered list | a part per step, each leading to the next |
-| a bold label over a list: `**Phase 1**` then items | a part holding the list |
+| `##`, `###`, `####` | sections, and sections in them, in reading order |
 | the first sentence, when a section opens with a paragraph | the card's one-line meaning |
-| the rest of the section | its detail, told in the panel when it is in focus |
+| the rest of the section, lists included | its detail, told in the panel when it is in focus |
 | a link to a heading in the page: `[MDX pages](#build)` | a relationship, labelled by the link's text |
 | a section naming another section's heading | a relationship, unlabelled |
 | a link to another page | a link in the panel, checked like any other |
 
 A Mermaid flowchart or a `sitemap` fence in a section is drawn in the card's detail, not shown as its source.
 
-Pages are read as they are written: nothing needs reshaping. Only unambiguous structure becomes parts or lines; the rest stays as detail. Closed, a card says the page's `description` (at the root), else its meaning, else what it holds ("14 parts: …", "a table of 7 (Concern, Owner)").
+Pages are read as they are written: nothing needs reshaping. Only pages and sections are cards; everything else, lists and tables included, is a card's detail. Closed, a card shows its meaning (or the page's `description`) and its detail as written, lists and code included, and its sections as chips, as far as they fit.
 
 With `cards` set in [configuration](../reference/config.md), the whole site is also one deck: folders hold pages, pages hold their cards, and Esc zooms out from a section to its page, folder and the site. A card's address is its page's url and anchor (`/about#ingest`), so a host can switch between a page and its cards in place.
 
@@ -50,10 +47,12 @@ With `toggle` set in [configuration](../reference/config.md), every page carries
 | | |
 |---|---|
 | where it opens | the section being read (the last heading in the top third of the window), else the page's card |
+| the site, a folder | every page is a tile sized by what it says, coloured by its top folder, filled with its text and its sections as chips; a folder with room is a box of its pages' tiles |
+| a page | its sections as tiles, their own sections as chips (rows, where there is room) |
 | zooming out | Esc from the page's card goes to its folder, then the site; any page's cards can be walked into |
 | where you are | the address and sidebar follow the card in focus (the panel's breadcrumbs show its place): its page, folder (`/features/`) or the site (`/`); the page loaded stays, so the deck runs on |
 | the window | the deck fills it between the navbar and the support banner; the page doesn't scroll and the footer is hidden |
-| where it closes | the page and heading of the card in focus (a part's, its card's): another page by the router, a folder or the site on this page; "Read the page ↗" does the same |
+| where it closes | the page and heading of the card in focus: another page by the router, a folder or the site on this page; "Read the page ↗" does the same |
 | remembered | the reader's choice holds across pages |
 | a `cards` fence | dropped from the page: the cards view shows the deck |
 
@@ -68,7 +67,7 @@ With `toggle` set in [configuration](../reference/config.md), every page carries
 | Esc, Backspace, a click on the ground | out to the card that holds this one |
 | a click on a block, a card named in the panel | that card |
 
-The card in focus and the cards holding it are open, boxes round their parts; every other card is closed. Moving the focus animates between the two: parts grow out of a card that opens and fold into one that closes, the camera flies there (rising through the card that holds both when it crosses branches), the focus's lines draw in (at right angles, out of the facing sides), and the panel turns. Each card has its own address (`#ingest`), the same anchor as its heading on the page.
+A card with pages or sections fills the stage with them; one without is lit where it is drawn. Moving the focus is one zoom: a window grows from the card to the whole stage (or shrinks back into it), and between branches goes out to what holds both, then in. Everything in a scene is in place before the zoom starts. The panel turns with it; relationships are listed there, not drawn, for now. Each card has its own address (`#ingest`), the same anchor as its heading on the page.
 
 ## Options
 

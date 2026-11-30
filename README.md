@@ -1,6 +1,6 @@
 # mndmap
 
-**Cards and diagrams for static documentation, drawn from the markdown it is published from.** mndmap is the test bed for micro-documentation: a page read as a deck of bite-sized cards that open to show their parts and relationships, with mndflow's look and motion, portable to any static site. Flowcharts and a site map are drawn the same way. The output is markdown again, for any static site builder (mndsite, or another) to publish unchanged.
+**Cards and diagrams for static documentation, drawn from the markdown it is published from.** mndmap is the test bed for micro-documentation: a page read as a deck of bite-sized cards that open to show their sections and relationships, with mndflow's look and motion, portable to any static site. Flowcharts and a site map are drawn the same way. The output is markdown again, for any static site builder (mndsite, or another) to publish unchanged.
 
 [VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) says what comes next.
 
@@ -10,7 +10,7 @@ markdown → mndmap build → markdown with diagrams + diagram pages → site bu
 
 | Fence | Draws |
 |---|---|
-| ```` ```cards ```` | its page as a deck: one card per heading, opening to show its parts, read one at a time |
+| ```` ```cards ```` | its page as a deck: one card per heading, opening to show its sections, read one at a time |
 | ```` ```mermaid ```` (a flowchart) | the flow; `click Node "page/path"` links a node to a page |
 | ```` ```sitemap ```` | the whole site as a treemap: folders, pages, sections, all links |
 
@@ -45,7 +45,7 @@ node dist/cli.js check <content>          # broken links, for CI
 | `src/site.ts` | the content folder as a site: pages, urls, titles, words, sections |
 | `src/fences.ts` | finding diagram fences in a page and swapping them out |
 | `src/diagrams.ts` | each fence as a diagram, drawable from wherever it lands |
-| `src/cards.ts` | a page as a deck: headings and lists as cards and parts, links and mentions as relationships |
+| `src/cards.ts` | a page as a deck: headings as cards, links and mentions as relationships |
 | `src/site-deck.ts` | the whole site as one deck: folders, pages, and each page's cards |
 | `src/mermaid.ts` | flowcharts read with Mermaid's own parser (in a jsdom window) |
 | `src/links.ts` | references to pages: lookup, checking, relative hrefs |

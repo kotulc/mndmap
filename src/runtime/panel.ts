@@ -1,8 +1,8 @@
 /** The deck's narration: the card in focus as text, beside the drawing. Its trail up to the root,
- *  its one-line meaning, its detail, its parts and what it connects to; then the steps before and
+ *  its one-line meaning, its detail, its pages and sections and the cards related to it; then the steps before and
  *  after it in reading order. Every card named in it is a button that moves the focus there. */
 
-import type { Deck } from "../render/blocks.js";
+import { kind, tint, type Deck } from "../render/blocks.js";
 import { esc } from "../render/text.js";
 
 
@@ -25,22 +25,28 @@ export function panel(deck: Deck, id: string): string {
   const into = coming.map((t) => row("←", t.id, t.label, id));
   const prev = deck.order[at - 1];
   const next = deck.order[at + 1];
-  // In a site deck, where the card is in the site's pages: its own heading, or the nearest above
-  let place = id;
-  while (deck.cards[place]!.part && deck.cards[place]!.parent) place = deck.cards[place]!.parent!;
-  const [url = "", anchor] = place.split("#");
+  // In a site deck, where the card is in the site's pages
+  const [url = "", anchor] = id.split("#");
   const page = deck.hrefs?.[url];
   const read = page === undefined ? "" : `<a class="mm-read" href="${page}${anchor ? `#${anchor}` : ""}"`
-    + ` data-read="${esc(place)}">Read the page ↗</a>`;
+    + ` data-read="${esc(id)}">Read the page ↗</a>`;
+
+  // Pages and sections apart: a folder with a page of its own holds both
+  const group = (of: "page" | "section", name: string) => {
+    const kids = card.kids.filter((k) => kind(deck, k) === of);
+    return kids.length ? `<h3>${name}</h3><div class="mm-parts">${kids.map((k) => go(k, undefined, " mm-part")).join("")}</div>` : "";
+  };
+  const mine = kind(deck, id);
+  const peers = card.parent ? deck.cards[card.parent]!.kids.filter((k) => kind(deck, k) === mine) : [];
 
   return `<nav class="mm-crumbs">${trail.join('<span class="mm-sep">/</span>')}</nav>`
     + `<div class="mm-card-view">`
-    + `<div class="mm-eyebrow">${card.parent ? `part ${deck.cards[card.parent]!.kids.indexOf(id) + 1} of ${deck.cards[card.parent]!.kids.length}` : "overview"}</div>`
-    + `<h2 class="mm-card-title mm-h${card.hue <= 4 ? card.hue : 0}">${esc(card.title)}</h2>`
+    + `<div class="mm-eyebrow">${card.parent ? `${mine} ${peers.indexOf(id) + 1} of ${peers.length}` : "overview"}</div>`
+    + `<h2 class="mm-card-title mm-h${tint(card.hue)}">${esc(card.title)}</h2>`
     + (card.summary ? `<div class="mm-lead">${card.summary}</div>` : "")
     + read + (card.body.trim() ? `<div class="mm-body">${card.body}</div>` : "")
-    + (card.kids.length ? `<h3>Parts</h3><div class="mm-parts">${card.kids.map((k) => go(k, undefined, " mm-part")).join("")}</div>` : "")
-    + (out.length || into.length ? `<h3>Connects</h3><ul class="mm-rel">${[...out, ...into].join("")}</ul>` : "")
+    + group("page", "Pages") + group("section", "Sections")
+    + (out.length || into.length ? `<h3>Related</h3><ul class="mm-rel">${[...out, ...into].join("")}</ul>` : "")
     + `</div><footer class="mm-steps">`
     + `<button class="mm-step" data-card="${prev ?? ""}" ${prev ? "" : "disabled"} aria-label="Previous card">←</button>`
     + `<span class="mm-count-text">${at + 1} / ${deck.order.length}</span>`
