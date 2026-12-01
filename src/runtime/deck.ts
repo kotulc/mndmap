@@ -7,7 +7,8 @@
  *  |---|---|
  *  | → ↓ Space, the panel's → | the next card in reading order |
  *  | ← ↑, the panel's ← | the one before |
- *  | Esc, Backspace, a click on the ground | out to the card that holds this one |
+ *  | Esc, Backspace, a click on the ground | back out to where this card was opened from, else to the card that holds it |
+ *  | Esc held, Home | all the way out |
  *  | a click on a block, a card named in the panel | that card |
  *
  *  | Scene | Its tiles |
@@ -37,6 +38,10 @@ const FOOT = 30;
 export type Run = { start?: string; signal?: AbortSignal; focused?: (id: string) => void };
 
 
+/** How the focus came to move. */
+type By = "start" | "click" | "jump" | "out";
+
+
 /** Run the deck in `host` (holding `.mm-viewport > .mm-world` and `.mm-panel`). */
 export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: Run = {}) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -52,6 +57,10 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
   let focus = data.root;
   let shown: { id: string; el: HTMLElement } | null = null;
   let flight = 0;
+
+  /** The card each was opened from by a click on the stage, for the focus and what holds it: where
+   *  going back out returns to. Each holds the card opened, so going out always ends at the root. */
+  const opened = new Map<string, string>();
 
   /** Scenes already built for this window's size, so going back out builds nothing. */
   const built = new Map<string, HTMLElement>();
@@ -98,11 +107,16 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
     last?.el.remove();
   };
 
-  /** Move the focus to a card, telling it in the panel and zooming to its scene. A move made
+  /** Move the focus to a card (opened by a click on the stage, gone back out to, or jumped to), telling it in the panel and zooming to its scene. A move made
    *  mid-zoom lands that zoom first. */
-  const show = async (id: string, first = false) => {
+  const show = async (id: string, by: By = "jump") => {
+    const first = by === "start";
     if (!data.cards[id] || (id === focus && !first)) return;
     const before = focus;
+    const holders = line(id);
+    for (const c of opened.keys()) if (!holders.includes(c)) opened.delete(c);
+    if (by === "click" && holders.slice(1).includes(before)) opened.set(id, before);
+    else if (by !== "out") opened.delete(id);
     focus = id;
     const ticket = ++flight;
     turn(side, panel(data, id), data.order.indexOf(id) >= data.order.indexOf(before), reduce || first);
@@ -145,7 +159,11 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
   const named = (e: Event) => (e.target as Element).closest<HTMLElement>("[data-card]");
   host.addEventListener("click", (e) => {
     const go = named(e);
-    if (go?.dataset.card) { e.preventDefault(); show(go.dataset.card); return; }
+    if (go?.dataset.card) {
+      e.preventDefault();
+      show(go.dataset.card, viewport.contains(go) ? "click" : "jump");
+      return;
+    }
     const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
     if (a?.dataset.read && hosted) {
       e.preventDefault();
@@ -157,12 +175,13 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
     if (viewport.contains(e.target as Node) && !(e.target as Element).closest("a")) up();
   });
   const step = (by: number) => show(data.order[data.order.indexOf(focus) + by] ?? focus);
-  const up = () => show(data.cards[focus]!.parent ?? focus);
+  const up = () => show(opened.get(focus) ?? data.cards[focus]!.parent ?? focus, "out");
+  const top = () => show(data.root, "out");
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest("input, textarea")) return;
     const keys: Record<string, () => void> = {
       ArrowRight: () => step(1), ArrowDown: () => step(1), " ": () => step(1),
-      ArrowLeft: () => step(-1), ArrowUp: () => step(-1), Escape: up, Backspace: up,
+      ArrowLeft: () => step(-1), ArrowUp: () => step(-1), Escape: e.repeat ? top : up, Backspace: up, Home: top,
     };
     if (keys[e.key]) { e.preventDefault(); keys[e.key]!(); }
   }, { signal });
@@ -193,7 +212,7 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
 
   // Arrival: the first scene rises in
   const hash = decodeURIComponent(location.hash.slice(1));
-  show([start, hash].find((id) => id && data.cards[id]) ?? data.root, true);
+  show([start, hash].find((id) => id && data.cards[id]) ?? data.root, "start");
   if (!reduce) {
     world.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
       { duration: RISE, easing: "cubic-bezier(.2,.8,.2,1)" });

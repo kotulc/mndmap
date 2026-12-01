@@ -51,8 +51,8 @@ node dist/cli.js check <content>          # broken links, for CI
 | `src/links.ts` | references to pages: lookup, checking, relative hrefs |
 | `src/flow.ts` | a flow laid out by dagre, drawn as SVG |
 | `src/pages.ts`, `src/deck-style.ts` | each diagram's own page (a deck's stage and panel), and the gallery |
-| `src/render/` | shared by build and page script: deck layout, the treemap, the theme, text fitting, icons |
-| `src/runtime/` | the script inside each diagram page: the deck (camera, lines, panel), theme, map, flow |
+| `src/render/` | shared by build and page script: tile layout, the poster, the treemap, the theme, text fitting, icons |
+| `src/runtime/` | the script inside each diagram page: the deck (scenes, zoom, panel), theme, map, flow |
 | `samples/mndsite/` | pages laid over mndsite's docs by `npm run try`: About as written (the target) and rewritten, and the site map |
 | `scripts/try.mjs`, `scripts/dev.mjs`, `scripts/shell.mjs` | build mndsite's docs with the samples; and that, served and rebuilt on edit; running the `mndsite/` copy (install, ingest, `next dev`) |
 | `docs/` | the guide, and the demo content |

@@ -15,11 +15,16 @@ const FACED = 68;
 /** The sizes a tile's name (and all in it, in step) is tried at, largest first: those everything
  *  is shown at, and those it may shrink to. */
 const LARGE = [24, 22, 20, 18, 16.5, 15];
+const PLAIN = 18;
 const SIZES = [15, 14, 13, 12, 11, 10];
 
 /** A line of a tile's text, and the room its name should leave below it. */
 const LINE = 20;
 const BELOW = 36;
+
+/** An excerpt's share of the room under a name, and the most lines of it shown. */
+const SHARE = .4;
+const LINES = 40;
 
 
 /** `id`'s scene at `w` by `h`, added to `host` and fitted. */
@@ -77,8 +82,9 @@ function part(deck: Deck, id: string, boxes: Map<string, Box>, from: { x: number
     return `<div class="mm-group mm-h${tint(card.hue)}" data-card="${id}" style="${style}">${head(deck, id)}`
       + card.kids.map((k) => part(deck, k, boxes, inner)).join("") + "</div>";
   }
-  // What it says: its meaning (a page's description) and its detail, as they are written
-  const said = (card.summary || (card.face ? `<p>${card.face}</p>` : "")) + card.body;
+  // What it says: its description, when it has one, its meaning and its detail, as they are written
+  const meaning = card.summary.replace(/<[^>]+>/g, "").trim();
+  const said = (card.face && card.face !== meaning ? `<p>${card.face}</p>` : "") + card.summary + card.body;
   const chips = card.kids.map((k) => `<li data-card="${k}">${esc(deck.cards[k]!.title)}`
     + `${deck.cards[k]!.face ? `<span class="mm-sub">${deck.cards[k]!.face}</span>` : ""}</li>`).join("");
   return `<div class="mm-cell mm-h${tint(card.hue)}" data-card="${id}" style="${style}">${head(deck, id)}`
@@ -115,8 +121,8 @@ function fit(tiles: HTMLElement[]) {
 }
 
 /** Fit a tile's contents: all of them, at the largest size they fit whole. When they don't at any,
- *  its name at the largest size that fits whole and leaves room for a line, then as many chips as
- *  fit, the rest counted, then its text in what room is left, fading out where it ends. */
+ *  its name at the largest size that fits whole and leaves room for a line, then an excerpt of its
+ *  text and as many chips as fit, the rest counted; without chips, its text, fading where it ends. */
 function* settle(el: HTMLElement): Fitting {
   const name = el.querySelector<HTMLElement>(".mm-name")!;
   const title = name.querySelector<HTMLElement>(".mm-title")!;
@@ -138,16 +144,56 @@ function* settle(el: HTMLElement): Fitting {
     return false;
   };
 
+  // A tile of names alone keeps near the others' size
+  const large = tells ? LARGE : LARGE.filter((size) => size <= PLAIN);
+
   el.classList.add("mm-rows");
-  if (yield* tries(LARGE, whole)) return;
+  if (yield* tries(large, whole)) return;
   el.classList.remove("mm-rows");
-  if (list && (yield* tries(LARGE, whole))) return;
+  if (list && (yield* tries(large, whole))) return;
   if (!(yield* tries(SIZES, () => named() && left() >= BELOW)) && !(yield* tries(SIZES, () => named() && left() >= 0))) {
     el.classList.add("mm-break");
   }
+  if (list && tells && (yield* brief(el, said, list, left))) return;
   if (list) yield* chips(list, left);
   if (!(yield () => left() - (list?.offsetHeight ?? 0) >= LINE)) said.classList.add("mm-none");
   else if (yield () => said.scrollHeight > said.clientHeight + 2) said.classList.add("mm-fade");
+}
+
+/** Show an excerpt and chips together, if both fit: the excerpt gets its share of the room (two lines
+ *  at least, else one), the chips what they fit of the rest, and the excerpt any room left over. */
+function* brief(el: HTMLElement, said: HTMLElement, list: HTMLElement, left: () => number): Generator<() => boolean, boolean, boolean> {
+  const excerpt = said.appendChild(Object.assign(document.createElement("p"), { className: "mm-excerpt" }));
+  // Each block ends as a sentence, since they run on as one
+  const ended = (c: Element) => c.textContent!.trim().replace(/(\w)$/, "$1.");
+  excerpt.textContent = [...said.children].map(ended).join(" ").replace(/\s+/g, " ").slice(0, 900);
+  el.classList.add("mm-brief");
+  const lines = (n: number) => said.style.setProperty("--n", String(n));
+  const rest = () => left() - said.offsetHeight;
+
+  let room = 0;
+  yield () => { room = left(); return true; };
+  const share = Math.max(2, Math.floor(room * SHARE / LINE));
+  for (const n of new Set([share, 2, 1])) {
+    lines(n);
+    yield* chips(list, rest);
+    if (list.hidden) { unchip(list); continue; }
+    for (let more = n + 1; more <= LINES; more++) {
+      lines(more);
+      if (!(yield () => list.offsetHeight <= rest())) { lines(more - 1); break; }
+    }
+    return true;
+  }
+  el.classList.remove("mm-brief");
+  excerpt.remove();
+  return false;
+}
+
+/** Show a list's chips again, as they were before any were fitted. */
+function unchip(list: HTMLElement) {
+  list.querySelector(".mm-more")?.remove();
+  for (const li of list.children) (li as HTMLElement).hidden = false;
+  list.hidden = false;
 }
 
 /** Keep the chips that fit in the room `left`, in order, and count the rest; none when not one fits. */

@@ -53,14 +53,19 @@ export function panel(deck: Deck, id: string): string {
     + `<button class="mm-step" data-card="${next ?? ""}" ${next ? "" : "disabled"} aria-label="Next card">→</button></footer>`;
 }
 
+/** The text each panel is turning to, so a turn overtaken by a newer one leaves the panel to it. */
+const turning = new WeakMap<HTMLElement, string>();
+
 /** Swap the panel's text, the old sliding out and the new in, the way the reader moved. */
 export async function turn(host: HTMLElement, html: string, forward: boolean, reduce: boolean) {
+  turning.set(host, html);
   const view = host.querySelector<HTMLElement>(".mm-card-view");
   const shift = forward ? 14 : -14;
   if (view && !reduce) {
     await view.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-shift}px)` }],
       { duration: 130, easing: "ease-in", fill: "forwards" }).finished.catch(() => undefined);
   }
+  if (turning.get(host) !== html) return;
   host.innerHTML = html;
   host.scrollTop = 0;
   if (reduce) return;

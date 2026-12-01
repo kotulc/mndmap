@@ -35,7 +35,7 @@ const GAP = 40;
  *  `extra` over the stage. */
 export function stage(poster = "", extra = ""): string {
   return `<div class="mm-deck"><div class="mm-viewport"><div class="mm-world">${poster}</div>${extra}`
-    + `<div class="mm-hint">← → step · Esc out · click a card</div></div><aside class="mm-panel" aria-live="polite"></aside></div>`;
+    + `<div class="mm-hint">← → step · Esc back · hold Esc for the overview</div></div><aside class="mm-panel" aria-live="polite"></aside></div>`;
 }
 
 /** What a card is: a page (or folder) of a site, or a section. */

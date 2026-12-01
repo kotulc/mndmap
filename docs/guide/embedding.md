@@ -15,7 +15,7 @@ description: Static SVG or an interactive frame, each deck's and diagram's own p
 | needs | nothing: no script, no assets | the diagram pages under `_assets/mndmap/` |
 | links | yes | yes, opening in the host page |
 | theme | follows the host's light / dark | follows the host when on the same site |
-| deck | a poster: its blocks, each opening the deck at that card | the deck: cards open, the camera flies, lines draw in |
+| deck | a poster: its blocks, each opening the deck at that card | the deck: cards open, one zoom joins them, related cards are listed |
 | site map | drawn at its laid size | zooms, finds, shows hover cards |
 | flow | drawn at its laid size | lights a node's neighbours on hover |
 

@@ -5,7 +5,7 @@ export const DECK_CSS = `
 html.mm-deck-page main{max-width:none;padding:0}
 .mm-deck{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:calc(100vh - 53px)}
 html.mm-embedded .mm-deck{height:100vh}
-@media (max-width:980px){.mm-deck{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,56%) minmax(0,44%)}}
+@media (max-width:980px){.mm-deck{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,66%) minmax(0,34%)}}
 .mm-viewport{position:relative;padding-top:16px;overflow:hidden;cursor:zoom-out;background:var(--mm-ground);touch-action:pan-y}
 .mm-world{position:absolute;inset:0}
 .mm-scene{contain:strict;position:absolute;box-sizing:border-box;overflow:hidden;transform-origin:0 0;border:1px solid var(--mm-line);
@@ -46,6 +46,9 @@ border-radius:3px;font-size:11px;line-height:1.55;color:var(--mm-ink);background
 .mm-sub{display:none;margin-left:.6em;color:var(--mm-dim)}
 .mm-rows .mm-chips{flex-direction:column;align-items:stretch;gap:6px}
 .mm-rows .mm-chips li{padding:4px 9px;font-size:12px}.mm-rows .mm-sub{display:inline}
+.mm-excerpt{display:none}
+.mm-brief>.mm-said{flex:none}.mm-brief>.mm-said>*{display:none}
+.mm-brief>.mm-said>.mm-excerpt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n);overflow:hidden;margin:0}
 .mm-cell{--z:1}
 .mm-cell>.mm-name{font-size:calc(15px*var(--z))}
 .mm-cell>.mm-said{font-size:calc(12.5px*var(--z))}.mm-cell>.mm-said pre{font-size:.88em;white-space:pre-wrap}

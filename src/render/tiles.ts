@@ -17,12 +17,15 @@ const FLOOR = 240;
 const EASES = [.5, .35, .2, .1, 0];
 
 /** A tile's room: a letter and a line of its name, its edges and parts count across, its edges
- *  and what its name should leave below it down. */
+ *  and what its name should leave below it down: for text or chips, or for both (and across,
+ *  for chips to keep to a row). */
 const LETTER = 8.4;
 const NAME = 19;
 const ACROSS = 36;
 const COUNT = 32;
 const DOWN = 56;
+const BOTH = 96;
+const CHIPS = 150;
 
 /** The least a tile is wide, for its height. */
 const STRIP = .55;
@@ -30,7 +33,10 @@ const STRIP = .55;
 /** The share of the room its tightest tile needs that a layout must give to be taken at once, and
  *  to keep its boxes open. */
 const GOOD = .95;
-const TIGHT = .8;
+const TIGHT = .85;
+
+/** The most boxes every choice of is tried; a scene with more keeps the rest closed. */
+const MOST = 5;
 
 /** A layout, the share of the room it needs its tightest tile has, and that tile. */
 type Laid = { boxes: Map<string, Box>; score: number; worst: string };
@@ -41,15 +47,15 @@ type Tiling = (node: Node, x0: number, y0: number, x1: number, y1: number) => vo
 /** The box of every part of `id` in a `w` by `h` space at the origin, and of the parts of those
  *  `boxed` that have room for them. */
 export function tile(deck: Deck, id: string, boxed: Set<string>, w: number, h: number): Map<string, Box> {
-  let open = boxed;
-  let out = best(deck, id, open, w, h);
-  while (open.size && out.score < TIGHT) {
-    const tight = deck.cards[out.worst]!.parent!;
-    const shut = open.has(tight) ? tight : [...open].at(-1)!;
-    open = new Set([...open].filter((c) => c !== shut));
-    out = best(deck, id, open, w, h);
+  // Every choice of boxes to open, most tiles in view first
+  const choices = [...boxed].slice(0, MOST).reduce<string[][]>((all, c) => [...all, ...all.map((a) => [...a, c])], [[]]);
+  const shown = (open: string[]) => open.reduce((n, c) => n + deck.cards[c]!.kids.length, 0);
+  choices.sort((a, b) => shown(b) - shown(a));
+  for (const open of choices) {
+    const out = best(deck, id, new Set(open), w, h);
+    if (out.score >= TIGHT || !open.length) return out.boxes;
   }
-  return out.boxes;
+  return new Map();
 }
 
 
@@ -130,11 +136,12 @@ function rows(deck: Deck): Tiling {
 /** The share of the room a tile needs that `w` by `h` gives it: across for its longest word, down
  *  for its name wrapped and a line or chips under it. */
 function room(deck: Deck, id: string, w: number, h: number): number {
-  const { title, kids } = deck.cards[id]!;
+  const { title, kids, face, body } = deck.cards[id]!;
+  const down = kids.length && (face || body) ? BOTH : DOWN;
   const word = Math.max(...title.split(/\s+/).map((s) => s.length)) * LETTER;
   const across = w - ACROSS - (kids.length ? COUNT : 0);
   const lines = Math.ceil(title.length * LETTER * 1.1 / Math.max(across, 20));
-  return Math.min(across / word, h / (DOWN + lines * NAME), w / h / STRIP);
+  return Math.min(across / word, down === BOTH ? w / CHIPS : 1, h / (down + lines * NAME), w / h / STRIP);
 }
 
 /** The share of the room a box needs for its tiles, about, that `w` by `h` gives it. */

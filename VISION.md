@@ -1,6 +1,6 @@
 # Vision
 
-**Working vision, 2026-11-29.** mndmap is the test bed for the visual information cards that Trendly and mndsite are moving towards, and the way to make them portable and configurable. Next steps are in [PLAN.md](PLAN.md).
+**Working vision, 2026-11-30.** mndmap is the test bed for the visual information cards that Trendly and mndsite are moving towards, and the way to make them portable and configurable. Next steps are in [PLAN.md](PLAN.md).
 
 | | |
 |---|---|
@@ -9,7 +9,7 @@
 | **source** | plain markdown, as written: cards and relationships are inferred from its structure; no rewrites, no special formatting |
 | **two views** | every page reads as text (the default) or as cards, by a toggle; a heading and its card share an address, so the reader keeps their place |
 | **one zoom** | site → folder → page → section, all one deck: zoom out from any card to the page, the folder and the site |
-| **motion** | mndflow's presentations and animations (camera moves, blocks opening, lines drawing in, stepped narration) catch the eye and guide attention |
+| **motion** | mndflow's presentations and animations (camera moves, cards opening, stepped narration) catch the eye and guide attention |
 | **mndmap's role** | build, try and refine these cards and components; make them portable (any static site) and configurable |
 | **mndsite's role** | a shell that publishes and views them; mndmap keeps its own copy to experiment in, decoupled from the mndsite project |
 | **mndflow's role** | the design language; mndmap iterates on its motion, and what works goes back to it |
@@ -24,14 +24,16 @@
 | the site is one deck | folders, pages and sections in one zoom; in the mndsite shell, a page's cards view zooms out to its folder and the site, and leaving it lands on the page of the card in focus |
 | two views keep the reader's place | in the mndsite shell: every page's switch opens at the section being read and closes to the card in focus |
 | the site knows where you are | walking the deck moves the address and the sidebar to the page, folder or site of the card in focus |
-| one card at a time, opening in place | only the focus and what holds it are open; layouts animate into each other while the camera flies |
+| one card at a time, opening in place | a card opens from its own tile into a scene filled before the zoom begins, and closes back into it |
 | it travels | the deck mounts into a host page and wears the host's theme; standalone, each deck is one self-contained page |
 | it still reads without the motion | the page's text is the default view; a still poster stands in without script |
 
 | Learned | |
 |---|---|
-| infer, don't reshape | the mndsite About page made a flat deck as written; reading its lists and mentions, not rewriting it, gave it structure |
+| infer, don't reshape | pages are read as written; turning their list items into cards broke up text that read better whole, so headings alone make cards |
 | conservative inference | only structure that is unambiguous (headings, links, exact heading names) becomes cards or relationships; the rest stays as detail |
 | the host stays a shell | editing mndsite to host the cards tangled two lines of work; then sharing its installed packages loaded React twice. mndmap now keeps its own copy |
 | fit the host | a deck framed in mndflow's look sat apart from the page; drawn in the page with the site's colours and font, filling the article column, it reads as part of the site |
-| attention needs restraint | lines are quiet until they touch the focus, labels only on lit lines, unrelated cards fade back |
+| attention needs restraint | lines between cards said nothing legible, so they are listed as Related until they can |
+| one picture moves | animating blocks between two layouts always shuffled, and choosing contents by zoom always popped in; whole scenes, filled first and moved rigidly, do neither |
+| show, then name | a tile of chips alone says little; an excerpt with them says what the page is and where it goes |
