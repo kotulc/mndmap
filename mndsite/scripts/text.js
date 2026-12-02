@@ -23,6 +23,8 @@ function first_paragraph(markdown, max = 280) {
   for (const block of blocks) {
     const trimmed = block.trim()
     if (!trimmed || /^#{1,6}\s/.test(trimmed) || /^```/.test(trimmed)) continue
+    // MDX's imports, exports and components are code, not prose
+    if (/^(import\s.*['"]|export\s+(const|default|function)|<[A-Z])/.test(trimmed)) continue
     const text = plain_text(trimmed.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'))
     if (!text) continue
     if (text.length <= max) return text

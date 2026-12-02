@@ -13,7 +13,7 @@ export default function AutoRedirect({ to, label, browse }) {
   useEffect(() => {
     if (!router.isReady || (typeof router.query.view === 'string' && router.query.view !== 'pages')) return
     if (!label) {
-      router.replace(to)
+      router.replace({ pathname: to, hash: window.location.hash })
       return
     }
     const { query } = router

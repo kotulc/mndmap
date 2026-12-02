@@ -42,33 +42,53 @@ With `cards` set in [configuration](../reference/config.md), the whole site is a
 
 ## Cards view
 
-With `toggle` set in [configuration](../reference/config.md), every page carries a **Page | Cards** switch (top right) instead of needing a fence. Cards replaces the page's text with the site's deck, opened at this page, in the site's own colours and font; Page puts the text back.
+With `view` set in [configuration](../reference/config.md), the build writes what a host needs to show the whole site as cards in place. In mndsite, the **Browse Pages** button opens it: the deck replaces the page's text, in the site's own colours and font, at the overview, with the page you were on picked.
 
 | | |
 |---|---|
-| where it opens | the section being read (the last heading in the top third of the window), else the page's card |
+| where it opens | the overview, the page picked; a page loaded with a card's address (`/about/#/about#ingest`) opens at that card |
 | the site, a folder | every page is a tile sized by what it says, coloured by its top folder, showing an excerpt and its sections as chips; a folder is a box of its pages' tiles where there is room, else a tile naming them |
 | a page | its sections as tiles, their own sections as chips (rows, where there is room) |
-| zooming out | Esc goes back to where the card was opened from, else out a level, until the site; held, straight to the site; any page's cards can be walked into |
+| zooming out | Esc goes out a scene (to where a card was clicked open), until the site; held, straight to the site; any page's cards can be walked into |
 | where you are | the address and sidebar follow the card in focus (the panel's breadcrumbs show its place): its page, folder (`/features/`) or the site (`/`); the page loaded stays, so the deck runs on |
 | the window | the deck fills it between the navbar and the support banner; the page doesn't scroll and the footer is hidden |
-| where it closes | the page and heading of the card in focus: another page by the router, a folder or the site on this page; "Read the page ↗" does the same |
-| remembered | the reader's choice holds across pages |
+| where it closes | Browse Pages again: the page it was opened on, where it was scrolled; any link out (the sidebar, a label, "Read the page ↗"), that link's page |
+| how text looks | as the site's pages do: code, tables, quotes and lists, code coloured by the site's own Shiki variables |
+| the Browse page | still lists search results and labels; without a deck, the button leads there |
 | a `cards` fence | dropped from the page: the cards view shows the deck |
 
-`toggle` names an MDX component, by its path from the content folder; the build imports it atop each page and tells it the assets folder and the page's url. The site's deck is written once, `_assets/mndmap/site.json`, its links from the site's root (`base`, else `/`) so it reads the same from every page; while it is open, the url's hash is the card in focus (`#/about#ingest`). mndsite's is in this repo's copy (`mndsite/site/components/CardsView.jsx`, synced by mndsite's `components:`). It loads the deck's script and styles from the assets, sets the deck's colours (`--mm-*`) from the site's, and mounts the deck with `mndmap.mount(element, deck, { start, signal, focused })`; `focused(id)` hears of each card focused.
+`view` writes three files to the assets folder: the site's deck (`site.json`, its links from the site's root: `base`, else `/`), `runtime.js` and `cards.css`. Nothing is put in the pages. A host loads them, sets the deck's colours (`--mm-*`), and calls `mndmap.mount(element, deck, run)`; while the deck is open, the url's hash is the card in focus. mndsite's side is `mndsite/components/CardsView.jsx` in this repo's copy.
+
+| `run` | Means |
+|---|---|
+| `start`, `picked` | the card it opens at, and the one picked in it |
+| `signal` | aborted, stops the deck listening |
+| `focused(id)` | hears of each card opened |
+| `label({ key, term })` | a page's label as the host shows it: `{ text, href, cls }`, or null to leave it out |
 
 ## Reading a deck
 
 | Move | Does |
 |---|---|
-| → ↓ Space, swipe left, the panel's → | the next card in reading order |
-| ← ↑, swipe right, the panel's ← | the one before |
-| Esc, Backspace, a click on the ground | back out to where this card was opened from, else to the card that holds it |
+| ← ↑ ↓ → | pick the nearest tile that way, without zooming; a folder's pages are picked like any tile |
+| Enter | open the tile picked; its chips are then tiles |
+| Esc, Backspace, a click on the ground | out a scene (a card opened by a click: back to where it was clicked), what was left being picked |
 | Esc held, Home | out to the overview |
-| a click on a tile or chip, a card named in the panel | that card |
+| Space, Shift+Space, the panel's → and ←, a swipe | the next card in reading order, the one before |
+| a click on a tile or chip, a card named in the panel | open that card |
 
 A card with pages or sections fills the stage with them; one without is lit where it is drawn, and told in the panel. Moving the focus is one zoom: a window grows from the card to the whole stage (or shrinks back into it), and between branches goes out to what holds both, then in. Everything in a scene is in place before the zoom starts. The panel turns with it; relationships are listed there, not drawn, for now. Each card has its own address (`#ingest`), the same anchor as its heading on the page.
+
+The panel tells the tile picked, else the card in focus; the address and sidebar wait for it to be opened. A folder with no page of its own (the overview, often) starts with its first page picked.
+
+| Part | Shows |
+|---|---|
+| breadcrumbs | the cards holding it, from the site by its name |
+| title | its name, with "Read the page ↗" after it |
+| header | a page's labels, date and reading time, from its frontmatter, then its description |
+| Pages, Sections | what it holds in reading order, each with an excerpt; a folder's pages under its name |
+| Related | the cards it links to, or that link to it |
+| foot | `page 3 of 23` or `section 4 of 6`, and the cards before and after |
 
 ## Options
 

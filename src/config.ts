@@ -12,9 +12,11 @@
  *  | `dark` | `retro` | mndflow's dark ladder: `retro` or `modern` |
  *  | `strict` | `false` | fail the build on a link that names no page |
  *  | `exclude` | none | pages (paths or folders under `content`) left off the map and out of links |
+ *  | `nav_order` | none | what comes first in each folder; the rest follows by name |
+ *  | `labels` | categories, tags, status | the frontmatter keys shown as labels under a page's title |
  *  | `map` | 800 × 520 | the size a sitemap is laid out at |
  *  | `cards` | `false` | also write the whole site as one deck: `<assets>/site.html` |
- *  | `toggle` | none | an MDX component (path from `content`) put atop every page to show it as cards |
+ *  | `view` | `false` | also write what a host needs to show the site as cards: `<assets>/site.json`, `runtime.js`, `cards.css` |
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -31,14 +33,14 @@ export type Mode = "static" | "interactive";
 export type Config = {
   content: string; out: string; mode: Mode; urls: Urls; assets: string; title?: string;
   dark: Dark; strict: boolean; exclude: string[]; map: { width: number; height: number }; cards: boolean;
-  toggle?: string;
+  view: boolean; nav_order: Record<string, string[]>; labels: string[];
 };
 
 /** Settings as written, in a file or as flags. */
 type Written = Partial<{
   content: string; out: string; mode: string; urls: string; base: string; assets: string;
   title: string; dark: string; strict: boolean; exclude: string[]; map: { width?: number; height?: number };
-  cards: boolean; toggle: string;
+  cards: boolean; view: boolean; nav_order: Record<string, string[]>; labels: string[];
 }>;
 
 
@@ -64,7 +66,6 @@ export function config(flags: Written & { config?: string }): Config {
   if (!content) throw new Error("no content folder: pass one, or set `content` in mndmap.yaml");
   const base = flags.base ?? file.base;
   const title = flags.title ?? file.title;
-  const toggle = flags.toggle ?? file.toggle;
   return {
     content, out: from("out", "build")!,
     mode: pick("mode", ["static", "interactive"] as const, "static"),
@@ -74,8 +75,8 @@ export function config(flags: Written & { config?: string }): Config {
     dark: pick("dark", ["retro", "modern"] as const, "retro"),
     strict: Boolean(flags.strict ?? file.strict ?? false),
     exclude: [...(file.exclude ?? []), ...(flags.exclude ?? [])].map((p) => p.replace(/^\.?\/|\/$/g, "")),
+    nav_order: file.nav_order ?? {}, labels: file.labels ?? ["categories", "tags", "status"],
     map: { width: file.map?.width ?? 800, height: file.map?.height ?? 520 },
-    cards: Boolean(flags.cards ?? file.cards ?? false),
-    ...(toggle ? { toggle: toggle.replace(/^\.\//, "") } : {}),
+    cards: Boolean(flags.cards ?? file.cards ?? false), view: Boolean(flags.view ?? file.view ?? false),
   };
 }

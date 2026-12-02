@@ -17,9 +17,10 @@ import { posix } from "node:path";
 import GithubSlugger from "github-slugger";
 import matter from "gray-matter";
 import { Marked, type Token, type Tokens } from "marked";
+import { highlight } from "./code.js";
 import type { Config } from "./config.js";
 import { href as href_to, resolve, type Link } from "./links.js";
-import type { Card, Deck } from "./render/blocks.js";
+import type { Card, Deck, Head } from "./render/blocks.js";
 import { esc } from "./render/text.js";
 import { plain, type Page, type Site } from "./site.js";
 
@@ -126,7 +127,7 @@ export function deck(
           return `<img src="${to}" alt="${alt.replace(/"/g, "&quot;")}">`;
         },
         code({ text: source, lang }) {
-          return drawn.get(drawing(lang ?? "", source)) ?? false;
+          return drawn.get(drawing(lang ?? "", source)) ?? highlight(source, (lang ?? "").trim().split(/\s+/)[0]!.toLowerCase());
         },
       },
     });
@@ -139,11 +140,23 @@ export function deck(
     card.body = (rest ? marked.parse(rest) as string : "") + marked.parser(lead ? own.slice(1) : own);
 
     // In a line, it says the page's description (the root) or its meaning
-    const described = card.parent === null && typeof data.description === "string" ? esc(data.description) : "";
+    const desc = data.description ?? data.desc;
+    const described = card.parent === null && typeof desc === "string" ? esc(desc) : "";
     card.face = described || card.summary.replace(/<[^>]+>/g, "").trim();
   }
+  cards[order[0]!]!.head = header(data, config.labels);
   mentions(cards, headed);
   return { deck: { title: cards[order[0]!]!.title, root: order[0]!, cards, order, source: href }, links, pages };
+}
+
+/** What a page's frontmatter says under its title: its labels, under the keys named, date and reading time. */
+function header(data: Record<string, unknown>, keys: string[]): Head {
+  const labels = keys.flatMap((key) => [data[key] ?? []].flat().filter(Boolean).map((t) => ({ key, term: String(t) })));
+  const date = data.date instanceof Date ? data.date.toISOString() : String(data.date ?? "");
+  return {
+    labels, ...(/^\d{4}-\d\d-\d\d/.test(date) ? { date: date.slice(0, 10) } : {}),
+    ...(data.reading_time ? { minutes: Number(data.reading_time) } : {}),
+  };
 }
 
 /** A drawn fence's key: its language (the first word, as fences reads it) and its source. */

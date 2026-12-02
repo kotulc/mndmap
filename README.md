@@ -1,6 +1,6 @@
 # mndmap
 
-**Cards and diagrams for static documentation, drawn from the markdown it is published from.** mndmap is the test bed for micro-documentation: a page read as a deck of bite-sized cards that open to show their sections and relationships, with mndflow's look and motion, portable to any static site. Flowcharts and a site map are drawn the same way. The output is markdown again, for any static site builder (mndsite, or another) to publish unchanged.
+**Cards and diagrams for static documentation, drawn from the markdown it is published from.** mndmap is the test bed for micro-documentation: a page read as a deck of bite-sized cards that open to show their sections and list what is related, with mndflow's look and motion, portable to any static site. Flowcharts and a site map are drawn the same way. The output is markdown again, for any static site builder (mndsite, or another) to publish unchanged.
 
 [VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) says what comes next.
 
@@ -32,7 +32,7 @@ node dist/cli.js check <content>          # broken links, for CI
 
 `npm run dev` does the same on every edit in `src/`, `samples/` or those docs, and serves the result in mndmap's copy of mndsite (`mndsite/`) at http://localhost:7350.
 
-`--cards` also writes the whole site as one deck, `<assets>/site.html`.
+`--cards` also writes the whole site as one deck, `<assets>/site.html`; `--view`, what a host needs to show it in place (mndsite: its Browse Pages button).
 
 
 ## Layout
@@ -46,6 +46,7 @@ node dist/cli.js check <content>          # broken links, for CI
 | `src/fences.ts` | finding diagram fences in a page and swapping them out |
 | `src/diagrams.ts` | each fence as a diagram, drawable from wherever it lands |
 | `src/cards.ts` | a page as a deck: headings as cards, links and mentions as relationships |
+| `src/code.ts` | code blocks highlighted, coloured by the host |
 | `src/site-deck.ts` | the whole site as one deck: folders, pages, and each page's cards |
 | `src/mermaid.ts` | flowcharts read with Mermaid's own parser (in a jsdom window) |
 | `src/links.ts` | references to pages: lookup, checking, relative hrefs |
@@ -53,7 +54,7 @@ node dist/cli.js check <content>          # broken links, for CI
 | `src/pages.ts`, `src/deck-style.ts` | each diagram's own page (a deck's stage and panel), and the gallery |
 | `src/render/` | shared by build and page script: tile layout, the poster, the treemap, the theme, text fitting, icons |
 | `src/runtime/` | the script inside each diagram page: the deck (scenes, zoom, panel), theme, map, flow |
-| `samples/mndsite/` | pages laid over mndsite's docs by `npm run try`: About as written (the target) and rewritten, and the site map |
+| `samples/mndsite/` | pages laid over mndsite's docs by `npm run try`: About as written (the target) and rewritten |
 | `scripts/try.mjs`, `scripts/dev.mjs`, `scripts/shell.mjs` | build mndsite's docs with the samples; and that, served and rebuilt on edit; running the `mndsite/` copy (install, ingest, `next dev`) |
 | `docs/` | the guide, and the demo content |
 

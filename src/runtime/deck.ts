@@ -1,25 +1,26 @@
-/** A deck on its page: one card in focus at a time, told in the panel, its scene on the stage
- *  (`scene.ts`). A card with parts is shown as its own scene; one without is lit in the scene of
+/** A deck on its page: one card in focus at a time, its scene on the stage (`scene.ts`), and one
+ *  tile of that scene picked, told in the panel (the focus itself, while none is). A card with
+ *  nothing to tell starts with its first page picked. A card with parts is shown as its own scene; one without is lit in the scene of
  *  the card holding it. Moving between scenes is always one zoom (`camera.ts`): in to a card where
  *  it is drawn, out to where it is drawn, or out to what holds both cards and in again.
  *
  *  | Move | Does |
  *  |---|---|
- *  | → ↓ Space, the panel's → | the next card in reading order |
- *  | ← ↑, the panel's ← | the one before |
- *  | Esc, Backspace, a click on the ground | back out to where this card was opened from, else to the card that holds it |
+ *  | ← ↑ ↓ → | pick the next tile that way |
+ *  | Enter, a click on a tile or chip, a card named in the panel | open that card |
+ *  | Esc, Backspace, a click on the ground | back out to where the scene was opened from by a click, else to the one holding it; what it was is picked |
  *  | Esc held, Home | all the way out |
- *  | a click on a block, a card named in the panel | that card |
+ *  | Space, Shift+Space, the panel's → and ← | the next card in reading order, the one before |
  *
  *  | Scene | Its tiles |
  *  |---|---|
  *  | the site or a folder | pages, saying what they say and naming their sections; folders as boxes of them |
  *  | a page, or a card in it | its sections, their own parts as chips | */
 
-import type { Box, Deck } from "../render/blocks.js";
+import { bare, beside, kind, type Box, type Deck, type Label } from "../render/blocks.js";
 import { zoom } from "./camera.js";
 import { panel, turn } from "./panel.js";
-import { scene, spot } from "./scene.js";
+import { nearest, scene, spot, type Way } from "./scene.js";
 
 
 /** How long a zoom takes, each of the two when going out and in again, and the first scene's rise. */
@@ -32,18 +33,24 @@ const EDGE = 16;
 const FOOT = 30;
 
 
-/** How a deck starts and stops: the card it opens at (else the url's hash, else the root), a
- *  signal that, aborted, stops it listening (for a host page that keeps running), and who to tell
- *  of each card it focuses. */
-export type Run = { start?: string; signal?: AbortSignal; focused?: (id: string) => void };
+/** A label as the host shows it: its text, and where it leads and the class it wears, if any. */
+export type Shown = { text: string; href?: string; cls?: string };
+
+/** How a deck starts and stops: the card it opens at (else the url's hash, else the root) and
+ *  the one picked in it, a
+ *  signal that, aborted, stops it listening (for a host page that keeps running), who to tell
+ *  of each card it focuses, and how the host shows a page's label (null, not at all). */
+export type Run = {
+  start?: string; picked?: string; signal?: AbortSignal; focused?: (id: string) => void; label?: (label: Label) => Shown | null;
+};
 
 
 /** How the focus came to move. */
-type By = "start" | "click" | "jump" | "out";
+type By = "start" | "click" | "enter" | "jump" | "out";
 
 
 /** Run the deck in `host` (holding `.mm-viewport > .mm-world` and `.mm-panel`). */
-export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: Run = {}) {
+export function deck(host: HTMLElement, data: Deck, { start, picked, signal, focused, label }: Run = {}) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const viewport = host.querySelector<HTMLElement>(".mm-viewport")!;
   const world = viewport.querySelector<HTMLElement>(".mm-world")!;
@@ -55,6 +62,7 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
     .filter((c) => !c.id.includes("#") && c.kids.some((k) => !k.includes("#"))).map((c) => c.id) : []);
 
   let focus = data.root;
+  let pick: string | null = null;
   let shown: { id: string; el: HTMLElement } | null = null;
   let flight = 0;
 
@@ -82,17 +90,56 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
     return out;
   };
 
-  /** Light the card in focus in a scene; the scene itself, when it is the scene's. */
+  /** Light the tile picked in a scene; the scene itself, while none is. */
   const mark = (el: HTMLElement) => {
-    el.classList.toggle("mm-focus", el.dataset.scene === focus);
-    for (const c of el.querySelectorAll<HTMLElement>("[data-card]")) c.classList.toggle("mm-focus", c.dataset.card === focus);
+    el.classList.toggle("mm-focus", !pick && el.dataset.scene === focus);
+    for (const c of el.querySelectorAll<HTMLElement>(".mm-cell")) c.classList.toggle("mm-focus", c.dataset.card === pick);
+  };
+
+  /** `id`'s scene, built for this window's size; not shown yet. */
+  const make = (id: string) => {
+    const el = built.get(id) ?? scene(world, data, id, folders, stage());
+    if (!built.has(id)) el.remove();
+    built.set(id, el);
+    return el;
+  };
+
+  /** The tile of a scene that shows `id`, or what holds it; a box shows by its first tile. */
+  const tiled = (el: HTMLElement, id: string) => {
+    for (const c of line(id)) {
+      const hit = el.querySelector<HTMLElement>(`:is(.mm-cell,.mm-group)[data-card="${CSS.escape(c)}"]`);
+      const cell = hit?.classList.contains("mm-group") ? hit.querySelector<HTMLElement>(".mm-cell") : hit;
+      if (cell) return cell.dataset.card!;
+    }
+    return null;
+  };
+
+  /** The tile picked as a scene opens: its first page, when it has nothing to tell itself. */
+  const first_pick = (id: string) => {
+    const cells = [...make(id).querySelectorAll<HTMLElement>(".mm-cell")].map((c) => c.dataset.card!);
+    return bare(data, id) ? cells.find((c) => kind(data, c) === "page") ?? null : null;
+  };
+
+  /** The card the panel tells. */
+  const told = () => pick ?? focus;
+
+  /** Tell a card, turned to from `before`, the way the reader moved. */
+  const tell = (before: string, still = reduce) => {
+    turn(side, panel(data, told(), label), data.order.indexOf(told()) >= data.order.indexOf(before), still);
+  };
+
+  /** Pick a tile of the scene shown. */
+  const choose = (id: string | null) => {
+    const before = told();
+    pick = id;
+    if (shown) mark(shown.el);
+    if (told() !== before) tell(before);
   };
 
   /** Show `id`'s scene in place of the one shown, zooming in `ms`. */
   const go = async (id: string, ms: number) => {
     const last = shown;
-    const el = built.get(id) ?? scene(world, data, id, folders, stage());
-    built.set(id, el);
+    const el = make(id);
     world.append(el);
     const next = { id, el };
     shown = next;
@@ -107,24 +154,29 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
     last?.el.remove();
   };
 
-  /** Move the focus to a card (opened by a click on the stage, gone back out to, or jumped to), telling it in the panel and zooming to its scene. A move made
-   *  mid-zoom lands that zoom first. */
+  /** Move the focus to a card, zooming to its scene. A move made mid-zoom lands that zoom first. */
   const show = async (id: string, by: By = "jump") => {
     const first = by === "start";
-    if (!data.cards[id] || (id === focus && !first)) return;
-    const before = focus;
+    if (!data.cards[id]) return;
+    const to = staged(id);
+    if (id === focus && !first) { choose(to === id ? first_pick(id) : id); return; }
+    const [before, was] = [focus, told()];
     const holders = line(id);
     for (const c of opened.keys()) if (!holders.includes(c)) opened.delete(c);
     if (by === "click" && holders.slice(1).includes(before)) opened.set(id, before);
     else if (by !== "out") opened.delete(id);
     focus = id;
     const ticket = ++flight;
-    turn(side, panel(data, id), data.order.indexOf(id) >= data.order.indexOf(before), reduce || first);
+
+    // A card without parts is picked where it is drawn; going out, what was left is
+    land();
+    const el = make(to);
+    pick = to !== id ? id : by === "out" ? tiled(el, was)
+      : first && picked && data.cards[picked] ? tiled(el, picked) : first_pick(id);
+    tell(was, reduce || first);
     if (location.hash.slice(1) !== id) history.replaceState(history.state, "", `#${id}`);
     focused?.(id);
 
-    land();
-    const to = staged(id);
     if (shown?.id === to) { mark(shown.el); return; }
     if (first || reduce || !shown) { await go(to, 0); return; }
     const [ups, downs] = [line(shown.id), line(to)];
@@ -134,6 +186,13 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
       if (ticket !== flight) return;
       await go(stop, stops.length > 1 ? HOP : ZOOM);
     }
+  };
+
+  /** Show the scene in focus at once, landing any zoom on its way there. */
+  const arrive = () => {
+    flight++;
+    land();
+    if (shown?.id !== staged(focus)) go(staged(focus), 0);
   };
 
   /** Land a zoom in flight: only the scene shown stays. */
@@ -158,6 +217,8 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
   // Moving: blocks and named cards focus; the ground goes up; keys step through reading order
   const named = (e: Event) => (e.target as Element).closest<HTMLElement>("[data-card]");
   host.addEventListener("click", (e) => {
+    // A label leads out of the deck, though it is drawn in a card's entry
+    if ((e.target as Element).closest("a.mm-label")) return;
     const go = named(e);
     if (go?.dataset.card) {
       e.preventDefault();
@@ -174,28 +235,50 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
     if (to !== undefined && data.cards[to]) { e.preventDefault(); show(to); return; }
     if (viewport.contains(e.target as Node) && !(e.target as Element).closest("a")) up();
   });
-  const step = (by: number) => show(data.order[data.order.indexOf(focus) + by] ?? focus);
-  const up = () => show(opened.get(focus) ?? data.cards[focus]!.parent ?? focus, "out");
-  const top = () => show(data.root, "out");
+  const step = (by: 1 | -1) => show(beside(data, told(), by) ?? told());
+
+  /** Out a scene: past whatever is drawn in the one shown. */
+  const up = () => {
+    const from = staged(focus);
+    let to: string | null = focus;
+    while (to && staged(to) === from) to = opened.get(to) ?? data.cards[to]!.parent;
+    if (to) show(to, "out");
+  };
+  const top = () => { if (staged(focus) !== data.root) show(data.root, "out"); };
+
+  /** Pick the nearest tile one way; the first, when none is picked. */
+  const move = (way: Way) => {
+    arrive();
+    const next = nearest(shown!.el, pick, way);
+    if (next) choose(next);
+  };
+  const open = () => { if (pick && pick !== focus) show(pick, "enter"); };
+
   document.addEventListener("keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest("input, textarea")) return;
+    const at = e.target as Element;
+    if (e.altKey || e.ctrlKey || e.metaKey || at.closest("input, textarea, select, [contenteditable]")) return;
+    // A button or link with the keyboard's focus keeps the keys that press it
+    if ((e.key === "Enter" || e.key === " ") && at.closest("a, button, summary")) return;
     const keys: Record<string, () => void> = {
-      ArrowRight: () => step(1), ArrowDown: () => step(1), " ": () => step(1),
-      ArrowLeft: () => step(-1), ArrowUp: () => step(-1), Escape: e.repeat ? top : up, Backspace: up, Home: top,
+      ArrowLeft: () => move("left"), ArrowRight: () => move("right"), ArrowUp: () => move("up"), ArrowDown: () => move("down"),
+      Enter: () => { if (!e.repeat) open(); }, " ": () => { step(e.shiftKey ? -1 : 1); },
+      Escape: e.repeat ? top : up, Backspace: up, Home: top,
     };
     if (keys[e.key]) { e.preventDefault(); keys[e.key]!(); }
   }, { signal });
   addEventListener("hashchange", () => show(decodeURIComponent(location.hash.slice(1)) || data.root), { signal });
 
-  // A window resized lays the scene anew
+  // A window resized lays the scene anew, unless the deck is no longer shown
   const resized = new ResizeObserver(() => {
-    if (!shown) return;
+    if (!shown || !viewport.clientWidth || !viewport.clientHeight) return;
     flight++;
     const was = shown;
     built.clear();
     shown = null;
     land();
     was.el.remove();
+    const el = make(staged(focus));
+    choose(pick && tiled(el, pick));
     go(staged(focus), 0);
   });
   resized.observe(viewport);
@@ -210,7 +293,9 @@ export function deck(host: HTMLElement, data: Deck, { start, signal, focused }: 
     touch = null;
   });
 
-  // Arrival: the first scene rises in
+  // Arrival: the first scene rises in, the keys its own
+  viewport.tabIndex = -1;
+  viewport.focus({ preventScroll: true });
   const hash = decodeURIComponent(location.hash.slice(1));
   show([start, hash].find((id) => id && data.cards[id]) ?? data.root, "start");
   if (!reduce) {

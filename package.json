@@ -13,7 +13,7 @@
   "scripts": {
     "build": "vite build && tsc -p tsconfig.json",
     "dev": "node scripts/dev.mjs",
-    "demo":"npm run build && node dist/cli.js build docs --out dist/demo",
+    "demo": "npm run build && node dist/cli.js build docs --out dist/demo",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "try": "node scripts/try.mjs"
   },
@@ -31,7 +31,8 @@
     "js-yaml": "^5.5.0",
     "jsdom": "^29.1.1",
     "marked": "^18.3.0",
-    "mermaid": "^12.3.0"
+    "mermaid": "^12.3.0",
+    "shiki": "^4.6.0"
   },
   "devDependencies": {
     "@types/d3-hierarchy": "^3.1.7",

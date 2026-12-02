@@ -48,7 +48,7 @@ mndsite build --config mndsite.yaml --content build
 
 In mndsite's deploy workflow, the first line goes before its build step and `content:` points at `build`.
 
-For the [cards view](cards.md#cards-view), build with `--toggle ../components/custom/CardsView` and give mndsite the `CardsView.jsx` component (in this repo, `mndsite/site/components/`). `npm run dev` does both in mndmap's copy of mndsite (`mndsite/`, served at `localhost:7350`).
+For the [cards view](cards.md#cards-view), build with `--view`; mndsite's Browse Pages button then opens it (in this repo's copy, `mndsite/components/CardsView.jsx`). `npm run dev` does both in the copy, served at `localhost:7350`.
 
 ## The look
 

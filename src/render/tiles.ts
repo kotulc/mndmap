@@ -16,13 +16,12 @@ const HEAD = 42;
 const FLOOR = 240;
 const EASES = [.5, .35, .2, .1, 0];
 
-/** A tile's room: a letter and a line of its name, its edges and parts count across, its edges
+/** A tile's room: a letter and a line of its name, its edges across, its edges
  *  and what its name should leave below it down: for text or chips, or for both (and across,
  *  for chips to keep to a row). */
 const LETTER = 8.4;
 const NAME = 19;
 const ACROSS = 36;
-const COUNT = 32;
 const DOWN = 56;
 const BOTH = 96;
 const CHIPS = 150;
@@ -61,7 +60,7 @@ export function tile(deck: Deck, id: string, boxed: Set<string>, w: number, h: n
 
 /** The first good layout, else the one whose tightest tile has most of the room it needs. */
 function best(deck: Deck, id: string, boxed: Set<string>, w: number, h: number): Laid {
-  let out: Laid = { score: -1, boxes: new Map(), worst: id };
+  let out: Laid = { score: -Infinity, boxes: new Map(), worst: id };
   const tilings: Tiling[] = [treemapSquarify.ratio(1.2), rows(deck), treemapSquarify.ratio(1.9)];
   for (const ease of EASES) {
     for (const tiling of tilings) {
@@ -139,7 +138,7 @@ function room(deck: Deck, id: string, w: number, h: number): number {
   const { title, kids, face, body } = deck.cards[id]!;
   const down = kids.length && (face || body) ? BOTH : DOWN;
   const word = Math.max(...title.split(/\s+/).map((s) => s.length)) * LETTER;
-  const across = w - ACROSS - (kids.length ? COUNT : 0);
+  const across = w - ACROSS;
   const lines = Math.ceil(title.length * LETTER * 1.1 / Math.max(across, 20));
   return Math.min(across / word, down === BOTH ? w / CHIPS : 1, h / (down + lines * NAME), w / h / STRIP);
 }

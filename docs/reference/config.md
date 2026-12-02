@@ -29,7 +29,9 @@ map:
 | `title` | the home page's | the site's name at the top of the map |
 | `dark` | `retro` | mndflow's dark theme: `retro` (green) or `modern` (cyanotype) |
 | `exclude` | none | pages or folders, under `content`, left off the map and out of lookup |
+| `nav_order` | none | reading order: for each folder (`""` is the top), the names that come first, as mndsite's key of the same name; the rest follows by name |
+| `labels` | `categories`, `tags`, `status` | the frontmatter keys shown as labels under a page's title |
 | `strict` | `false` | fail the build on a link that names no page |
 | `map.width`, `map.height` | 800, 520 | the size a site map is laid out at |
-| `toggle` | none | an MDX component, by its path from `content`, put atop every page to switch it to the site's cards, opened at that page; the site's deck is written to `<assets>/site.json`, its links from the site's root (set `base` when the site is served under a subpath). See [Cards view](../guide/cards.md#cards-view) |
+| `view` | `false` | also write what a host needs to show the site as cards: `<assets>/site.json`, `runtime.js` and `cards.css`; `cards` fences are dropped from pages. See [Cards view](../guide/cards.md#cards-view) |
 | `cards` | `false` | also write the whole site as one deck, `<assets>/site.html`: folders, pages and their sections, zoomed through as cards; a card's address is its page's url and anchor |

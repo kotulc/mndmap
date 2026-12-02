@@ -2,7 +2,7 @@
  *  and chips naming its own parts; a folder is a box of tiles. Everything is set in the scene at
  *  the size it is read, so nothing is added, dropped or moved while the camera zooms. */
 
-import { tint, type Box, type Deck } from "../render/blocks.js";
+import { described, tally, tint, type Box, type Deck } from "../render/blocks.js";
 import { esc } from "../render/text.js";
 import { tile } from "../render/tiles.js";
 
@@ -63,6 +63,33 @@ export function spot(el: HTMLElement, deck: Deck, id: string): { el: HTMLElement
   return null;
 }
 
+/** A way to move on the stage. */
+export type Way = "left" | "right" | "up" | "down";
+
+/** The tile of a scene nearest the one showing `id`, one way: by the gap to it, what it is off to the
+ *  side (dearer), and how far their middles are apart. The scene's first, from none. */
+export function nearest(el: HTMLElement, id: string | null, way: Way): string | undefined {
+  const cells = [...el.querySelectorAll<HTMLElement>(".mm-cell")];
+  const here = cells.find((c) => c.dataset.card === id);
+  if (!here) return cells[0]?.dataset.card;
+
+  // Each tile's span along the way moved and across it, from the window's own corner
+  const flat = way === "left" || way === "right";
+  const spans = (c: HTMLElement) => {
+    const { left, right, top, bottom } = c.getBoundingClientRect();
+    const [x, y] = [[left, right], [top, bottom]] as [[number, number], [number, number]];
+    return flat ? [x, y] as const : [y, x] as const;
+  };
+  const [[from, to], [near, far]] = spans(here);
+  const ahead = way === "right" || way === "down";
+  const ranked = cells.filter((c) => c !== here).map((c) => {
+    const [[a, b], [c0, c1]] = spans(c);
+    const gap = ahead ? a - to : from - b;
+    return { c, gap, cost: gap + 2 * Math.max(0, c0 - far, near - c1) + .3 * Math.abs(c0 + c1 - near - far) / 2 };
+  }).filter(({ gap }) => gap > -2).sort((p, q) => p.cost - q.cost);
+  return ranked[0]?.c.dataset.card;
+}
+
 /** A box as an element's place and size. */
 export function at(b: Box) {
   return { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` };
@@ -83,24 +110,23 @@ function part(deck: Deck, id: string, boxes: Map<string, Box>, from: { x: number
       + card.kids.map((k) => part(deck, k, boxes, inner)).join("") + "</div>";
   }
   // What it says: its description, when it has one, its meaning and its detail, as they are written
-  const meaning = card.summary.replace(/<[^>]+>/g, "").trim();
-  const said = (card.face && card.face !== meaning ? `<p>${card.face}</p>` : "") + card.summary + card.body;
+  const said = (described(deck, id) ? `<p>${card.face}</p>` : "") + card.summary + card.body;
   const chips = card.kids.map((k) => `<li data-card="${k}">${esc(deck.cards[k]!.title)}`
     + `${deck.cards[k]!.face ? `<span class="mm-sub">${deck.cards[k]!.face}</span>` : ""}</li>`).join("");
-  return `<div class="mm-cell mm-h${tint(card.hue)}" data-card="${id}" style="${style}">${head(deck, id)}`
-    + `<div class="mm-said">${said}</div>${chips ? `<ul class="mm-chips">${chips}</ul>` : ""}</div>`;
+  return `<div class="mm-cell mm-h${tint(card.hue)}" data-card="${id}" style="${style}">${head(deck, id, false)}`
+    + `<div class="mm-said mm-md">${said}</div>${chips ? `<ul class="mm-chips">${chips}</ul>` : ""}</div>`;
 }
 
-/** A card's name and how many parts it has. */
-function head(deck: Deck, id: string): string {
+/** A card's name and, unless its chips tell (a tile's), how much it holds. */
+function head(deck: Deck, id: string, told = true): string {
   const card = deck.cards[id]!;
   return `<div class="mm-name"><span class="mm-title">${broken(card.title)}</span>`
-    + (card.kids.length ? `<span class="mm-count">${card.kids.length}</span>` : "") + "</div>";
+    + (told && card.kids.length ? `<span class="mm-count">${tally(deck, id)}</span>` : "") + "</div>";
 }
 
 /** A name that may break after the joints of an identifier (`test_sort_array`, `a/b.js`). */
 function broken(title: string): string {
-  return title.split(/(?<=[_/.(])/).map(esc).join("<wbr>");
+  return title.split(/(?<=[_/.]|\w\()/).map(esc).join("<wbr>");
 }
 
 /** A tile being fitted: it asks whether what it set fits, and is told once every tile has asked. */
@@ -164,9 +190,10 @@ function* settle(el: HTMLElement): Fitting {
  *  at least, else one), the chips what they fit of the rest, and the excerpt any room left over. */
 function* brief(el: HTMLElement, said: HTMLElement, list: HTMLElement, left: () => number): Generator<() => boolean, boolean, boolean> {
   const excerpt = said.appendChild(Object.assign(document.createElement("p"), { className: "mm-excerpt" }));
-  // Each block ends as a sentence, since they run on as one
+  // Its prose, unless it is all code and tables; each block ends as a sentence, since they run on as one
+  const prose = [...said.children].filter((c) => !c.matches("pre,table,.mm-excerpt"));
   const ended = (c: Element) => c.textContent!.trim().replace(/(\w)$/, "$1.");
-  excerpt.textContent = [...said.children].map(ended).join(" ").replace(/\s+/g, " ").slice(0, 900);
+  excerpt.textContent = (prose.length ? prose : [...said.children]).map(ended).join(" ").replace(/\s+/g, " ").slice(0, 900);
   el.classList.add("mm-brief");
   const lines = (n: number) => said.style.setProperty("--n", String(n));
   const rest = () => left() - said.offsetHeight;

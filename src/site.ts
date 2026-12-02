@@ -29,10 +29,13 @@ const SKIP = new Set(["_assets", "images", "node_modules"]);
 const INDEX = new Set(["index", "home"]);
 
 
-/** Read every markdown page under `root`, but those `exclude` names (a page's path, or a folder's). */
-export function scan(root: string, title?: string, exclude: string[] = []): Site {
+/** Read every markdown page under `root`, but those `exclude` names (a page's path, or a folder's),
+ *  in reading order: `nav` lists what comes first in each folder. */
+export function scan(
+  root: string, title?: string, exclude: string[] = [], nav: Record<string, string[]> = {},
+): Site {
   const kept = (path: string) => !exclude.some((x) => path === x || path.startsWith(`${x}/`));
-  const pages = files(root).map((file) => read(root, file)).filter((p) => kept(p.path));
+  const pages = files(root).map((file) => read(root, file)).filter((p) => kept(p.path)).sort(reading(nav));
   const folders: Record<string, string> = {};
   for (const page of pages) {
     const parts = page.dir.split("/").filter(Boolean);
@@ -72,6 +75,20 @@ function files(dir: string): string[] {
 /** A file or folder name as a title: `getting-started` → `Getting Started`. */
 function named(slug: string): string {
   return slug.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** Pages in reading order: a folder's own page first, then what `nav` lists for the folder (names
+ *  without extension), then the rest by name. */
+function reading(nav: Record<string, string[]>) {
+  const listed = new Map(Object.entries(nav).map(([dir, names]) => [dir.replace(/^\.?\/|^\.$|\/$/g, ""), names]));
+  return (a: Page, b: Page) => {
+    const [x, y] = [a, b].map((p) => p.url.split("/").filter(Boolean)) as [string[], string[]];
+    const i = x.findIndex((name, n) => name !== y[n]);
+    if (i < 0 || y[i] === undefined) return x.length - y.length;
+    const names = listed.get(x.slice(0, i).join("/")) ?? [];
+    const rank = (name: string) => (names.includes(name) ? names.indexOf(name) : names.length);
+    return rank(x[i]!) - rank(y[i]!) || x[i]!.localeCompare(y[i]!);
+  };
 }
 
 /** Inline markdown reduced to its words, as the site renders them: no emphasis marks, code ticks

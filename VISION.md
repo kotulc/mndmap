@@ -7,7 +7,7 @@
 | **form** | micro documentation: content broken into bite-sized cards, read one at a time, like a feed |
 | **a card** | a system block with one discrete, simple meaning, that expands to show its sections and its relationships |
 | **source** | plain markdown, as written: cards and relationships are inferred from its structure; no rewrites, no special formatting |
-| **two views** | every page reads as text (the default) or as cards, by a toggle; a heading and its card share an address, so the reader keeps their place |
+| **two views** | every page reads as text (the default); the site's Browse button shows it all as cards; a heading and its card share an address, so the reader keeps their place |
 | **one zoom** | site → folder → page → section, all one deck: zoom out from any card to the page, the folder and the site |
 | **motion** | mndflow's presentations and animations (camera moves, cards opening, stepped narration) catch the eye and guide attention |
 | **mndmap's role** | build, try and refine these cards and components; make them portable (any static site) and configurable |
@@ -22,7 +22,7 @@
 |---|---|
 | a page's structure makes a deck | headings are cards, and only they are: a list is a section's detail; a section naming another is a relationship |
 | the site is one deck | folders, pages and sections in one zoom; in the mndsite shell, a page's cards view zooms out to its folder and the site, and leaving it lands on the page of the card in focus |
-| two views keep the reader's place | in the mndsite shell: every page's switch opens at the section being read and closes to the card in focus |
+| two views keep the reader's place | in the mndsite shell: Browse Pages opens with the page picked, and closes to where it was; any card leads to its heading |
 | the site knows where you are | walking the deck moves the address and the sidebar to the page, folder or site of the card in focus |
 | one card at a time, opening in place | a card opens from its own tile into a scene filled before the zoom begins, and closes back into it |
 | it travels | the deck mounts into a host page and wears the host's theme; standalone, each deck is one self-contained page |
@@ -36,4 +36,6 @@
 | fit the host | a deck framed in mndflow's look sat apart from the page; drawn in the page with the site's colours and font, filling the article column, it reads as part of the site |
 | attention needs restraint | lines between cards said nothing legible, so they are listed as Related until they can |
 | one picture moves | animating blocks between two layouts always shuffled, and choosing contents by zoom always popped in; whole scenes, filled first and moved rigidly, do neither |
+| picking is not opening | arrows that zoomed at each press lost the reader; a pick previews a card in the panel, and Enter opens it |
+| read alike | cards set in their own style looked off beside the pages; the same title, code, tables and section cards make one site of both |
 | show, then name | a tile of chips alone says little; an excerpt with them says what the page is and where it goes |

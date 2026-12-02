@@ -3,7 +3,7 @@
  *
  *  | Site | Card |
  *  |---|---|
- *  | the site (its home page) | the root |
+ *  | the site (its home page) | the root, named Pages |
  *  | a folder (its index page, if it has one) | a card holding its pages and folders |
  *  | a page | a card whose face is its `description`, holding its own deck's cards |
  *  | a link from one page to another | an unlabelled line |
@@ -40,7 +40,7 @@ export function site_deck(
     if (!cards[dir]) add(dir, site.folders[dir] ?? site.title, folder(posix.dirname(dir)));
     return dir;
   };
-  add("/", site.title, null);
+  add("/", "Pages", null);
 
   // Each page's card, its own deck grafted in: the deck's root is the page, its cards go under it
   const hrefs: Record<string, string> = {};
@@ -58,7 +58,7 @@ export function site_deck(
     const told = (c: Card) => ({ summary: renamed(c.summary), body: renamed(c.body) });
     const to = (c: Card) => c.to.map((t) => ({ id: named(t.id), label: t.label }));
     const top = read.deck.cards[read.deck.root]!;
-    Object.assign(own, { ...told(top), face: esc(page.desc) || top.face });
+    Object.assign(own, { ...told(top), head: top.head, face: top.face || esc(page.desc) });
     own.to.push(...to(top));
 
     // Its sections first, ahead of any pages already filed under a folder's index
