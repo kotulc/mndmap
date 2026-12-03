@@ -5,6 +5,7 @@ import PageHeader from './components/PageHeader'
 import TagList from './components/TagList'
 import PageContents, { TocExtra, TocHeading } from './components/PageContents'
 import { SiteFooterLayout } from './components/SiteFooter'
+import SiteIcon from './components/SiteIcon'
 import GitHubLink from './components/GitHubLink'
 import FeedLink, { FeedSubscription } from './components/FeedLink'
 import ThemeToggle from './components/ThemeToggle'
@@ -117,10 +118,7 @@ export default {
   logoLink: siteConfig.landing_page || true,
   logo: (
     <span className="site-logo">
-      {siteConfig.icon && (
-        <img className={siteConfig.icon === '/assets/mnd.svg' ? 'site-logo-monochrome' : undefined}
-          src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + siteConfig.icon} width="28" height="28" alt="" />
-      )}
+      <SiteIcon size={28} />
       <span>{siteConfig.title}</span>
     </span>
   ),

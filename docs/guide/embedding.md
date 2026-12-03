@@ -1,6 +1,6 @@
 ---
 title: Embedding
-description: Static SVG or an interactive frame, each deck's and diagram's own page, and mndsite
+description: Static SVG or an interactive frame, each diagram's own page, and mndsite
 ---
 
 # Embedding
@@ -15,17 +15,13 @@ description: Static SVG or an interactive frame, each deck's and diagram's own p
 | needs | nothing: no script, no assets | the diagram pages under `_assets/mndmap/` |
 | links | yes | yes, opening in the host page |
 | theme | follows the host's light / dark | follows the host when on the same site |
-| deck | a poster: its blocks, each opening the deck at that card | the deck: cards open, one zoom joins them, related cards are listed |
-| site map | drawn at its laid size | zooms, finds, shows hover cards |
 | flow | drawn at its laid size | lights a node's neighbours on hover |
 
-Set the mode for every diagram in [configuration](../reference/config.md), or for one fence: ```` ```mermaid interactive ````, or `mode: interactive` in a sitemap fence. Decks are framed unless their fence says `static`, since a deck is read by moving through it.
+Set the mode for every diagram in [configuration](../reference/config.md), or for one fence: ```` ```mermaid interactive ````.
 
 ## Diagram pages
 
 Every diagram also gets a page of its own, `_assets/mndmap/<page>-<n>.html`, and `_assets/mndmap/index.html` is a gallery of them all. Each is one self-contained file: open it, link to it, or frame it.
-
-A deck's page is the deck itself: the stage the cards are drawn on and the panel that tells them, filling the window. Framed, it offers **Open ⤢** to read it whole.
 
 | A diagram page shows | |
 |---|---|

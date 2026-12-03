@@ -16,12 +16,10 @@ Copies `content` to `out` with every diagram drawn, and writes the diagram pages
 Prints one line per diagram, then each fence left as written and each broken link:
 
 ```
-  deck interactive about.md:16       about-1  17 cards
   flow static      guide.md:22        guide-1  4 links
-  map  static      index.md:14        index-1
   skip index.md:40: sequence is drawn by the site
   ! about.md:22 node c: no page "guide/missing"
-22 pages, 3 diagrams, 1 broken link → build
+22 pages, 1 diagram, 1 broken link → build
 ```
 
 ## check

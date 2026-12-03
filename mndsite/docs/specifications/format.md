@@ -2,21 +2,21 @@
 title: Spec Format
 categories:
   - spec
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Feature Specification
 
-Feature specifications for mndsite. Each spec defines the purpose, requirements,
-and named test cases for a feature area.
+Use specifications for behavior that an author, reader, or downstream tool can
+rely on. Link to the tests that verify it and to the guide that explains how to use it.
 
 ## Development Process
 
-1. Write a spec here in `docs/specifications/<feature>.md`
-2. Implement the test cases in `tests/` (tests first — they should fail initially)
-3. Implement the feature until all tests pass
-4. The spec page appears in the site automatically after running ingest
+1. Record the expected behavior and public input or output.
+2. Identify the tests that verify the contract.
+3. Run the relevant tests, and build the docs export when changing a published behavior.
+4. Keep usage and examples in the guides, with contracts and edge cases in the specs.
 
 ## Markdown Format
 
@@ -29,27 +29,27 @@ categories:
 
 # Feature Name
 
-One-paragraph description of purpose.
+Describe the feature and its inputs and outputs.
 
 ## Requirements
 
-1. REQ-1: Description
-2. REQ-2: Description
+1. Describe observable behavior.
 
 ## Test Cases
 
-- `test_<function>_<case>` — what it verifies (maps to REQ-N)
+- Link the test or name the build check that verifies it.
 ```
 
 ## Current Specs
 
-- [Ingest Pipeline](pipeline/ingest-pipeline) — content mirroring and renderer metadata
-- [Metadata Contract](metadata) — the per-page metadata record and frontmatter sources
-- [Navtree Naming](navtree-naming) — how page and directory labels are derived for navigation
-- [Page Metadata](page-metadata) — date, reading time, category and tag chips
-- [Site Configuration](site-configuration) — all `mndsite.yaml` fields and their effects
-- [Directory Feed](pipeline/dir-feed) — post cards and RSS
+- [Renderer Architecture](/specifications/specification)
+- [Ingest Pipeline](/specifications/pipeline/ingest-pipeline)
+- [Metadata Contract](/specifications/metadata)
+- [Navtree Naming](/specifications/navtree-naming)
+- [Page Metadata](/specifications/page-metadata)
+- [Site Configuration](/specifications/site-configuration)
+- [Feed Selection](/specifications/pipeline/dir-feed)
 
 ## Pipeline context
 
-Specs assume publication-ready input from **mndmap** (or equivalent manual content). Cross-project contract tests live in `tests/build/mndmap-fixture.test.js` and `tests/fixtures/mndmap-destination/`.
+The renderer takes a publication-ready content tree. Build fixtures cover the same ingest contract for nested pages, assets, and metadata.

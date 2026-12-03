@@ -1,4 +1,4 @@
-/** Run mndmap's copy of mndsite (`mndsite/`, copied from its c797ebc, updated to c51867c) around mndmap's output.
+/** Run mndmap's copy of mndsite (`mndsite/`, copied from its c797ebc, updated to e5a760a) around mndmap's output.
  *
  *  The copy is ours to change; its mndsite.yaml points content at dist/try/build. Its packages
  *  are installed once per lockfile, and Next starts on a fresh cache each time. */

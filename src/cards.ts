@@ -8,7 +8,7 @@
  *  | the rest of the section, lists included | its detail, shown when the card is in focus |
  *  | a link to a heading in the page (`[pages](#build)`) | a relationship, labelled by the link's text |
  *  | a section naming another section's heading | a relationship, unlabelled |
- *  | a fence in `drawn` (a flowchart or site map) | its drawing, in the card's detail |
+ *  | a fence in `drawn` (a flowchart) | its drawing, in the card's detail |
  *
  *  Card ids are the anchors the site gives the same headings, so a card and its section share a
  *  link. Links to other pages are checked and rewritten as the diagrams' are. */
@@ -95,7 +95,6 @@ export function deck(
     const id = head ? ANCHOR.exec(head.text)?.[1] ?? slugger.slug(name) : "";
     if (head && head.depth <= DEEPEST && (head.depth > 1 || !order.length)) open(id, name, head.depth);
     else if (t.type === "paragraph" && CODE.test(t.raw)) continue;
-    else if (t.type === "code" && /^cards\b/.test(String((t as Tokens.Code).lang ?? ""))) continue;
     else if (at) held.get(at.id)!.push(t);
   }
 

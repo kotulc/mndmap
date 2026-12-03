@@ -28,18 +28,22 @@ const LADDERS: Record<Dark | "light", Ladder> = {
     ph: 235, pc: .14, nh: 232, nc: .026, scheme: "light" },
 };
 
-/** Identity hues for top-level folders, in fixed order. The first four are validated for
- *  colour-blind separation at one lightness and chroma; the next four sit between them, so
- *  neighbours still differ, and past eight they repeat. */
+/** Identity hues for top-level folders, in fixed order; past eight they repeat. The next four sit
+ *  between the first four, drawn darker: at one lightness they collide under colour blindness. */
 export const HUES = [210, 25, 290, 100, 165, 340, 250, 60];
+
+/** How much darker the second four are drawn. */
+const DARKER = .18;
 
 /** Each identity hue as `--mm-id` on `.mm-h1`… under `scope`, at the theme's `--mm-edge-l`. */
 export function identity(scope: string): string {
-  return HUES.map((h, i) => `${scope} .mm-h${i + 1}{--mm-id:oklch(var(--mm-edge-l) .14 ${h})}`).join("");
+  const light = (i: number) => (i < 4 ? "var(--mm-edge-l)" : `calc(var(--mm-edge-l) - ${DARKER})`);
+  return HUES.map((h, i) => `${scope} .mm-h${i + 1}{--mm-id:oklch(${light(i)} .14 ${h})}`).join("");
 }
 
-/** The drawing rules: grounds, boxes, chips, cards, routes, and their hover and current states. */
-const RULES = `
+/** The drawing rules: grounds, boxes, chips, cards, routes, and their hover and current states.
+ *  They read the `--mm-*` colours only, so a host that sets those draws them in its own. */
+export const RULES = `
 svg.mm{display:block;max-width:100%;height:auto;margin:1.5rem auto}
 .mm text{font-family:var(--mm-font);font-size:13px;fill:var(--mm-ink)}
 .mm .mm-ground{fill:var(--mm-ground)}
@@ -71,7 +75,7 @@ svg.mm{display:block;max-width:100%;height:auto;margin:1.5rem auto}
 .mm .mm-dim{opacity:.28}
 .mm .mm-lit .mm-card,.mm .mm-lit .mm-chip{stroke:var(--mm-accent);fill:var(--mm-wash)}
 .mm .mm-route.mm-lit{stroke:var(--mm-accent)}
-${identity(".mm")}${HUES.map((h, i) => `.mm .mm-h${i + 1} .mm-edge{fill:var(--mm-id)}`).join("")}`;
+${identity(".mm")}${HUES.map((h, i) => `.mm .mm-h${i + 1} .mm-edge{fill:var(--mm-id)}`).join("")}`.replace(/\n/g, "");
 
 
 /** A ladder's named colours, each a literal. */
@@ -97,5 +101,5 @@ export function theme(dark: Dark = "retro"): string {
     + `@media (prefers-color-scheme:dark){${scoped} .mm,${scoped}.mm{${roles(LADDERS[dark])}}}`
     + `.dark .mm,.mm.dark,[data-theme=dark] .mm{${roles(LADDERS[dark])}}`
     + `.light .mm,.mm.light,[data-theme=light] .mm{${roles(LADDERS.light)}}`
-    + RULES.replace(/\n/g, "");
+    + RULES;
 }

@@ -5,15 +5,12 @@ description: A page read as a deck of cards, one per heading, that open to show 
 
 # Cards
 
-A ```` ```cards ```` fence turns its page into a deck: one card per heading, read one at a time. Each card says one thing, opens to show its sections, and lists what is related to it. The page itself stays as written below the deck, for reading straight through.
+Every page is read as a deck: one card per heading, read one at a time. Each card says one thing, opens to show its sections, and lists what is related to it. Nothing is added to the page: the cards are inferred from it as written, and shown only through the [cards view](#cards-view).
 
 ````markdown
 # mndsite
 
 Markdown in, static site out.
-
-```cards
-```
 
 ## Ingest
 
@@ -34,11 +31,11 @@ It hands [MDX pages](#build) to Build.
 | a section naming another section's heading | a relationship, unlabelled |
 | a link to another page | a link in the panel, checked like any other |
 
-A Mermaid flowchart or a `sitemap` fence in a section is drawn in the card's detail, not shown as its source.
+A Mermaid flowchart in a section is drawn in the card's detail, not shown as its source, in the colours of the page or host showing it.
 
 Pages are read as they are written: nothing needs reshaping. Only pages and sections are cards; everything else, lists and tables included, is a card's detail. Closed, a card shows its description and text as written when all of it fits, else an excerpt, with its sections as chips (those that don't fit are counted); a section without sections shows its text, fading out where the room ends.
 
-With `cards` set in [configuration](../reference/config.md), the whole site is also one deck: folders hold pages, pages hold their cards, and Esc zooms out from a section to its page, folder and the site. A card's address is its page's url and anchor (`/about#ingest`), so a host can switch between a page and its cards in place.
+The whole site is one deck: folders hold pages, pages hold their cards, and Esc zooms out from a section to its page, folder and the site. A card's address is its page's url and anchor (`/about#ingest`), so a host can switch between a page and its cards in place. With `cards` set in [configuration](../reference/config.md), the build also writes it as a page of its own, `site.html`, for trying a deck outside a host.
 
 ## Cards view
 
@@ -46,16 +43,18 @@ With `view` set in [configuration](../reference/config.md), the build writes wha
 
 | | |
 |---|---|
-| where it opens | the overview, the page picked; a page loaded with a card's address (`/about/#/about#ingest`) opens at that card |
+| where it opens | the overview, the page picked; a page loaded with a card's address (`/about/#/about#ingest`) opens at that card; an old part's address (`#ingest.item`) at its heading |
 | the site, a folder | every page is a tile sized by what it says, coloured by its top folder, showing an excerpt and its sections as chips; a folder is a box of its pages' tiles where there is room, else a tile naming them |
 | a page | its sections as tiles, their own sections as chips (rows, where there is room) |
-| zooming out | Esc goes out a scene (to where a card was clicked open), until the site; held, straight to the site; any page's cards can be walked into |
+| zooming out | Esc first drops a picked section, telling its page again; then goes out a scene (to where a card was clicked open), until the site; held, straight to the site; any page's cards can be walked into |
 | where you are | the address and sidebar follow the card in focus (the panel's breadcrumbs show its place): its page, folder (`/features/`) or the site (`/`); the page loaded stays, so the deck runs on |
 | the window | the deck fills it between the navbar and the support banner; the page doesn't scroll and the footer is hidden |
 | where it closes | Browse Pages again: the page it was opened on, where it was scrolled; any link out (the sidebar, a label, "Read the page ↗"), that link's page |
 | how text looks | as the site's pages do: code, tables, quotes and lists, code coloured by the site's own Shiki variables |
 | the Browse page | still lists search results and labels; without a deck, the button leads there |
-| a `cards` fence | dropped from the page: the cards view shows the deck |
+| titles | a page's frontmatter `title`, else its file's name, as mndsite names it in the sidebar |
+| drawings | flowcharts in the panel fill its width, in the site's colours; clicked, full size over the stage |
+| layers | overview, folder, page, section, then the page's text: Enter goes down one, Esc comes back up one. Esc (or Backspace) on a page opens the cards at the card read from them (else the page's own) |
 
 `view` writes three files to the assets folder: the site's deck (`site.json`, its links from the site's root: `base`, else `/`), `runtime.js` and `cards.css`. Nothing is put in the pages. A host loads them, sets the deck's colours (`--mm-*`), and calls `mndmap.mount(element, deck, run)`; while the deck is open, the url's hash is the card in focus. mndsite's side is `mndsite/components/CardsView.jsx` in this repo's copy.
 
@@ -71,13 +70,15 @@ With `view` set in [configuration](../reference/config.md), the build writes wha
 | Move | Does |
 |---|---|
 | ← ↑ ↓ → | pick the nearest tile that way, without zooming; a folder's pages are picked like any tile |
-| Enter | open the tile picked; its chips are then tiles |
-| Esc, Backspace, a click on the ground | out a scene (a card opened by a click: back to where it was clicked), what was left being picked |
+| Enter | open the tile picked; its chips are then tiles. A tile with no parts (or the card in focus, nothing picked) is read: its page, at its heading |
+| a double click on a tile or chip with no parts | read its page, at its heading |
+| Esc, Backspace, a click on the ground | drop the pick, where the card in focus tells something itself (a section in focus: back to its page); else out a scene (a card opened by a click: back to where it was clicked), what was left being picked |
 | Esc held, Home | out to the overview |
 | Space, Shift+Space, the panel's → and ←, a swipe | the next card in reading order, the one before |
 | a click on a tile or chip, a card named in the panel | open that card |
+| a click on a flowchart in the panel | the flowchart full size over the stage; Esc or a click closes it |
 
-A card with pages or sections fills the stage with them; one without is lit where it is drawn, and told in the panel. Moving the focus is one zoom: a window grows from the card to the whole stage (or shrinks back into it), and between branches goes out to what holds both, then in. Everything in a scene is in place before the zoom starts. The panel turns with it; relationships are listed there, not drawn, for now. Each card has its own address (`#ingest`), the same anchor as its heading on the page.
+A card with pages or sections fills the stage with them; one without is lit where it is drawn, and told in the panel. Moving the focus is one zoom: a window grows from the card to the whole stage (or shrinks back into it), and between branches goes out to what holds both, then in. Everything in a scene is in place before the zoom starts. The panel turns with it; relationships are listed there as Related, not drawn. Each card has its own address (`#ingest`), the same anchor as its heading on the page.
 
 The panel tells the tile picked, else the card in focus; the address and sidebar wait for it to be opened. A folder with no page of its own (the overview, often) starts with its first page picked.
 
@@ -90,6 +91,3 @@ The panel tells the tile picked, else the card in focus; the address and sidebar
 | Related | the cards it links to, or that link to it |
 | foot | `page 3 of 23` or `section 4 of 6`, and the cards before and after |
 
-## Options
-
-```` ```cards ```` takes `height` (the frame's, default 640) and `mode`. Decks are framed (`interactive`) by default; `static` draws a still poster whose blocks open the deck at that card.

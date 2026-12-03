@@ -8,7 +8,9 @@
  *  |---|---|
  *  | ← ↑ ↓ → | pick the next tile that way |
  *  | Enter, a click on a tile or chip, a card named in the panel | open that card |
- *  | Esc, Backspace, a click on the ground | back out to where the scene was opened from by a click, else to the one holding it; what it was is picked |
+ *  | Enter on a tile with no parts (or none picked), a double click on one | read its page, at its heading |
+ *  | a click on a drawing in the panel | the drawing full size, over the stage; Esc closes it |
+ *  | Esc, Backspace, a click on the ground | drop the pick, where the scene's card tells something itself; else back out to where the scene was opened from by a click, else to the one holding it; what it was is picked |
  *  | Esc held, Home | all the way out |
  *  | Space, Shift+Space, the panel's → and ← | the next card in reading order, the one before |
  *
@@ -19,7 +21,7 @@
 
 import { bare, beside, kind, type Box, type Deck, type Label } from "../render/blocks.js";
 import { zoom } from "./camera.js";
-import { panel, turn } from "./panel.js";
+import { panel, reading, turn } from "./panel.js";
 import { nearest, scene, spot, type Way } from "./scene.js";
 
 
@@ -65,6 +67,7 @@ export function deck(host: HTMLElement, data: Deck, { start, picked, signal, foc
   let pick: string | null = null;
   let shown: { id: string; el: HTMLElement } | null = null;
   let flight = 0;
+  let full: HTMLElement | null = null;
 
   /** The card each was opened from by a click on the stage, for the focus and what holds it: where
    *  going back out returns to. Each holds the card opened, so going out always ends at the root. */
@@ -78,6 +81,13 @@ export function deck(host: HTMLElement, data: Deck, { start, picked, signal, foc
   const stage = (): Box => {
     const y = parseFloat(getComputedStyle(viewport).paddingTop);
     return { x: EDGE, y, w: viewport.clientWidth - EDGE * 2, h: viewport.clientHeight - y - FOOT };
+  };
+
+  /** The card an address names: itself, or for an old part's (`#heading.item`), its heading's. */
+  const known = (id: string) => {
+    let at = id;
+    while (!data.cards[at] && /\.[^.#/]+$/.test(at)) at = at.replace(/\.[^.#/]+$/, "");
+    return data.cards[at] ? at : undefined;
   };
 
   /** The card whose scene shows `id`: itself, or what holds it when it has no parts. */
@@ -155,9 +165,11 @@ export function deck(host: HTMLElement, data: Deck, { start, picked, signal, foc
   };
 
   /** Move the focus to a card, zooming to its scene. A move made mid-zoom lands that zoom first. */
-  const show = async (id: string, by: By = "jump") => {
+  const show = async (asked: string, by: By = "jump") => {
     const first = by === "start";
-    if (!data.cards[id]) return;
+    shrink();
+    const id = known(asked);
+    if (!id) return;
     const to = staged(id);
     if (id === focus && !first) { choose(to === id ? first_pick(id) : id); return; }
     const [before, was] = [focus, told()];
@@ -237,8 +249,13 @@ export function deck(host: HTMLElement, data: Deck, { start, picked, signal, foc
   });
   const step = (by: 1 | -1) => show(beside(data, told(), by) ?? told());
 
-  /** Out a scene: past whatever is drawn in the one shown. */
+  /** Back a step: the pick dropped, telling the card in focus, when it has something to tell (or a
+   *  card without parts in focus, its scene's card told); else out a scene, past whatever is drawn
+   *  in the one shown. */
   const up = () => {
+    if (pick && pick !== focus && !bare(data, focus)) { arrive(); choose(null); return; }
+    // A card lit in the scene of the one holding it: back to that one, told
+    if (staged(focus) !== focus && !bare(data, staged(focus))) { show(staged(focus)); return; }
     const from = staged(focus);
     let to: string | null = focus;
     while (to && staged(to) === from) to = opened.get(to) ?? data.cards[to]!.parent;
@@ -252,7 +269,44 @@ export function deck(host: HTMLElement, data: Deck, { start, picked, signal, foc
     const next = nearest(shown!.el, pick, way);
     if (next) choose(next);
   };
-  const open = () => { if (pick && pick !== focus) show(pick, "enter"); };
+  const open = () => {
+    if (pick && pick !== focus && data.cards[pick]!.kids.length) show(pick, "enter");
+    else read(told());
+  };
+
+  /** Read a card's page, at its heading: its panel link, clicked in the panel, so the host may take
+   *  it as it would the link (the panel may not show it yet). */
+  const read = (id: string) => {
+    const link = document.createRange().createContextualFragment(reading(data, id)).firstElementChild;
+    if (!(link instanceof HTMLAnchorElement)) return;
+    link.hidden = true;
+    side.append(link);
+    link.click();
+    link.remove();
+  };
+
+  // A tile or chip with no parts, double clicked, is read
+  host.addEventListener("dblclick", (e) => {
+    const id = named(e)?.dataset.card;
+    if (id && viewport.contains(e.target as Node) && !data.cards[id]!.kids.length) read(id);
+  });
+
+  /** A drawing in the panel full size over the stage (fitted, at most twice its own size), until
+   *  Esc, a click or a move. */
+  const enlarge = (svg: SVGSVGElement) => {
+    const copy = svg.cloneNode(true) as SVGSVGElement;
+    copy.style.maxWidth = `${svg.viewBox.baseVal.width * 2}px`;
+    full = Object.assign(document.createElement("div"), { className: "mm-full" });
+    full.append(copy);
+    // Its own click closes it, not going out a scene as the stage's ground does
+    full.addEventListener("click", (e) => { e.stopPropagation(); shrink(); });
+    viewport.append(full);
+  };
+  const shrink = () => { full?.remove(); full = null; };
+  side.addEventListener("click", (e) => {
+    const svg = (e.target as Element).closest<SVGSVGElement>("svg.mm-flow");
+    if (svg && !(e.target as Element).closest("a")) enlarge(svg);
+  });
 
   document.addEventListener("keydown", (e) => {
     const at = e.target as Element;
@@ -262,7 +316,7 @@ export function deck(host: HTMLElement, data: Deck, { start, picked, signal, foc
     const keys: Record<string, () => void> = {
       ArrowLeft: () => move("left"), ArrowRight: () => move("right"), ArrowUp: () => move("up"), ArrowDown: () => move("down"),
       Enter: () => { if (!e.repeat) open(); }, " ": () => { step(e.shiftKey ? -1 : 1); },
-      Escape: e.repeat ? top : up, Backspace: up, Home: top,
+      Escape: full ? shrink : e.repeat ? top : up, Backspace: up, Home: top,
     };
     if (keys[e.key]) { e.preventDefault(); keys[e.key]!(); }
   }, { signal });
@@ -297,7 +351,7 @@ export function deck(host: HTMLElement, data: Deck, { start, picked, signal, foc
   viewport.tabIndex = -1;
   viewport.focus({ preventScroll: true });
   const hash = decodeURIComponent(location.hash.slice(1));
-  show([start, hash].find((id) => id && data.cards[id]) ?? data.root, "start");
+  show([start, hash].map((id) => id && known(id)).find((id) => id) ?? data.root, "start");
   if (!reduce) {
     world.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }],
       { duration: RISE, easing: "cubic-bezier(.2,.8,.2,1)" });

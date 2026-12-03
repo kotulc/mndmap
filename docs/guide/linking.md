@@ -20,7 +20,7 @@ Diagrams link by naming pages, never by writing their addresses. mndmap finds ea
 
 - `#section` names a heading by its anchor: `guide/linking#checking-links`
 - an address with a scheme (`https://…`) is linked as it is
-- the site map needs nothing: it links every page and section it draws
+- a folder without a page of its own (`updates`) is linked as the folder: the site decides what it shows there (a feed, a redirect to its first page)
 
 ## Checking links
 

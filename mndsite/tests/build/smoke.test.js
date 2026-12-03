@@ -50,7 +50,7 @@ test('published documentation links to the exported Feed page and current reposi
   expect([...updates.querySelectorAll('.nextra-sidebar-container button')].some(button => button.textContent.trim() === 'Updates'))
     .toBe(true)
   expect([...updates.querySelectorAll('.nextra-sidebar-container a[href*="/updates/"]')].map(a => a.textContent))
-    .toEqual(['Publishing with Trendly', 'Simplification', 'Welcome'])
+    .toEqual(['Publishing Updates', 'Simplification', 'Welcome'])
   expect(rss.textContent).toBe('Subscribe via RSS')
   expect(rss.getAttribute('href')).toBe('https://kotulc.github.io/mndsite/rss.xml')
   expect(fs.existsSync(path.join(OUT, 'rss.xml'))).toBe(true)
@@ -139,12 +139,22 @@ test('the article sidebar shows related pages and recent posts, with support bef
   const blocks = [...page.querySelectorAll('.nextra-toc .page-contents-block')]
   expect(blocks.map(block => block.querySelector('.panel-label').textContent))
     .toEqual(['Related Pages', 'Related Links', 'Recent Posts'])
-  expect(blocks[1].querySelector('a').textContent).toBe('MndSite on GitHub')
+  const relatedLinks = [...blocks[1].querySelectorAll('a')].map(link => ({
+    text: link.textContent,
+    href: link.getAttribute('href'),
+  }))
+  expect(relatedLinks).toEqual(expect.arrayContaining([
+    { text: 'jsonfeed.org', href: 'https://jsonfeed.org/version/1.1' },
+    { text: 'MndSite on GitHub', href: 'https://github.com/kotulc/mndsite' },
+  ]))
   expect([...blocks[2].querySelectorAll('a')].map(link => link.title))
-    .toEqual(['Publishing with Trendly', 'Welcome'])
+    .toEqual(['Publishing Updates', 'Welcome'])
   const banner = page.querySelector('.support-banner')
   expect(banner.querySelector('a').getAttribute('href')).toBe('https://example.com/support')
   expect(banner.nextElementSibling.tagName).toBe('FOOTER')
+  const footerIcon = banner.nextElementSibling.querySelector('img.site-footer-icon.site-logo-monochrome')
+  const base = JSON.parse(page.getElementById('__NEXT_DATA__').textContent).assetPrefix || ''
+  expect(footerIcon.getAttribute('src')).toBe(base + '/assets/mnd.svg')
 })
 
 test('reading cards keep article content, navigation, and search anchors in sync', () => {
@@ -157,12 +167,13 @@ test('reading cards keep article content, navigation, and search anchors in sync
   expect(ids).toEqual(['pipeline-workflow', 'running-ingest', 'what-ingest-does',
     'source-layout-rules', 'cross-project-contract'])
   expect(entry.cards.map(card => card.id)).toEqual(ids)
-  expect([...page.querySelectorAll('.reading-controls button')].map(button => button.textContent))
-    .toEqual(['Expand sections'])
-  expect(page.querySelector('.reading-controls').textContent).toBe('Expand sections')
+  expect(page.querySelector('.reading-controls button').textContent).toBe('Expand sections')
+  const hint = page.querySelector('.reading-continue')
+  expect(hint.textContent).toBe('[Continue reading]')
+  expect(hint.previousElementSibling.textContent).toBe('Running ingest')
+  expect(hint.closest('details')).toBe(cards[1])
   expect(ids.every(id => page.querySelector(`.nextra-toc a[href="#${id}"]`))).toBe(true)
-  expect(cards.every((card, index) => !card.open &&
-    card.querySelector('summary') === page.getElementById(ids[index]))).toBe(true)
+  expect(cards.every((card, index) => card.querySelector('summary') === page.getElementById(ids[index]))).toBe(true)
   expect(cards[0].contains(page.getElementById('mndsite-owns'))).toBe(true)
   expect(cards[1].querySelector('pre').textContent).toContain('npm run ingest')
   expect(page.querySelector('.reading-article .reading-card-links')).toBeNull()
@@ -172,12 +183,15 @@ test('reading cards keep article content, navigation, and search anchors in sync
   expect(typeof search['/features/overview']).toBe('string')
 })
 
-test('the first reading card starts open on a page without introductory content', () => {
-  const html = fs.readFileSync(path.join(OUT, 'getting-started/index.html'), 'utf8')
+test.each([
+  ['features/content-pipeline', 'pipeline-workflow'],
+  ['getting-started', 'prerequisites'],
+  ['features/components', 'current-components'],
+])('only the first reading card starts open on /%s', (route, first) => {
+  const html = fs.readFileSync(path.join(OUT, route, 'index.html'), 'utf8')
   const page = new DOMParser().parseFromString(html, 'text/html')
-  const cards = [...page.querySelectorAll('.reading-card-list > details')]
-  expect(cards[0].querySelector('summary').textContent).toBe('Prerequisites')
-  expect(cards.filter(card => card.open)).toEqual([cards[0]])
+  const open = [...page.querySelectorAll('.reading-card-list details[open]')]
+  expect(open.map(card => card.dataset.readingCard)).toEqual([first])
 })
 
 test('site defaults fold H2 sections and the Components pilot also folds H3', () => {

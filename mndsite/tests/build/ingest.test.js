@@ -17,10 +17,8 @@ function entry(slug, opts = {}) {
 }
 
 const TEST_REL  = 'test-dir'
-const siteConfig = require('../../site.config')
 const ARRAY_REL  = '__test-array__'
-beforeAll(() => { siteConfig.nav_order[ARRAY_REL] = ['pinned-b', 'pinned-a'] })
-afterAll(() => { delete siteConfig.nav_order[ARRAY_REL] })
+const NAV_ORDER = { [ARRAY_REL]: ['pinned-b', 'pinned-a'] }
 
 
 describe('sort_entries — alphabetical (default)', () => {
@@ -43,7 +41,7 @@ describe('sort_entries — array nav_order', () => {
       entry('pinned-a'),
       entry('unlisted-a'),
       entry('pinned-b'),
-    ], ARRAY_REL)
+    ], ARRAY_REL, NAV_ORDER)
     expect(result.map(e => e.slug)).toEqual(['pinned-b', 'pinned-a', 'unlisted-a', 'unlisted-z'])
   })
 
@@ -52,7 +50,7 @@ describe('sort_entries — array nav_order', () => {
       entry('pinned-b'),
       entry('newer'),
       entry('older'),
-    ], ARRAY_REL)
+    ], ARRAY_REL, NAV_ORDER)
     const keys = result.map(e => e.slug)
     expect(keys[0]).toBe('pinned-b')
     expect(keys.slice(1)).toEqual(['newer', 'older'])
@@ -116,7 +114,7 @@ describe('pages output ordering', () => {
   })
 
   test('test_pages_features_meta_follows_nav_order', () => {
-    const expected = siteConfig.nav_order['features']
+    const expected = load_config(ROOT_CFG).nav_order.features
     const meta = JSON.parse(fs.readFileSync(path.join(pages_dir(), 'features', '_meta.json'), 'utf8'))
     const keys = Object.keys(meta).filter(k => k !== 'index')
     expect(keys.slice(0, expected.length)).toEqual(expected)

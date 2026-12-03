@@ -26,7 +26,7 @@
 | the site knows where you are | walking the deck moves the address and the sidebar to the page, folder or site of the card in focus |
 | one card at a time, opening in place | a card opens from its own tile into a scene filled before the zoom begins, and closes back into it |
 | it travels | the deck mounts into a host page and wears the host's theme; standalone, each deck is one self-contained page |
-| it still reads without the motion | the page's text is the default view; a still poster stands in without script |
+| it still reads without the motion | the page's text is the default view; the cards are a way through it, never in place of it |
 
 | Learned | |
 |---|---|
@@ -34,8 +34,9 @@
 | conservative inference | only structure that is unambiguous (headings, links, exact heading names) becomes cards or relationships; the rest stays as detail |
 | the host stays a shell | editing mndsite to host the cards tangled two lines of work; then sharing its installed packages loaded React twice. mndmap now keeps its own copy |
 | fit the host | a deck framed in mndflow's look sat apart from the page; drawn in the page with the site's colours and font, filling the article column, it reads as part of the site |
-| attention needs restraint | lines between cards said nothing legible, so they are listed as Related until they can |
+| attention needs restraint | lines between cards said nothing legible; relationships are listed as Related, and stepping through chips is the navigation |
 | one picture moves | animating blocks between two layouts always shuffled, and choosing contents by zoom always popped in; whole scenes, filled first and moved rigidly, do neither |
 | picking is not opening | arrows that zoomed at each press lost the reader; a pick previews a card in the panel, and Enter opens it |
+| one ladder, both ways | the cards and the pages are layers of one site: Enter goes down a layer, down to the page's text, and Esc comes back up one |
 | read alike | cards set in their own style looked off beside the pages; the same title, code, tables and section cards make one site of both |
 | show, then name | a tile of chips alone says little; an excerpt with them says what the page is and where it goes |

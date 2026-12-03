@@ -3,6 +3,7 @@
  * Edit this file to customize the footer that appears on every page.
  */
 import Link from 'next/link'
+import SiteIcon from './SiteIcon'
 import siteConfig from '../site.config'
 
 export function SiteFooterLayout() {
@@ -34,10 +35,7 @@ export default function SiteFooter() {
     : null
   return (
     <div className="site-footer">
-      {siteConfig.icon && (
-        <img className="site-footer-icon" src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + siteConfig.icon}
-          width="44" height="44" alt="" />
-      )}
+      <SiteIcon className="site-footer-icon" size={44} />
       <span>
         {siteConfig.footer || (
           <>

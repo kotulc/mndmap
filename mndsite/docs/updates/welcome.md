@@ -20,18 +20,20 @@ status: stable
 
 # Introducing mndsite
 
-This site is built with mndsite — a static site renderer for publication-ready markdown and MDX.
+This launch post uses its own source file to show how mndsite renders a Markdown
+page with frontmatter, labels, and an image from the content tree. For the current
+capabilities, see the [feature overview](/features).
 
 ![Rendered page preview](images/example.svg)
 
-Everything you see on this page comes from frontmatter: the date, the "announcement" category chip, and the tags. Reading time appears when supplied in frontmatter (typically filled by mndmap upstream).
+The date, category, and tag chips are supplied in frontmatter. Reading time also appears when you provide it.
 
 ## How it works
 
-In the full pipeline, **mndmap** organizes and enriches source content; **mndsite** mirrors that destination and builds the static site:
+MndSite builds a static site from your Markdown tree and site configuration.
 
 ```text
-source → mndmap → destination → mndsite → dist/
+Markdown and assets + mndsite.yaml → MndSite → static export
 ```
 
 For standalone use, write markdown with frontmatter, run one build command, and get a fully built static site. The [content pipeline](/features/content-pipeline) handles mirroring, asset copying, navigation generation, and static export.
@@ -49,4 +51,4 @@ The image above (`images/example.svg`) is stored next to this file at
 
 - Read the [Getting Started](/getting-started) guide
 - Browse the [Features](/features) section
-- Point mndsite at your own mndmap destination or markdown tree
+- Point mndsite at your own Markdown tree

@@ -9,6 +9,8 @@ const yaml = require('js-yaml')
 const { DEFAULT_THEME, resolve_theme } = require('./theme')
 
 
+const DEFAULT_CONFIG_PATH = path.join(__dirname, '..', 'mndsite.yaml')
+
 const DISPLAY_ELEMENTS = {
   header:   ['date', 'reading_time', 'facets'],
   toc:      ['description', 'sections', 'related'],
@@ -98,6 +100,13 @@ function resolve_rss(raw) {
 
 function resolve_feed(raw, section, expandable) {
   if (raw == null) {
+    // Older configs express a single-section feed with these two settings.
+    if (typeof expandable !== 'boolean') {
+      throw new Error("mndsite.yaml: 'expandable_feed' must be true or false")
+    }
+    if (expandable && !/^\/?[\w-]+(?:\/[\w-]+)*\/?$/.test(section)) {
+      throw new Error("mndsite.yaml: 'expandable_feed' requires a 'feed_url' section")
+    }
     if (!section) return null
     const directory = section.replace(/^\/+|\/+$/g, '')
     if (directory && !/^[\w-]+(?:\/[\w-]+)*$/.test(directory)) {
@@ -307,7 +316,7 @@ function resolve_frontmatter(raw) {
 }
 
 
-function load_config(yaml_path) {
+function load_config(yaml_path, { content, output } = {}) {
   const abs  = path.resolve(yaml_path)
   const dir  = path.dirname(abs)
   const raw  = yaml.load(fs.readFileSync(abs, 'utf8'))
@@ -338,12 +347,6 @@ function load_config(yaml_path) {
   if (!Array.isArray(cfg.drafts) || cfg.drafts.some(file => typeof file !== 'string' || /[\\:\0]/.test(file) ||
     file.split('/').some(part => !part || part === '.' || part === '..') || !/\.mdx?$/i.test(file))) {
     throw new Error("mndsite.yaml: 'drafts' must be a list of repository-relative Markdown paths")
-  }
-  if (raw.feed == null && cfg.expandable_feed !== true && cfg.expandable_feed !== false) {
-    throw new Error("mndsite.yaml: 'expandable_feed' must be true or false")
-  }
-  if (raw.feed == null && cfg.expandable_feed && !/^\/?[\w-]+(?:\/[\w-]+)*\/?$/.test(cfg.feed_url)) {
-    throw new Error("mndsite.yaml: 'expandable_feed' requires a 'feed_url' section")
   }
   cfg.feed = resolve_feed(raw.feed, cfg.feed_url, cfg.expandable_feed)
   if (cfg.homepage_feed !== true && cfg.homepage_feed !== false) {
@@ -379,6 +382,8 @@ function load_config(yaml_path) {
   cfg.output  = path.resolve(dir, cfg.output)
   if (cfg.components) cfg.components = path.resolve(dir, cfg.components)
   if (cfg.assets)     cfg.assets     = path.resolve(dir, cfg.assets)
+  if (content) cfg.content = path.resolve(content)
+  if (output)  cfg.output  = path.resolve(output)
 
   return cfg
 }
@@ -404,6 +409,6 @@ function write_site_config(config, dest_dir) {
 
 
 module.exports = {
-  load_config, write_site_config, unset, DEFAULTS, FACET_COLORS, FACET_DEFAULTS,
+  load_config, write_site_config, unset, DEFAULT_CONFIG_PATH, DEFAULTS, FACET_COLORS, FACET_DEFAULTS,
   header_field_keys,
 }

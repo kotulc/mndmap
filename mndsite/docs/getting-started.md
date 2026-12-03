@@ -13,139 +13,66 @@ related:
     url: /configuration
   - title: Content Pipeline
     url: /features/content-pipeline
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Getting Started
 
+Build and preview the example site, then use the same command for your own
+Markdown or MDX. This guide covers local development and the frontmatter that
+controls page titles, labels, and publication.
+
 ## Prerequisites
 
-- Node.js 18 or later
-- npm (bundled with Node.js)
-
-## Recommended workflow (mndmap + mndsite)
-
-For multi-folder sites with organization, link rewriting, and generated metadata, run **mndmap** first, then point mndsite at the destination:
-
-```text
-your-source/  ──mndmap build──▶  destination/  ──mndsite build──▶  dist/
-                                      ├── docs/…
-                                      ├── _assets/
-                                      └── mndsite.yaml
-```
-
-mndmap emits a publication-ready tree plus an `mndsite.yaml` with `content`, `nav_order`, and preserved theme/deployment fields. mndsite mirrors that tree without reorganizing it.
-
-```bash
-# upstream (in your mndmap workspace)
-mndmap build --config mndmap.yaml
-
-# renderer (mount or copy the destination)
-node scripts/cli.js build --config /path/to/destination/mndsite.yaml
-```
-
-See the [Content Pipeline](/features/content-pipeline) for the full responsibility split.
+- For a local build, check that `node --version` reports 18.17 or later and `npm --version` runs successfully.
+- For a container build, see [Deployment](/features/deployment#container-build).
 
 ## Standalone workflow (mndsite only)
 
-When content is already organized and frontmatter is complete, mndsite can build directly from a markdown tree.
+1. Run `npm ci` in the MndSite checkout. The repository already has a runnable `mndsite.yaml` for its docs.
+2. For your own site, save the [starter YAML](/assets/starter.yaml) beside your content tree and set the title and paths.
 
-**1. Install dependencies**
+   ```yaml
+   title: My Site
+   content: ./docs
+   output: ./dist
+   ```
 
-```bash
-npm install
-```
+3. Add Markdown or MDX under `content`. Folders become URL segments. Use `index.md`, `index.mdx`, or `home.md` for a section landing page, and write internal links to the final page routes.
+4. From the renderer checkout, build using your config.
 
-**2. Configure the site**
+   ```bash
+   node scripts/cli.js build --config /path/to/mndsite.yaml
+   ```
 
-Create an `mndsite.yaml` in your project root (or copy the included one):
+Paths in YAML are relative to that config. Serve the export with `npm run preview`
+when the output is the checkout's `dist/`, or point a static file server at the
+configured output. For a hosted subpath, see [deployment settings](/features/deployment#host-the-export).
 
-```yaml
-title: My Site
-repo_url: https://github.com/username/repo-name
-content: ./docs
-output: ./dist
-nav_order:
-  "": [about, getting-started]
-frontmatter:
-  title: title
-  description: [description, desc]
-  date: date
-  facets:
-    categories: { key: categories, label: Category, color: blue }
-    tags:       { key: tags,       label: Tags,     color: violet }
-  groups:
-    Topics: [categories, tags]
-display:
-  sidebar: [pages, Topics]
-  header: [date, reading_time, facets]
-  toc: [description, sections, related]
-```
-
-If deploying to a subpath (e.g. GitHub Pages project repo), set `BASE_PATH=/repo-name`
-as an environment variable at build time — see [Configuration](/configuration).
-
-**3. Organize your content**
-
-Place markdown or MDX files in any directory. Subdirectories become URL segments.
-An `index.md` or `index.mdx` at any level becomes that section's landing page when
-you supply one; otherwise ingest writes a hidden redirect to the first sorted page.
-mndsite does not flatten, regroup, or rename supplied paths.
-
-```
-docs/
-├── about.md
-├── getting-started.md
-├── images/
-├── _assets/          # optional static assets (mndmap handoff)
-└── posts/
-    └── 2026/
-        └── my-first-post.md
-```
-
-**4. Build the site**
-
-```bash
-node scripts/cli.js build --config mndsite.yaml
-```
-
-This mirrors content into `pages/` (preserving frontmatter), copies assets, derives
-`site-meta.json` from configured `fields` and `facets`, generates navigation files,
-and produces a fully-built static site in `dist/`.
-
-**5. Preview locally**
-
-```bash
-npm run preview    # serve dist/ locally
-npm run dev        # development server with hot reload
-```
 
 ## Local development workflow
 
-For iterating on content without a full build each time:
+Run `npm run ingest` before `npm run dev` on a fresh checkout. Use a second terminal
+for `npm run watch` if you want saved edits to trigger ingest. For a site outside this
+checkout, run `npm run watch -- --config /path/to/mndsite.yaml` to ingest and watch it,
+then start `npm run dev` once the first ingest succeeds.
 
-```bash
-npm run ingest              # mirror docs/ into pages/ and regenerate site.config.js
-npm run dev                 # hot-reload dev server
-npm run watch               # re-ingest on markdown changes (second terminal)
-```
+The watcher reads the configured content, asset, and component directories, the
+YAML config, and the adjacent `feeds.yaml`. The CLI builds a production export when
+you are ready to preview it or run the export smoke tests.
 
 ## Frontmatter fields
 
-Frontmatter is inert unless named in `fields` or `facets`. When using mndmap, missing
-fields such as `description` and `reading_time` may be filled upstream; mndsite renders
-supplied values and never overwrites them.
+Start with a title and add what the page needs. This example uses the default mappings.
 
 ```yaml
 ---
 title: My Page
 date: 2026-01-15
-desc: Optional summary for the sidebar Description block
-categories:
-  - tutorial
-tags:
-  - markdown
+description: A summary for the sidebar and card previews.
+categories: [tutorial]
+tags: [markdown]
 reading_time: 4
 related:
   - title: Configuration
@@ -153,13 +80,8 @@ related:
 ---
 ```
 
-| Field | Required | Notes |
-|-------|----------|-------|
-| `title` | recommended | From `frontmatter.title`; else filename stem (or directory name for index pages) |
-| `date` | optional | Shown when `date` is listed in `display.header` |
-| `desc` / `description` | optional | Shown when `description` is listed in `display.toc` |
-| `categories`, `tags` | optional | Rendered when declared in `frontmatter.facets` and listed in `display.header` |
-| `reading_time` | optional | Shown when listed in `display.header` |
-| `related` | optional | `{ title, url }` entries in the Related block |
-
-Page headings are not read for titles or navigation labels — frontmatter and filenames only.
+The renderer uses the mapped title for navigation and page metadata. Untitled
+pages use a filename-based fallback, directory landing pages use the directory
+name, and the root index uses the site title. Use a valid date to include a page
+in a configured post feed. See [Configuration](/configuration#frontmatter) for
+custom field mappings and [Reading cards](/configuration#reading-cards) for section previews.

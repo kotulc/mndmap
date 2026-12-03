@@ -26,11 +26,7 @@ export function panel(deck: Deck, id: string, shown: (l: Label) => Shown | null 
   const into = coming.map((t) => row("←", t.id, t.label, id));
   const prev = beside(deck, id, -1);
   const next = beside(deck, id, 1);
-  // In a site deck, where the card is in the site's pages
-  const [url = "", anchor] = id.split("#");
-  const page = deck.hrefs?.[url];
-  const read = page === undefined ? "" : `<a class="mm-read" href="${page}${anchor ? `#${anchor}` : ""}"`
-    + ` data-read="${esc(id)}">Read the page ↗</a>`;
+  const read = reading(deck, id);
 
   // What a page's header says under its title
   const header = (): string => {
@@ -79,6 +75,14 @@ export function panel(deck: Deck, id: string, shown: (l: Label) => Shown | null 
 
 /** The text each panel is turning to, so a turn overtaken by a newer one leaves the panel to it. */
 const turning = new WeakMap<HTMLElement, string>();
+
+/** In a site deck, the link to where a card is in the site's pages; none for a folder without one. */
+export function reading(deck: Deck, id: string): string {
+  const [url = "", anchor] = id.split("#");
+  const page = deck.hrefs?.[url];
+  return page === undefined ? "" : `<a class="mm-read" href="${page}${anchor ? `#${anchor}` : ""}"`
+    + ` data-read="${esc(id)}">Read the page ↗</a>`;
+}
 
 /** Swap the panel's text, the old sliding out and the new in, the way the reader moved. */
 export async function turn(host: HTMLElement, html: string, forward: boolean, reduce: boolean) {

@@ -70,15 +70,14 @@ font-size:1em;letter-spacing:normal;text-transform:none;color:inherit}
 .mm-md hr{margin:1em 0;border:0;border-top:1px solid var(--mm-line)}
 .mm-md :is(h5,h6){margin:0 0 .5em;font-size:1em;font-weight:600;color:var(--mm-ink)}
 .mm-md :is(img,svg){max-width:100%;height:auto;margin:0}
+.mm-md svg.mm-flow{width:100%;max-height:70vh;cursor:zoom-in}
+.mm-full{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:16px;background:var(--mm-ground);cursor:zoom-out}
+.mm-full svg{width:100%;height:100%;margin:0}
 html.mm-deck-page{--shiki-token-constant:oklch(var(--mm-edge-l) .12 250);--shiki-token-string:oklch(var(--mm-edge-l) .12 145);
 --shiki-token-string-expression:oklch(var(--mm-edge-l) .12 145);--shiki-token-link:oklch(var(--mm-edge-l) .12 145);
 --shiki-token-comment:var(--mm-dim);--shiki-token-keyword:oklch(var(--mm-edge-l) .14 20);--shiki-token-parameter:oklch(var(--mm-edge-l) .12 70);
 --shiki-token-function:oklch(var(--mm-edge-l) .12 300);--shiki-token-punctuation:var(--mm-ink)}
 .mm-hint{position:absolute;left:12px;bottom:10px;color:var(--mm-dim);font-size:11px;pointer-events:none}
-.mm-open{position:absolute;right:10px;top:10px;display:none;padding:3px 9px;border:1px solid var(--mm-line);
-border-radius:4px;background:var(--mm-ground);color:var(--mm-dim);font-size:12px}
-.mm-open:hover{border-color:var(--mm-accent);color:var(--mm-ink);text-decoration:none}
-html.mm-embedded .mm-open{display:block}
 .mm-panel{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:18px 24px 0;
 border-left:1px solid var(--mm-line);background:var(--mm-fill)}
 @media (max-width:980px){.mm-panel{border-left:0;border-top:1px solid var(--mm-line)}}

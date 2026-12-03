@@ -1,4 +1,4 @@
-/** Diagram fences in a markdown page: ```` ```mermaid ```` and ```` ```sitemap ```` blocks, found
+/** Diagram fences in a markdown page: ```` ```mermaid ```` blocks, found
  *  with marked's lexer (so fences nested in lists count, and fences shown inside longer fences do
  *  not), and swapped for what they draw, at the fence's own indent. */
 
@@ -12,7 +12,7 @@ export type Fence = {
 };
 
 /** The fence languages that draw a diagram. */
-const LANGS = new Set(["mermaid", "sitemap", "cards"]);
+const LANGS = new Set(["mermaid"]);
 
 
 /** Every diagram fence in a page's text, in order. */

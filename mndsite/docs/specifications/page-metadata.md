@@ -2,18 +2,22 @@
 title: Page Metadata
 categories:
   - spec
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Page Metadata
+
+This specification defines what readers see around an article, including
+breadcrumbs, titles and labels, section links, related content, and recent posts. It also
+covers how reading cards preserve the heading links used by navigation and search.
 
 Components render metadata from [site metadata](/specifications/metadata)
 (`public/site-meta.json`), driven by `display` lists in `mndsite.yaml`:
 
 - **`Breadcrumbs`** — `display.crumbs`
 - **`PageHeader`** + **`TagList`** — `display.header`
-- **`PageContents`** — `display.toc` (right sidebar)
+- **`PageContents`** — `display.toc` (desktop sidebar and inline panel)
 
 `theme.config.jsx` indexes metadata by route for SEO and `PageMeta`; `SectionContext`
 (`_app.jsx`) shares the current page and its flattened section list with the components above.
@@ -30,9 +34,10 @@ Components render metadata from [site metadata](/specifications/metadata)
 8. REQ-8: `PageContents` skips empty blocks and uses `display.toc` for article metadata and headings.
 9. REQ-9: `metrics.word_count` is always computed at ingest; `metrics.reading_time` only when present in frontmatter
 10. REQ-10: Related merges resolved internal `links`, external http(s) links, and frontmatter `related`
-11. REQ-11: Related Pages, Related Links, and Recent Posts render in that order when they have content.
+11. REQ-11: Related Pages, Related Links, and Recent Posts render in that order when they have content. Related Links can contain both article references and site-wide destinations.
 12. REQ-12: `Breadcrumbs` follows `display.crumbs`; `false` hides the trail
 13. REQ-13: `SectionContext` exposes the current page and a depth-first flattened section list
+14. REQ-14: Reading cards start with the first section open, mark the next card in order, and open a matching card when followed by its fragment link.
 
 ## Test Cases
 
@@ -41,3 +46,4 @@ Components render metadata from [site metadata](/specifications/metadata)
 - `tests/components/PageContents.test.jsx` — REQ-8 – REQ-11
 - `tests/components/Breadcrumbs.test.jsx` — REQ-12
 - `tests/components/SectionContext.test.jsx` — REQ-13
+- `tests/components/ReadingArticle.test.jsx` and `tests/build/smoke.test.js` cover card order, defaults, and anchor integration (REQ-14).

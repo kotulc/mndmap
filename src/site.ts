@@ -1,13 +1,13 @@
 /** A content folder read as the site it publishes to: every markdown page, its url, title, words and
- *  sections. Urls follow the folder tree as mndsite mirrors it: `a/b.md` is `/a/b`, and an `index`
- *  or `home` page is its folder's own page. */
+ *  sections. A page's title is its frontmatter's, else its file's name, as mndsite names it (never
+ *  its first heading). Urls follow the folder tree as mndsite mirrors it: `a/b.md` is `/a/b`, and
+ *  an `index` or `home` page is its folder's own page. */
 
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, extname, join, posix, relative, sep } from "node:path";
 import GithubSlugger from "github-slugger";
 import matter from "gray-matter";
 import { Lexer, type Token, type Tokens } from "marked";
-import type { MapData } from "./render/treemap.js";
 
 
 /** A heading, and the anchor the site gives it. */
@@ -44,17 +44,6 @@ export function scan(
   for (const page of pages.filter((p) => p.url === p.dir)) folders[page.dir] = page.title;
   const home = pages.find((p) => p.url === "/");
   return { root, title: title ?? home?.title ?? named(basename(root)), folders, pages };
-}
-
-/** The site as the map draws it. */
-export function mapped(site: Site): MapData {
-  return {
-    title: site.title, folders: site.folders,
-    pages: site.pages.map((p) => ({
-      url: p.url, dir: p.dir, title: p.title, desc: p.desc, words: p.words,
-      sections: p.sections.filter((s) => s.depth === 2).map(({ name, id }) => ({ name, id })),
-    })),
-  };
 }
 
 /** Is this a markdown page the site publishes? */
@@ -117,7 +106,7 @@ function read(root: string, file: string): Page {
   const fallback = named(url === dir ? posix.basename(folder) || "home" : slug);
   return {
     file, path, url, dir,
-    title: String(data.title ?? sections.find((s) => s.depth === 1)?.name ?? fallback),
+    title: String(data.title ?? fallback),
     desc: String(data.description ?? data.desc ?? (first ? plain(first.text) : "")).slice(0, 240),
     words: plain(prose.join(" ")).split(/\s+/).filter((w) => /\w/.test(w)).length,
     sections: sections.filter((s) => s.depth > 1),

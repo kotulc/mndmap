@@ -19,11 +19,12 @@ const os = require('os')
 const { randomUUID } = require('crypto')
 const { execFileSync } = require('child_process')
 const yaml = require('js-yaml')
+const { DEFAULT_CONFIG_PATH, load_config, write_site_config } = require('./config')
 const { strip_dir } = require('./fix-exif')
 const meta = require('./meta')
 const { plain_text } = require('./text')
 const { readingDepth, readingMarkup } = require('./reading-cards')
-const { feed_entries, write_rss } = require('./rss')
+const { feed_entries, write_rss, SUBSCRIPTION_FILES } = require('./rss')
 
 
 const ROOT = path.join(__dirname, '..')
@@ -47,10 +48,6 @@ function build_targets(root) {
 
 let TARGET = build_targets(ROOT)
 let _warnings = []
-
-let _config = null
-function get_config() { return _config || require('../site.config') }
-
 
 function set_target_root(root) {
   /** Redirect the generated targets; tests point them at a temp tree. */
@@ -96,11 +93,11 @@ function check_refs(body, url) {
 }
 
 
-function fallback_title(src_entry, rel, slug, base) {
+function fallback_title(src_entry, rel, slug, base, site_title) {
   /** Title when frontmatter supplies none: the filename stem, or for a directory landing
    *  page the directory it titles — the site title at the content root. Never the H1. */
   if (slug !== 'index') return slug_to_title(base)
-  if (!rel) return get_config().title || slug_to_title(base)
+  if (!rel) return site_title || slug_to_title(base)
   return slug_to_title(path.basename(path.dirname(src_entry)))
 }
 
@@ -172,12 +169,12 @@ function norm_path(p) {
 }
 
 
-function sort_entries(nodes, rel) {
+function sort_entries(nodes, rel, nav_order = {}) {
   /** Sort directory children: nav_order pins listed slugs first, rest alphabetical. */
   const idx  = nodes.filter(n => n.slug === 'index')
   const rest = nodes.filter(n => n.slug !== 'index')
   const nav_map = Object.fromEntries(
-    Object.entries(get_config().nav_order || {}).map(([k, v]) => [norm_path(k), v])
+    Object.entries(nav_order).map(([k, v]) => [norm_path(k), v])
   )
   const nav = nav_map[rel]
 
@@ -265,15 +262,14 @@ function copy_content_assets(src_dir) {
 }
 
 
-function ingest_page(src_entry, dest_dir, rel, slug, base, img_url) {
+function ingest_page(src_entry, dest_dir, rel, slug, base, img_url, config) {
   const raw = fs.readFileSync(src_entry, 'utf8').replace(/\r\n?/g, '\n')
   const fm  = parse_fm(raw)
 
-  const config = get_config()
   const frontmatter = config.frontmatter || {}
   // A null mapping disables the field, so no frontmatter key names the title at all.
   const key   = 'title' in frontmatter ? frontmatter.title : 'title'
-  const title = (key && meta.field_value(fm, key)) || fallback_title(src_entry, rel, slug, base)
+  const title = (key && meta.field_value(fm, key)) || fallback_title(src_entry, rel, slug, base, config.title)
 
   const dest = path.join(dest_dir, `${slug}.mdx`)
   const body = prepare_body(raw, img_url)
@@ -299,7 +295,7 @@ function ingest_page(src_entry, dest_dir, rel, slug, base, img_url) {
 }
 
 
-function ingest_dir(src_dir, dest_dir, rel, excluded) {
+function ingest_dir(src_dir, dest_dir, rel, excluded, config) {
   fs.mkdirSync(dest_dir, { recursive: true })
   const img_url = copy_images(src_dir, rel)
   const nav_nodes = []
@@ -314,7 +310,7 @@ function ingest_dir(src_dir, dest_dir, rel, excluded) {
 
     if (stat.isDirectory()) {
       const sub_rel = rel ? `${rel}/${entry}` : entry
-      const sub = ingest_dir(src_entry, path.join(dest_dir, entry), sub_rel, excluded)
+      const sub = ingest_dir(src_entry, path.join(dest_dir, entry), sub_rel, excluded, config)
       pages.push(...sub.pages)
       nav_nodes.push({ slug: entry, name: sub.title, type: 'folder' })
       reading_paths.set(entry, sub.reading_order)
@@ -327,7 +323,7 @@ function ingest_dir(src_dir, dest_dir, rel, excluded) {
 
     const base = path.basename(entry, is_mdx ? '.mdx' : '.md')
     const slug = (base === 'home' || base === 'index') ? 'index' : base
-    const page = ingest_page(src_entry, dest_dir, rel, slug, base, img_url)
+    const page = ingest_page(src_entry, dest_dir, rel, slug, base, img_url, config)
     pages.push(page)
     reading_paths.set(slug, [page.url])
     nav_nodes.push({
@@ -336,13 +332,13 @@ function ingest_dir(src_dir, dest_dir, rel, excluded) {
     })
   }
 
-  const sorted    = sort_entries(nav_nodes, rel)
+  const sorted    = sort_entries(nav_nodes, rel, config.nav_order || {})
   const index = sorted.find(n => n.slug === 'index')
   const title = index?.name || slug_to_title(path.basename(src_dir))
   let generated_index
-  if (!rel && _config.landing_page) {
+  if (!rel && config.landing_page) {
     if (index) throw new Error("mndsite.yaml: 'landing_page' conflicts with an authored homepage (home.md or index.md)")
-  } else if (!rel && _config.homepage_feed) {
+  } else if (!rel && config.homepage_feed) {
     const landing = path.join(dest_dir, 'index.mdx')
     if (!index) {
       fs.writeFileSync(landing, '---\ntitle: Pages\n---\n\n# Pages\n')
@@ -435,8 +431,8 @@ function write_feed_page(config, pages, entries) {
   }
 }
 
-async function write_post_feed(config, entries) {
-  if (!config.feed?.cards) return
+// Card data for each feed entry, shared by the post feed and the JSON Feed.
+async function post_cards(config, entries) {
   const { card_meta } = await import('../components/feed/card-meta.mjs')
   const cards = entries.map(({ page }) => {
     const raw = fs.readFileSync(path.join(config.content, page.source), 'utf8')
@@ -450,6 +446,11 @@ async function write_post_feed(config, entries) {
       href: page.url, sources, ...card_meta(frontmatter, config.frontmatter?.facets),
     }
   })
+  return cards
+}
+
+function write_post_feed(config, cards) {
+  if (!config.feed?.cards) return
   fs.writeFileSync(path.join(TARGET.public, 'post-feed.json'), JSON.stringify(cards) + '\n')
 
 }
@@ -555,7 +556,7 @@ async function generate(config) {
 
   const workspace = config.dir || ROOT
   const excluded = new Set(['drafts', ...(config.drafts || [])].map(file => path.resolve(workspace, file)))
-  const { pages, reading_order } = ingest_dir(src, TARGET.pages, '', excluded)
+  const { pages, reading_order } = ingest_dir(src, TARGET.pages, '', excluded, config)
   const entries = feed_entries(pages, config.feed)
   write_feed_page(config, pages, entries)
   const browse = write_browse_page(config)
@@ -595,8 +596,9 @@ async function generate(config) {
     return [page.url, cards ? { text, cards } : text]
   }))
   fs.writeFileSync(path.join(TARGET.public, 'search-index.json'), JSON.stringify(search) + '\n')
-  await write_post_feed(config, entries)
-  write_rss(TARGET.public, entries, config)
+  const cards = await post_cards(config, entries)
+  write_post_feed(config, cards)
+  write_rss(TARGET.public, entries, config, cards)
   console.log(`  Wrote site metadata (${pages.length} pages) to public/site-meta.json`)
 
   for (const name of ['_app.jsx', '_document.jsx']) {
@@ -623,7 +625,6 @@ async function run(config) {
   const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'mndsite-stage-'))
   const live = build_targets(config.root || ROOT)
   TARGET = build_targets(staging)
-  _config = config
   _warnings = []
   try {
     await generate(config)
@@ -633,12 +634,13 @@ async function run(config) {
     for (const name of ['assets', 'post-feed.json', 'search-index.json']) {
       sync_output(path.join(TARGET.public, name), path.join(live.public, name))
     }
-    if (config.rss) sync_output(path.join(TARGET.public, 'rss.xml'), path.join(live.public, 'rss.xml'))
+    if (config.rss) for (const name of SUBSCRIPTION_FILES) {
+      sync_output(path.join(TARGET.public, name), path.join(live.public, name))
+    }
     else write_rss(live.public, [], config)
     sync_output(TARGET.pages, live.pages)
   } finally {
     TARGET = build_targets(ROOT)
-    _config = null
     fs.rmSync(staging, { recursive: true, force: true })
   }
 }
@@ -650,15 +652,20 @@ module.exports = {
 }
 
 
-if (require.main === module) {
-  const yaml_path = path.join(ROOT, 'mndsite.yaml')
-  const has_yaml = fs.existsSync(yaml_path)
-  const cfg = has_yaml
-    ? require('./config').load_config(yaml_path)
-    : { ...require('../site.config'), content: path.join(ROOT, 'docs') }
-  if (process.argv[2]) cfg.content = path.resolve(process.argv[2])
-  // Regenerate site.config.js too, or `display` edits stay invisible until a full build
-  if (has_yaml) require('./config').write_site_config(cfg)
+async function ingest_local(content) {
+  if (!fs.existsSync(DEFAULT_CONFIG_PATH)) {
+    // Preserve direct ingest for local checkouts without a root YAML file.
+    const config = require('../site.config')
+    await run({ ...config, content: content ? path.resolve(content) : path.join(ROOT, 'docs') })
+    return
+  }
 
-  run(cfg).catch(err => { console.error(err.message); process.exit(1) })
+  const config = load_config(DEFAULT_CONFIG_PATH, { content })
+  await run(config)
+  write_site_config(config)
+}
+
+
+if (require.main === module) {
+  ingest_local(process.argv[2]).catch(err => { console.error(err.message); process.exit(1) })
 }

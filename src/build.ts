@@ -12,7 +12,7 @@ import { diagrams, type Diagram, type Skipped } from "./diagrams.js";
 import { swap } from "./fences.js";
 import { href, published, type Link } from "./links.js";
 import { gallery, inline, page, site_page } from "./pages.js";
-import { identity } from "./render/theme.js";
+import { identity, RULES } from "./render/theme.js";
 import { site_deck } from "./site-deck.js";
 import { scan, type Page, type Site } from "./site.js";
 
@@ -45,11 +45,10 @@ export async function build(config: Config): Promise<Report> {
   // Marked first, so a build that fails part way still leaves a folder the next may replace
   writeFileSync(join(config.out, MARK), "Built by mndmap: this folder is replaced on every build.\n");
 
-  // Each page's fences swapped for their drawings, in the copy; with a view, a cards fence is
-  // dropped (the view shows the page's cards)
+  // Each page's fences swapped for their drawings, in the copy
   const by_page = Map.groupBy(report.found, (d) => d.page);
   for (const [at, drawn] of by_page) {
-    const swaps = drawn.map((d) => ({ fence: d.fence, with: config.view && d.deck ? "" : embed(d, config) }));
+    const swaps = drawn.map((d) => ({ fence: d.fence, with: embed(d, config) }));
     writeFileSync(join(config.out, at.path), swap(readFileSync(at.file, "utf8"), swaps));
   }
 
@@ -60,7 +59,7 @@ export async function build(config: Config): Promise<Report> {
   writeFileSync(join(assets, "index.html"), gallery(report.found, config, report.site.title));
   if (config.cards) {
     const at = `/${config.assets}/site.html`;
-    const deck = site_deck(report.site, config, at, drawings(report.found, config, at));
+    const deck = site_deck(report.site, config, at, drawings(report.found, at));
     writeFileSync(join(assets, "site.html"), site_page(deck, config));
   }
   if (config.view) await views(report, config, assets);
@@ -74,27 +73,27 @@ function embed(d: Diagram, config: Config): string {
   if (d.mode === "static") return inline(d.draw(from), config);
   const { height } = d.draw(from);
   const src = `${href(from, `/${config.assets}/${d.id}.html`, config.urls)}?embed`;
-  const room = d.deck ? d.deck.height : d.kind === "map" ? height + 40 : height + 8;
-  return `<iframe src="${src}" title="${d.title.replace(/"/g, "&quot;")}" width="100%" height="${room}"`
+  return `<iframe src="${src}" title="${d.title.replace(/"/g, "&quot;")}" width="100%" height="${height + 8}"`
     + ` loading="lazy" frameBorder="0"></iframe>`;
 }
 
-/** Each page's flowcharts and site maps drawn from `from`, by fence, for its cards. */
-function drawings(found: Diagram[], config: Config, from: string): (page: Page) => Map<string, string> {
-  const by_page = Map.groupBy(found.filter((d) => d.kind !== "deck"), (d) => d.page);
+/** Each page's flowcharts drawn from `from`, by fence, for its cards: bare, so they wear the
+ *  colours of the page they are shown in (the deck page's theme, or a host's tokens). */
+function drawings(found: Diagram[], from: string): (page: Page) => Map<string, string> {
+  const by_page = Map.groupBy(found, (d) => d.page);
   return (page) => new Map((by_page.get(page) ?? [])
-    .map((d) => [drawing(d.fence.lang, d.fence.body), inline(d.draw(from), config)]));
+    .map((d) => [drawing(d.fence.lang, d.fence.body), d.draw(from).svg]));
 }
 
-/** What a cards view loads: the script, the styles (the host sets the colours) and the site's
+/** What a cards view loads: the script, the styles (the host sets the colours, drawings' too) and the site's
  *  deck, `site.json`, its links from the site's root (`base`, else `/`) so it reads the same from
  *  every page. */
 async function views(report: Report, config: Config, assets: string) {
   copyFileSync(new URL("./runtime.js", import.meta.url), join(assets, "runtime.js"));
-  writeFileSync(join(assets, "cards.css"), identity(".mm-hosted") + DECK_CSS);
+  writeFileSync(join(assets, "cards.css"), identity(".mm-hosted") + RULES + DECK_CSS);
   const rooted = { ...config, urls: { ...config.urls, base: config.urls.base ?? "/" } };
   const { found } = await diagrams(report.site, rooted);
-  const deck = site_deck(report.site, rooted, "/", drawings(found, rooted, "/"));
+  const deck = site_deck(report.site, rooted, "/", drawings(found, "/"));
   writeFileSync(join(assets, "site.json"), JSON.stringify(deck));
 }
 

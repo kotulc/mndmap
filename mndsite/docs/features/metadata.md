@@ -13,33 +13,29 @@ related:
     url: /features/content-pipeline
   - title: Metadata Contract
     url: /specifications/metadata
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Metadata Display
 
-Metadata is surfaced automatically on every page — no MDX imports required.
-Renderer metadata lives in [site metadata](/specifications/metadata) (`public/site-meta.json`),
-indexed by URL in `theme.config.jsx`. Frontmatter stays on the emitted MDX page; values
-reach the UI only through configured `fields`, `facets`, and `display` lists.
-
-**mndsite does not synthesize facet values or related links** — those come from frontmatter
-(typically filled by mndmap upstream) or from outbound links parsed from page content.
+MndSite reads page frontmatter and body text during ingest. The result is a flat
+page index that drives titles, navigation, discovery, and page chrome. Map source
+keys under `frontmatter`; choose visible elements under `display`.
+[Metadata Contract](/specifications/metadata)
 
 ## What renders where
 
-| UI zone | Config | Source fields |
-|---------|--------|---------------|
-| Breadcrumbs | `display.crumbs` | Route + page names from `site-meta.json` |
-| Date / reading time | `display.header` | `published`, `metrics.reading_time` |
-| Facet chips | `display.header` (`facets` or facet names) | `page.facets` |
-| Description | `display.toc` | `desc` via `frontmatter.description` |
-| Section list | `display.toc` | Compiled MDX headings and their anchor IDs |
-| Related Pages | `display.toc` | Internal `links` and `related` entries |
-| Related Links | `related_links` and `display.toc` | Site-wide links and external article links |
-
-Omitting an element from its display list turns it off — there is no separate boolean switch.
+| UI zone | Setting | Source |
+|---|---|---|
+| Breadcrumbs | `display.crumbs` | Current route and navigation labels |
+| Date and reading time | `display.header` | Mapped `date` and `reading_time` values |
+| Labels | `display.header` and `frontmatter.facets` | Facet values, linked to matching pages |
+| Description | `display.toc` | First mapped description value |
+| Page sections | `display.toc` | Compiled MDX headings and anchors |
+| Related Pages | `display.toc` | Resolved internal links and frontmatter recommendations |
+| Related Links | `related_links` and `display.toc` | Site-wide destinations and external article links |
+| Recent Posts | Feed or subscriptions | Up to three selected dated posts |
 
 ## Frontmatter example
 
@@ -47,39 +43,34 @@ Omitting an element from its display list turns it off — there is no separate 
 ---
 title: My Post
 date: 2026-01-15
-desc: Optional summary for the sidebar Description block
+description: A summary for the sidebar and cards.
 reading_time: 4
 categories: [guide]
 tags: [yaml, markdown]
-doc_id: mndmap-0042
+status: stable
 related:
   - title: Configuration
     url: /configuration
 ---
 ```
 
-Only keys named in `fields` and `facets` appear in `site-meta.json`. The default config maps
-`categories` and `tags` to facet chips; add facets for `version`, `status`, or any other
-dimension upstream supplies.
+The default facets are `categories`, `tags`, and `status`. Declare other dimensions
+under `frontmatter.facets`. MndSite uses authored facet values and related references.
+It also collects outbound Markdown links to build the Related lists. [Configuration](/configuration#frontmatter)
 
 ## Components
 
-**`Breadcrumbs`** — linked trail above the title from `display.crumbs`.
+At widths below 1280px, the **Page contents** icon beside the title opens the inline
+panel. Press Escape from within the panel to close it and return focus to the button.
+The desktop sidebar and inline panel use the same settings.
 
-**`PageHeader`** — formatted date and reading time when listed in `display.header`.
-
-**`TagList`** — facet chips; each uses `chip-{facetName}` with hue from config.
-
-**`PageContents`** renders the description, section links, and related pages configured by `display.toc`,
-along with any Related Links and Recent Posts. Below 1280px, the **Page contents** button beside the
-title opens this content below the page header. Press Escape from within the panel to close it and
-return focus to the button.
-
-
-**`SiteFooter`** — copyright, build timestamp, credits.
+A search result can link to a heading in a reading card, and the matching card
+opens with its parent if needed. Use **Pages** to filter by label across the site.
+[Components](/features/components)
 
 ## Metrics
 
-Every page carries `metrics.word_count` (computed at ingest from body text).
-`metrics.reading_time` is present only when supplied in frontmatter.
-Fetch metadata at `${basePath}/site-meta.json`. See the [Metadata Contract](/specifications/metadata).
+`metrics.word_count` is computed from page body text during ingest.
+`metrics.reading_time` comes from a positive numeric frontmatter value and is rounded
+to minutes. The static metadata is available at `site-meta.json` under the site base path.
+[Metadata Contract](/specifications/metadata)

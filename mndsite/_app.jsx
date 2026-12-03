@@ -42,6 +42,8 @@ export default function App({ Component, pageProps }) {
         <Head>
           <link rel="alternate" type="application/rss+xml" title={siteConfig.title}
             href={new URL('rss.xml', siteConfig.rss.site_url).href} />
+          <link rel="alternate" type="application/feed+json" title={siteConfig.title}
+            href={new URL('feed.json', siteConfig.rss.site_url).href} />
         </Head>
       )}
       <ThemeProvider attribute="data-theme" themes={THEME_MODES} defaultTheme={defaultTheme}

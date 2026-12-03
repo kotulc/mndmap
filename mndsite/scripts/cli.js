@@ -30,12 +30,9 @@ async function cmd_build(flags) {
     process.exit(1)
   }
 
-  const config = load_config(flags.config)
-  if (flags.content) config.content = path.resolve(flags.content)
-  if (flags.output)  config.output  = path.resolve(flags.output)
+  const config = load_config(flags.config, flags)
 
   process.env.MNDSITE_OUTPUT = config.output
-  write_site_config(config)
 
   console.log(`\nmndsite build`)
   console.log(`  config:  ${flags.config}`)
@@ -43,6 +40,7 @@ async function cmd_build(flags) {
   console.log(`  output:  ${config.output}\n`)
 
   await ingest.run(config)
+  write_site_config(config)
 
   const result = spawnSync('npm', ['run', 'build'], {
     cwd:   ROOT,

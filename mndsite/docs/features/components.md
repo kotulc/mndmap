@@ -4,9 +4,7 @@ categories:
   - development
 tags:
   - components
-  - react
   - customization
-components: 10
 reading_cards_depth: 3
 related:
   - title: Styling
@@ -15,15 +13,15 @@ related:
     url: /features/metadata
   - title: Configuration
     url: /configuration
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Components
 
-All UI components live in `components/`. They are wired into the site via `theme.config.jsx`
-and styled in `styles/global.css`. Page-level chrome is driven by `display` in
-`mndsite.yaml` — no MDX imports required.
+Learn which components render page titles, navigation, search, feeds, and reading
+cards. This guide also shows how to import your own components from MDX.
+Built-in components live under `components/` and use settings from `mndsite.yaml`.
 
 
 ## Current components
@@ -34,7 +32,10 @@ and styled in `styles/global.css`. Page-level chrome is driven by `display` in
 | `PageHeader` | `PageHeader.jsx` | Under title — date and reading time from `display.header` |
 | `Browse` | `Browse.jsx` | Pages listing for published pages linked from the navbar and article labels |
 | `TagList` | `TagList.jsx` | Under `PageHeader` — facet chips from `display.header` |
-| `PageContents` | `PageContents.jsx` | Right sidebar (`display.toc`) |
+| `PageContents` | `PageContents.jsx` | Desktop sidebar and inline panel (`display.toc`) |
+| `ReadingArticle` | `ReadingArticle.jsx` | Optional section cards with deep links |
+| `SiteSearch` | `SiteSearch.jsx` | Navbar search for Pages or the current Feed |
+| `PageFeed` / `PublishedFeed` | `feed/` | Reading-order page cards or selected dated posts |
 | `Chip` | `Chip.jsx` | Used by `TagList` — class `chip-{facetName}` |
 | `SiteFooter` | `SiteFooter.jsx` | Site-wide footer |
 | `GitHubLink` | `GitHubLink.jsx` | Navbar — `display.navbar` includes `github` |
@@ -54,6 +55,12 @@ The trail starts with the configured site title and ends with the current page l
 Renders publication date and reading time on one line when listed in `display.header`.
 Returns null when neither value is present.
 
+### ReadingArticle
+
+The first section opens by default. **[Continue reading]** marks the next card in
+reading order, and fragment links open the target card and its parent. Enable cards
+or change their depth in YAML or page frontmatter. [Reading cards](/configuration#reading-cards)
+
 ### TagList
 
 Links each configured label to matching pages in the Pages listing. Renders facet values as chips below `PageHeader`. Each chip uses class `chip-{facetName}`
@@ -67,24 +74,24 @@ Renders the description and headings configured by `display.toc`, followed by **
 internal links and frontmatter recommendations. Related Links includes external article
 links and destinations configured in `related_links`.
 
-At ≥ xl, Nextra may own the section heading list when `sections` is listed in `display.toc`;
-The heading list comes first. `TocExtra` renders the description and remaining sections below it.
+On wide screens, the heading list comes first when `sections` is listed in `display.toc`. `TocExtra` renders the description and remaining sections below it.
+On narrow screens, the **Page contents** button opens the same content in an inline panel.
 
 ### SiteFooter
 
-Renders the site-wide footer: copyright year, build timestamp, and credits.
-**Edit `components/SiteFooter.jsx` directly** to customize footer content across all pages.
+Renders an optional site icon, credits, and the build timestamp. Set `footer` to
+replace the credits. The `support` block adds a linked banner above the footer.
 
 ### GitHubLink / ThemeToggle / FeedLink
 
 Navbar icons rendered when their token appears in `display.navbar`. Each returns null when
-its prerequisite is missing (`repo_url` for GitHub, a Feed path or RSS URL for feed). The RSS icon opens Feed, where **Subscribe via RSS** links to the published XML. Nextra's built-in
-dark-mode toggle is disabled — the theme toggle is only the navbar control.
+its prerequisite is missing (`repo_url` for the repository link, a Feed path or RSS URL for the feed icon). The feed icon opens Feed when a public path is configured or links directly to
+RSS otherwise. The navbar theme control cycles through Dark, Light, Modern, and Neo.
 
 
 ## Consumer components
 
-Point `components:` in `mndsite.yaml` at a directory of your React components.
+Point `components:` in `mndsite.yaml` at a directory of your components.
 Each build mirrors them into `components/custom/` where MDX pages can import them:
 
 ```yaml
@@ -96,6 +103,9 @@ import Widget from '../components/custom/Widget'
 
 <Widget />
 ```
+
+The example import is for a generated page directly under `pages/`. For a deeper page,
+add one `../` per extra directory level. Keep import paths relative to the emitted page.
 
 
 ## Adding a new component
@@ -112,11 +122,8 @@ config path for page-local use.
 from `site-meta.json` in `theme.config.jsx`.
 
 
-## Planned components
+### Search and feed components
 
-| Component | Purpose |
-|-----------|---------|
-| `SemanticSearch` | Full-text and semantic search (index supplied by upstream pipeline) |
-
-Site-wide colors, fonts, and chip hues are already configurable via `theme` and
-`frontmatter.facets` in `mndsite.yaml` — see [Configuration](/configuration).
+`Browse` renders compact site-wide results. `PageFeed` uses reading-order cards for
+the same discovery experience. `PublishedFeed` renders selected dated posts using
+the shared feed-card styles. [Pages and Browse](/configuration#pages) · [Feed selection](/specifications/pipeline/dir-feed)

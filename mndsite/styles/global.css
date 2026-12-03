@@ -130,9 +130,29 @@ html:is([data-theme="neo"], [data-theme="modern"]) .nextra-toc a.nx-text-gray-50
   scroll-margin-top: calc(var(--reading-toolbar-height) + 0.75rem);
 }
 
+.reading-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  min-width: 0;
+}
+
+.reading-continue {
+  flex-shrink: 0;
+  color: var(--feed-muted);
+  color: color-mix(in oklch, var(--feed-accent) 45%, var(--feed-muted));
+  font-size: .75rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  html:has(.reading-article[data-scrolling]) {
+    scroll-behavior: smooth;
+  }
+
   .reading-card[data-animate] .mnd-feed-chevron {
-    transition: transform 200ms ease;
+    transition: transform 280ms ease-in-out;
   }
 
   .reading-card::details-content {
@@ -142,7 +162,7 @@ html:is([data-theme="neo"], [data-theme="modern"]) .nextra-toc a.nx-text-gray-50
   }
 
   .reading-card[data-animate]::details-content {
-    transition: grid-template-rows 220ms ease, content-visibility 220ms allow-discrete;
+    transition: grid-template-rows 360ms ease-in-out, content-visibility 360ms allow-discrete;
   }
 
   .reading-card[open]::details-content {

@@ -45,7 +45,14 @@ test('the configured icon appears above the footer text and updated date', () =>
   const [icon, text, updated] = container.firstElementChild.children
   expect(icon).toHaveAttribute('src', '/project/assets/mnd.svg')
   expect(icon).toHaveAttribute('width', '44')
+  expect(icon).toHaveClass('site-footer-icon', 'site-logo-monochrome')
   expect(text).toHaveTextContent(/^Custom credits$/)
   expect(updated).toHaveAttribute('datetime', buildTime)
   expect(updated).toHaveTextContent('Updated January 2, 2026')
+})
+
+test('a custom footer icon keeps its own colors', () => {
+  siteConfig.icon = '/assets/custom.svg'
+  const { container } = render(<SiteFooter />)
+  expect(container.querySelector('img')).toHaveClass('site-footer-icon', { exact: true })
 })

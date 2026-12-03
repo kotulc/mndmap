@@ -1,6 +1,6 @@
 # mndmap
 
-**Cards and diagrams for static documentation, drawn from the markdown it is published from.** mndmap is the test bed for micro-documentation: a page read as a deck of bite-sized cards that open to show their sections and list what is related, with mndflow's look and motion, portable to any static site. Flowcharts and a site map are drawn the same way. The output is markdown again, for any static site builder (mndsite, or another) to publish unchanged.
+**Cards and diagrams for static documentation, drawn from the markdown it is published from.** mndmap is the test bed for micro-documentation: a page read as a deck of bite-sized cards that open to show their sections and list what is related, with mndflow's look and motion, portable to any static site. Flowcharts are drawn the same way. The output is markdown again, for any static site builder (mndsite, or another) to publish unchanged.
 
 [VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) says what comes next.
 
@@ -10,11 +10,9 @@ markdown → mndmap build → markdown with diagrams + diagram pages → site bu
 
 | Fence | Draws |
 |---|---|
-| ```` ```cards ```` | its page as a deck: one card per heading, opening to show its sections, read one at a time |
 | ```` ```mermaid ```` (a flowchart) | the flow; `click Node "page/path"` links a node to a page |
-| ```` ```sitemap ```` | the whole site as a treemap: folders, pages, sections, all links |
 
-Each is placed **static** (inline SVG, no script) or **interactive** (a frame on its own page; decks are framed by default), and every one also gets a self-contained page of its own plus a gallery, for inspecting them one by one. The full guide is in [`docs/`](docs/index.md), itself drawn by mndmap.
+Each is placed **static** (inline SVG, no script) or **interactive** (a frame on its own page), and every one also gets a self-contained page of its own plus a gallery, for inspecting them one by one. The full guide is in [`docs/`](docs/index.md), itself drawn by mndmap.
 
 
 ## Running it
@@ -52,7 +50,7 @@ node dist/cli.js check <content>          # broken links, for CI
 | `src/links.ts` | references to pages: lookup, checking, relative hrefs |
 | `src/flow.ts` | a flow laid out by dagre, drawn as SVG |
 | `src/pages.ts`, `src/deck-style.ts` | each diagram's own page (a deck's stage and panel), and the gallery |
-| `src/render/` | shared by build and page script: tile layout, the poster, the treemap, the theme, text fitting, icons |
+| `src/render/` | shared by build and page script: tile layout, the theme, text, icons |
 | `src/runtime/` | the script inside each diagram page: the deck (scenes, zoom, panel), theme, map, flow |
 | `samples/mndsite/` | pages laid over mndsite's docs by `npm run try`: About as written (the target) and rewritten |
 | `scripts/try.mjs`, `scripts/dev.mjs`, `scripts/shell.mjs` | build mndsite's docs with the samples; and that, served and rebuilt on edit; running the `mndsite/` copy (install, ingest, `next dev`) |

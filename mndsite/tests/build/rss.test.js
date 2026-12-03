@@ -208,4 +208,40 @@ describe('static RSS feed', () => {
     expect(fs.readFileSync(output, 'utf8')).toContain('Authored introduction')
     expect(fs.readFileSync(output, 'utf8')).toContain('<PublishedFeed />')
   })
+
+  test('writes a JSON Feed with bodies, tags, and links, and a blogroll from feeds.yaml', async () => {
+    post('posts/updates/new.md', 'Linked update', '2026-10-10', 'Summary text')
+    const source = path.join(root, 'posts', 'updates', 'new.md')
+    fs.writeFileSync(source, fs.readFileSync(source, 'utf8').replace('\n---\n',
+      '\ntags: [Design]\nsources:\n  - url: https://example.com/talk\n    audio_url: https://cdn.example.com/talk.mp3\n---\n'))
+    fs.writeFileSync(path.join(root, 'feeds.yaml'),
+      'feeds:\n  - name: Friend & Co\n    url: https://friend.example/feed.xml\n  - name: Broken\n    url: not a url\n')
+    await run(configure())
+
+    const read = file => fs.readFileSync(path.join(root, 'public', file), 'utf8')
+    const feed = JSON.parse(read('feed.json'))
+    expect(feed).toMatchObject({
+      version: 'https://jsonfeed.org/version/1.1', feed_url: 'https://example.org/project/feed.json',
+      _source: { blogroll: 'https://example.org/project/feeds.opml' },
+    })
+    expect(feed.items).toEqual([{
+      id: 'https://example.org/project/updates/new/', url: 'https://example.org/project/updates/new/',
+      external_url: 'https://example.com/talk', title: 'Linked update', summary: 'Summary text',
+      content_text: 'First paragraph.\n', date_published: '2026-10-10T00:00:00.000Z', tags: ['design'],
+      attachments: [{ url: 'https://cdn.example.com/talk.mp3', mime_type: 'audio/mpeg' }],
+    }])
+    const opml = new DOMParser().parseFromString(read('feeds.opml'), 'application/xml')
+    expect([...opml.querySelectorAll('outline')].map(item => [item.getAttribute('text'), item.getAttribute('xmlUrl')]))
+      .toEqual([['Friend & Co', 'https://friend.example/feed.xml']])
+    const rss = new DOMParser().parseFromString(read('rss.xml'), 'application/xml')
+    expect(rss.getElementsByTagNameNS('http://source.scripting.com/', 'blogroll')[0].textContent)
+      .toBe('https://example.org/project/feeds.opml')
+
+    fs.rmSync(path.join(root, 'feeds.yaml'))
+    await run(configure())
+    expect(fs.existsSync(path.join(root, 'public', 'feeds.opml'))).toBe(false)
+    expect(JSON.parse(read('feed.json'))._source).toBeUndefined()
+    await run(configure(''))
+    expect(fs.existsSync(path.join(root, 'public', 'feed.json'))).toBe(false)
+  })
 })

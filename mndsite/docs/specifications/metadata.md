@@ -2,15 +2,23 @@
 title: Metadata Contract
 categories:
   - spec
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Metadata Contract
 
-`public/site-meta.json` is a **flat list of pages** produced by mndsite ingest from supplied frontmatter and page content. There is no folder/root graph in this file.
+This specification describes the static data that powers navigation, search,
+reading-card links, and feed cards. It explains which values come from frontmatter
+and which the renderer extracts from the page body.
 
-mndsite does **not** generate semantic tags or embedding-based related links. Enrichment belongs upstream in **mndmap** (or manual frontmatter). Optional graph tooling lives in the sibling **mndmeta** project.
+`public/site-meta.json` contains a flat page list and the generated Pages route.
+When page cards are enabled, it also carries `reading_order`. A site with a
+configured post feed or subscriptions may include up to three `recent_posts`.
+The page list is sorted by route. The reading order follows navigation.
+
+Page records are derived from supplied frontmatter and content. Separate static
+files carry searchable body text and post cards. [Renderer Architecture](/specifications/specification)
 
 ```json
 {
@@ -23,6 +31,7 @@ mndsite does **not** generate semantic tags or embedding-based related links. En
       "published": "2026-01-15",
       "created": "2026-01-10",
       "desc": "Optional summary from frontmatter",
+      "excerpt": "First available paragraph of the article.",
       "metrics": { "word_count": 1200, "reading_time": 6 },
       "links": ["/features/metadata"],
       "related": [
@@ -48,7 +57,7 @@ mndsite does **not** generate semantic tags or embedding-based related links. En
 ## Facets
 
 `facets` holds one entry per declared content dimension, keyed by source frontmatter field. There is no
-fixed vocabulary — `mndsite.yaml` `facets` decides which frontmatter fields are read and what
+fixed vocabulary — `mndsite.yaml` `frontmatter.facets` decides which frontmatter fields are read and what
 each is called. Values keep their supplied shape: a list stays a list, a scalar stays a scalar.
 
 | Rule | Behavior |
@@ -59,9 +68,6 @@ each is called. Values keep their supplied shape: a list stays a list, a scalar 
 
 `source` is the ingested file's path relative to the content root, keeping its original
 extension (`index.md`, not the emitted `index.mdx`). Feed selection uses this path to match configured files and directories.
-
-Future upstream enrichment (Taggly) must arrive through frontmatter and be declared as a
-facet before mndsite renders it.
 
 Frontmatter:
 
@@ -98,9 +104,11 @@ related:
   - /bare/url/string
 ```
 
-Each entry becomes `{ name, url }`. No embedding similarity scoring.
+Each usable entry becomes `{ name, url }`.
 
-In the UI, Related shows resolved internal `links` (by page name), intentional external links (by hostname), then frontmatter `related` entries.
+The UI combines resolved internal links and frontmatter recommendations in
+**Related Pages**. External references and site-wide destinations appear in
+**Related Links**.
 
 ## Metrics
 
@@ -109,10 +117,16 @@ In the UI, Related shows resolved internal `links` (by page name), intentional e
 | `metrics.word_count` | Computed from page body text at ingest |
 | `metrics.reading_time` | frontmatter `reading_time` when present; omitted otherwise |
 
-mndmap may fill missing `reading_time` upstream (words ÷ 200, minimum 1 minute). mndsite does not compute or inject reading time locally.
+Supply reading time in frontmatter or upstream. MndSite rounds a positive numeric
+value to minutes and derives `created` from the source file's modification date.
 
 ## Sections
 
 `sections` mirror the heading tree extracted from page body text. Section records carry
 `name`, `level`, and nested `sections`. `PageContents` uses them for the **Page sections**
-list and in-page anchor links.
+list. The renderer also uses compiled MDX headings for anchor IDs.
+
+## Search and feed indexes
+
+- `search-index.json` maps routes to text or to `{ text, cards }` when reading sections are indexed. A card record contains `id`, `title`, `level`, `parents`, and `text`. A page with cards also has an array of its top-level `reading_cards` IDs in site metadata.
+- `post-feed.json` carries the selected post cards when a public Feed page is configured. Subscription formats have separate outputs. [Feed selection](/specifications/pipeline/dir-feed)

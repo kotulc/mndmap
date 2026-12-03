@@ -9,7 +9,7 @@ status: deprecated
 
 # Archive: Implementation Plan
 
-> **Historical document.** This archive describes earlier plans and experiments, including local semantic tagging, `flatten` directory feeds, and per-page continuation feeds — all removed from mndsite. For the current mndmap/mndsite split and workflow, see [About](/about), [Content Pipeline](/features/content-pipeline), and the [Simplification Plan](/updates/simplification).
+> **Historical document.** This implementation plan records the early renderer and experiments. Its commands, keys, and proposed phases describe that period. Start with [Renderer Architecture](/specifications/specification) and [Configuration](/configuration) for the current contracts.
 
 Goal: go from a blank repo to a fully functional static site that renders the `examples/frww`
 content with preview and publish capabilities. Intelligence features (search, theming, logo)
@@ -22,10 +22,10 @@ Reference content: 24 markdown files — 7 static pages and 16 dated blog posts 
 ## Roadmap
 
 **Phase 1 — Core engine** *(complete)*
-- Next.js + Nextra docs theme
+- Static docs renderer
 - YAML config + CLI wrapper
-- Docker image, GHCR publishing
-- GitHub Pages deployment
+- Container image publishing
+- Static site deployment
 - Metadata display (tags, chips, sidebar metrics, reading time)
 - Per-page continuation feed
 - Nav ordering via config and frontmatter
@@ -33,10 +33,10 @@ Reference content: 24 markdown files — 7 static pages and 16 dated blog posts 
 **Phase 2 — Custom components** *(planned)*
 - Semantic search integration
 - Semantic theming pipeline
-- Reduced external dependencies
+- A smaller build footprint
 
 **Phase 3 — Deploy adapters** *(planned)*
-- `mndsite deploy --provider vercel|cloudflare|s3`
+- A command to publish to a selected static host
 - Credentials via environment variables; project ID via YAML
 
 **Phase 8 — Composed pages** *(planned)*
@@ -48,14 +48,12 @@ Reference content: 24 markdown files — 7 static pages and 16 dated blog posts 
 
 ## Phase 1 — Project Bootstrap
 
-**Goal:** A running Next.js + Nextra dev server with an empty site.
+**Goal:** A running development server with an empty site.
 
 ### Tasks
-1. Initialize `package.json` with core dependencies:
-   - `next`, `react`, `react-dom`
-   - `nextra`, `nextra-theme-docs`
-2. Add `next.config.js` with Nextra plugin wired in
-3. Add `theme.config.js` — minimal Nextra docs theme config (site title, logo placeholder)
+1. Initialize the project build manifest.
+2. Configure the site renderer.
+3. Add `theme.config.js` for the site title and logo placeholder.
 4. Add `site.config.js` — schema stub with required fields:
    ```js
    // site name, base_url, base_path, content_style, theme_mood, logo_seed
@@ -63,10 +61,10 @@ Reference content: 24 markdown files — 7 static pages and 16 dated blog posts 
 5. Create directory structure per SPEC:
    - `content/`, `components/`, `pages/`, `public/`
 6. Add a placeholder `content/index.mdx`
-7. Verify `next dev` runs and serves the empty site
+7. Verify the development server serves the empty site.
 
 ### Done when
-`next dev` starts without errors and the browser shows the Nextra shell.
+The development server starts and renders the site layout.
 
 
 ---
@@ -78,7 +76,7 @@ Reference content: 24 markdown files — 7 static pages and 16 dated blog posts 
 ### Tasks
 1. Copy `examples/frww/pages/` → `content/pages/`
    and `examples/frww/posts/` → `content/posts/`
-2. Rename `.md` → `.mdx` where needed (Nextra expects MDX)
+2. Rename `.md` → `.mdx` where needed for rendering
 3. Copy image assets to `public/images/` and rewrite relative image paths in content
 4. Add `_meta.js` at each folder level to define display order and section labels:
    - `content/pages/_meta.js` — static page ordering
@@ -137,14 +135,14 @@ site regardless of the source folder layout.
 ### Tasks
 1. **PageHeader component** (`components/PageHeader.jsx`)
    - Displays: page title, publication date (formatted), reading time estimate
-   - Reads from Nextra's `frontMatter` prop passed to each page
+   - Reads from the `frontMatter` prop passed to each page
 2. **TagList component** (`components/TagList.jsx`)
    - Renders `categories` and `tags` as styled chips/pills below the header
 3. **PostIndex component** (`components/PostIndex.jsx`)
    - Lists all posts sorted by date (newest first)
    - Shows title, date, categories — links to post page
    - Used on `content/posts/index.mdx`
-4. Wire components into the Nextra theme via `theme.config.js` `main` or page-level MDX imports
+4. Wire components into the site theme via `theme.config.js` `main` or page-level MDX imports
 5. Add basic mobile-first CSS: readable body width, responsive images, chip styles
 
 ### Done when
@@ -157,12 +155,12 @@ and the posts index lists all 16 posts in date order.
 ## Phase 4 — Build & Deployment
 
 **Goal:** `next build` succeeds cleanly; the site can be previewed locally and published to
-GitHub Pages.
+a static host.
 
 ### Tasks
 1. Confirm `next build` + `next export` produces a valid `out/` directory
 2. Add `base_path` support in `next.config.js` (read from `site.config.js`) to handle
-   GitHub Pages project URLs (e.g. `username.github.io/repo`)
+   project sites hosted at a URL subpath
 3. Add npm scripts to `package.json`:
    - `dev` → `next dev`
    - `build` → `next build`
@@ -175,7 +173,7 @@ GitHub Pages.
 
 ### Done when
 `npm run preview` serves the exported site locally with all pages, images, and navigation
-working. The GitHub Actions workflow file is present and syntactically valid.
+working. The deployment workflow is present and syntactically valid.
 
 
 ---
@@ -185,7 +183,7 @@ working. The GitHub Actions workflow file is present and syntactically valid.
 **Goal:** Key functionality is covered by automated tests.
 
 ### Tasks
-1. Add `jest.config.js` + `@testing-library/react` for component tests
+1. Set up component testing
 2. Unit tests (`tests/components/`):
    - `test_page_header` — renders title, date, reading time from frontmatter
    - `test_tag_list` — renders correct number of chips for given tags/categories
@@ -211,7 +209,7 @@ previewable site.
 1. Create `scripts/setup.js`:
    - Accepts `--source <dir>` (content directory, default `examples/frww`) and optional
      `--build` flag to run `next build` after ingestion
-   - Validates Node.js version and that `npm install` has been run
+   - Checks the local build environment and installed packages
    - Validates required `site.config.js` fields — warns on missing values
    - Runs `scripts/ingest.js` with the resolved source directory
    - Optionally runs `next build` and reports pass/fail for each step
@@ -299,15 +297,7 @@ compose:
 
 ### Where composition comes from
 
-**Upstream, from whatever produced the collection.** mndmap scans a `docs/` tree, presents it
-as a reorganizable structure, and writes a new collection of documents and folders to a
-configured destination — with `compose:` in the frontmatter it emits.
-
-```
-docs/  ──mndmap──▶  a collection of documents and folders  ──▶  mndsite ingest  ──▶  site
-```
-
-**mndsite learns nothing about mndmap.** It ingests a directory of markdown, as it does today.
+Prepare an ordinary collection of Markdown documents and folders. The existing ingest step builds that tree as a static site.
 Any tool, or a person with an editor, can produce the same thing.
 
 ### Tasks

@@ -5,9 +5,6 @@ categories:
   - roadmap
 tags:
   - planning
-  - phase-2
-  - mndmap
-complexity: 2
 related:
   - title: Features
     url: /features
@@ -21,59 +18,28 @@ status: draft
 
 # Future Plans
 
-Phase 1 of `mndsite` is complete. The core renderer — markdown mirroring, frontmatter metadata display, navigation, theming, mndmap handoff, and GitHub Pages deployment — is fully functional.
+This draft considers how to help readers discover useful sections within long
+articles while keeping the static build portable. It outlines possible
+experiments in discovery, upstream metadata, and integration. The
+[feature overview](/features) describes what ships today.
 
-Phase 2 focuses on intelligence features that consume signals from the upstream **mndmap** pipeline rather than running enrichment inside mndsite.
+## Discovery and reading
 
+Pages already searches published text, headings, and labels. Reading cards let
+readers open one authored section at a time. Future experiments can explore
+section-size excerpts or cards in discovery while retaining links to the original
+page and section.
 
-## What's built (Phase 1)
+## Upstream signals
 
-- Markdown/MDX mirroring with any source folder structure
-- `_assets/` and legacy `images/` copy with path rewriting
-- Metadata display from configured `fields`, `facets`, and `display`
-- Breadcrumbs, PageContents sidebar, and inline Contents panel
-- Nav ordering via `nav_order` (emitted by mndmap or authored in YAML)
-- Light / dark / system theme toggle in the navbar
-- GitHub repo icon in the navbar, driven by `repo_url` in config
-- GitHub Actions deployment workflow
-- Docker image without embedding models or transformer runtime
-- Cross-project mndmap destination fixture contract
+If an upstream workflow supplies richer search or visual metadata, evaluate
+whether a static renderer can use it without adding a model or service to each
+build. The shipped search uses text and frontmatter, and themes are configured
+explicitly. [Configuration](/configuration)
 
+## Integration
 
-## In development (Phase 2)
-
-### Semantic search
-
-A client-side search component that queries across all content by meaning, not just
-keyword matching. The plan is to pre-compute a lightweight embedding index upstream
-(in mndmap or mndmeta) and serve it as a static JSON asset — keeping the site fully static.
-
-### Semantic theming
-
-Derives a color palette and visual identity from content signals supplied upstream
-rather than manual configuration alone.
-
-Config hooks (reserved in `mndsite.yaml`):
-```yaml
-content_style: ""  # e.g. "technical", "narrative", "minimal"
-theme_mood: ""     # e.g. "calm", "bold", "professional"
-```
-
-### Reduced external dependencies
-
-The current stack leans on `nextra-theme-docs` for navigation, search, and layout.
-Phase 2 will selectively replace Nextra internals with purpose-built components,
-reducing the dependency footprint.
-
-
-## Integrations
-
-`mndsite` is the rendering end of the **mndmap → mndsite** pipeline:
-
-```text
-source Markdown/MDX → mndmap → destination → mndsite → dist/
-```
-
-mndmap owns organization, link rewriting, asset collection, and metadata enrichment.
-mndsite owns mirroring, presentation, theme, and static export. Phase 2 intelligence
-features are co-developed: mndmap generates the signals; mndsite consumes and renders them.
+Keep the content handoff an ordinary Markdown or MDX tree with portable assets.
+Keep diagrams, posts, and metadata portable within the source tree. The export
+should remain usable as a build step for any static host.
+[Content Pipeline](/features/content-pipeline)

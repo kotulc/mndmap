@@ -33,7 +33,7 @@ function canAlignSection(anchor) {
   return top <= root.scrollHeight - root.clientHeight + 1
 }
 
-export default function ReadingArticle({ children, summaries, openFirst }) {
+export default function ReadingArticle({ children, summaries }) {
   const cards = Children.toArray(children).filter(cardId)
   const ids = cards.flatMap(cardIds)
   const article = useRef(null)
@@ -44,9 +44,11 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
   const first = cardId(cards[0])
   const [current, setCurrent] = useState(first)
   const [open, setOpen] = useState(null)
-  const [animatedCard, setAnimatedCard] = useState(null)
-  const expanded = open ?? (openFirst && first ? [first] : [])
+  const [animatedCards, setAnimatedCards] = useState([])
+  const expanded = open ?? (first ? [first] : [])
   const allOpen = expanded.length === ids.length
+  const lastOpenIndex = ids.indexOf(expanded.at(-1))
+  const nextCard = lastOpenIndex < 0 ? undefined : ids[lastOpenIndex + 1]
   const currentIndex = Math.max(0, cards.findIndex(card => cardId(card) === current))
   useReadingSectionHighlight(open, current)
 
@@ -65,7 +67,13 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
     const pending = pendingScroll.current
     if (!pending || !open) return
     pendingScroll.current = null
-    const { anchor, top, smooth } = pending
+    const { anchor, top, fromTop, smooth, waitForLayout } = pending
+    const previousTop = top ?? fromTop
+    if (previousTop !== undefined) {
+      const delta = anchor.getBoundingClientRect().top - previousTop
+      // Keep the clicked heading in place before the browser paints the new layout.
+      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' })
+    }
     if (top === undefined) {
       const root = article.current
       let observer
@@ -86,11 +94,17 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
         }
 
         const card = anchor.closest('[data-reading-card][data-animate]')
-        if (card && !reduceMotion && !canAlignSection(anchor)) {
+        const duration = card && !reduceMotion
+          ? parseFloat(getComputedStyle(card, '::details-content').transitionDuration) * 1000
+          : 0
+        if (waitForLayout && duration) {
+          // Let cards above the heading collapse before choosing the scroll destination.
+          settleTimer = setTimeout(align, duration)
+        } else if (duration && !canAlignSection(anchor)) {
           // Near the bottom of the page, the opening card can create more scroll room.
           observer = new ResizeObserver(() => { if (canAlignSection(anchor)) align() })
           observer.observe(card)
-          settleTimer = setTimeout(align, 300)
+          settleTimer = setTimeout(align, duration + 90)
         } else {
           align()
         }
@@ -100,16 +114,13 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
         observer?.disconnect()
         clearTimeout(settleTimer)
       }
-    } else {
-      const delta = anchor.getBoundingClientRect().top - top
-      if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' })
     }
   }, [open, startNavigation])
 
   useBrowserLayoutEffect(() => {
     if (!first) return
     const root = article.current
-    const defaultOpen = openFirst ? [first] : []
+    const defaultOpen = [first]
 
     function sectionFor(hash) {
       const target = document.getElementById(fragmentId(hash))
@@ -119,7 +130,7 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
     }
 
     function reveal(section) {
-      setAnimatedCard(null)
+      setAnimatedCards([])
       setCurrent(section.path[0])
       setOpen(section.path)
     }
@@ -133,7 +144,7 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
         pendingScroll.current = { anchor: section.target }
         reveal(section)
       } else if (!hash) {
-        setAnimatedCard(null)
+        setAnimatedCards([])
         setCurrent(first)
         setOpen(defaultOpen)
       }
@@ -189,12 +200,23 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
       window.removeEventListener('wheel', finishNavigation)
       window.removeEventListener('touchmove', finishNavigation)
     }
-  }, [first, openFirst, finishNavigation, startNavigation])
+  }, [first, finishNavigation, startNavigation])
 
   function toggleSummary(event, path, isOpen) {
     event.preventDefault()
-    if (!isOpen) pendingScroll.current = { anchor: event.currentTarget, smooth: true }
-    setAnimatedCard(path.at(-1))
+    const id = path.at(-1)
+    const closing = isOpen ? [] : expanded.filter(openId => !path.includes(openId))
+    if (!isOpen) {
+      const anchor = event.currentTarget
+      const index = ids.indexOf(id)
+      pendingScroll.current = {
+        anchor,
+        fromTop: anchor.getBoundingClientRect().top,
+        smooth: true,
+        waitForLayout: closing.some(openId => ids.indexOf(openId) < index),
+      }
+    }
+    setAnimatedCards([...closing, id])
     setCurrent(path[0])
     setOpen(isOpen ? path.slice(0, -1) : path)
   }
@@ -204,7 +226,7 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
     const top = anchor.getBoundingClientRect().top
     const inset = toolbar.current.getBoundingClientRect().bottom + 12
     pendingScroll.current = { anchor, top: expand ? top : Math.max(top, inset) }
-    setAnimatedCard(null)
+    setAnimatedCards([])
     setOpen(expand ? ids : [])
   }
 
@@ -220,10 +242,13 @@ export default function ReadingArticle({ children, summaries, openFirst }) {
     const body = cloneElement(content, {}, Children.map(content.props.children,
       node => cardId(node) ? renderCard(node, path) : node))
     return <details key={id} className={nested ? 'reading-card reading-subsection' : 'mnd-feed-entry reading-card'}
-      data-reading-card={id} data-animate={animatedCard === id ? '' : undefined} open={isOpen}>
+      data-reading-card={id} data-animate={animatedCards.includes(id) ? '' : undefined} open={isOpen}>
       <summary id={id} className="mnd-feed-summary" tabIndex={0} onClick={event => toggleSummary(event, path, isOpen)}>
         <span className="mnd-feed-info">
-          <span className="mnd-feed-title">{title}</span>
+          <span className="reading-card-title">
+            <span className="mnd-feed-title">{title}</span>
+            {id === nextCard && <span className="reading-continue">[Continue reading]</span>}
+          </span>
           {!isOpen && preview && <span className="mnd-feed-search-excerpt">{preview}</span>}
         </span>
         <span className="mnd-feed-chevron" aria-hidden="true" />

@@ -1,14 +1,13 @@
 /** Rebuild generated pages when content, assets, or site configuration change. */
 const fs = require('fs')
 const path = require('path')
-const { load_config, write_site_config } = require('./config')
+const { DEFAULT_CONFIG_PATH, load_config, write_site_config } = require('./config')
 const { run } = require('./ingest')
 
-const ROOT = path.join(__dirname, '..')
 const args = process.argv.slice(2)
 const flag = args.indexOf('--config')
-const config_path = flag >= 0 && args[flag + 1] ? path.resolve(args[flag + 1]) : path.join(ROOT, 'mndsite.yaml')
-const override = flag < 0 && args[0] ? path.resolve(args[0]) : undefined
+const config_path = flag >= 0 && args[flag + 1] ? path.resolve(args[flag + 1]) : DEFAULT_CONFIG_PATH
+const content = flag < 0 ? args[0] : undefined
 let watchers = []
 let running = false
 let pending = false
@@ -27,13 +26,12 @@ async function rebuild() {
   }
   running = true
   try {
-    const config = load_config(config_path)
-    if (override) config.content = override
+    const config = load_config(config_path, { content })
     const directories = [...new Set([config.content, config.assets, config.components].filter(Boolean))]
     if (JSON.stringify(directories) !== watched_paths) {
       for (const watcher of watchers) watcher.close()
       const config_watch = fs.watch(path.dirname(config_path), (_, filename) => {
-        if (!filename || filename === path.basename(config_path)) schedule()
+        if (!filename || [path.basename(config_path), 'feeds.yaml'].includes(filename)) schedule()
       })
       watchers = [config_watch]
       for (const directory of directories) {
@@ -41,8 +39,8 @@ async function rebuild() {
       }
       watched_paths = JSON.stringify(directories)
     }
-    write_site_config(config)
     await run(config)
+    write_site_config(config)
   } catch (error) {
     console.error(`[watch] ${error.message}`)
   } finally {

@@ -3,7 +3,8 @@
  * the site's colours and font, fills the article column in place of the page, and opens at the overview
  * with the page picked. The address (and with it the sidebar) follows the card opened, while the page
  * loaded stays; loaded with a card's address, a page opens there. The button again, or any link out of
- * the deck, leaves it. Without a deck (a site mndmap did not build), it is a link to the Browse page.
+ * the deck, leaves it; once opened, Esc (or Backspace) on a page opens them again, at the card read
+ * (else the page's card). Without a deck (a site mndmap did not build), it is a link to the Browse page.
  */
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -26,7 +27,8 @@ height:calc(100vh - var(--nextra-navbar-height) - var(--support-banner-height, 0
 --mm-raised:${mix('var(--site-gray-900)', 8)};--mm-line:${mix('var(--site-gray-900)', 16)};
 --mm-stroke:${mix('var(--site-gray-900)', 32)};--mm-dim:var(--site-gray-500);--mm-ink:var(--site-gray-900);
 --mm-accent:var(--site-primary-600);--mm-route:${mix('var(--site-primary-600)', 45)};
---mm-wash:${mix('var(--site-primary-600)', 10)};--mm-id:var(--mm-stroke);--mm-edge-l:.6;
+--mm-wash:${mix('var(--site-primary-600)', 10)};--mm-route-head:${mix('var(--site-gray-900)', 60)};
+--mm-warn:oklch(var(--mm-edge-l) .14 50);--mm-id:var(--mm-stroke);--mm-edge-l:.6;
 flex:1;min-height:0}
 .dark .mm-hosted{--mm-edge-l:.72}
 .mm-hosted .mm-deck{height:100%}
@@ -44,6 +46,14 @@ const ROOTED = /(<img src=\\")\/(?!\/)/g
 
 
 let loaded = null
+
+// Set once the cards are opened, for the visit (the tab's session)
+const USED = 'mndmap-cards-used'
+
+/** Were the cards opened this visit? */
+function opened() {
+  try { return sessionStorage.getItem(USED) === '1' } catch { return false }
+}
 
 /** The deck's styles, script (`mndmap`) and the site's deck, loaded once from the assets folder. */
 function load() {
@@ -101,6 +111,8 @@ export default function CardsView({ children, ...props }) {
   const [on, setOn] = useState(false)
   const start = useRef(null)
   const back = useRef(null)
+  const read = useRef(null)
+  const used = useRef(false)
 
   /** Leave the cards for `to` (the page they were opened on, by default). Its own address is put back
    *  first, or the router takes a link to the address shown for a change of hash. */
@@ -119,6 +131,8 @@ export default function CardsView({ children, ...props }) {
 
   /** Open the cards at card `id`. */
   const open = id => {
+    try { sessionStorage.setItem(USED, '1') } catch { /* storage blocked: this page only */ }
+    used.current = true
     start.current = id
     back.current = Router.asPath.split('#')[0]
     setOn(true)
@@ -177,6 +191,7 @@ export default function CardsView({ children, ...props }) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return
       e.preventDefault()
       e.stopPropagation()
+      read.current = a.dataset.read ?? null
       const path = unbased(to.pathname)
       leave(path + to.search + to.hash)
     }
@@ -189,6 +204,21 @@ export default function CardsView({ children, ...props }) {
       document.documentElement.classList.remove('mm-cards')
       scrollTo(0, top)
     }
+  }, [on])
+
+  // Off: Esc or Backspace on a page goes back up to the cards, at the card read from them, else the
+  // page's own; only once the reader has opened the cards this visit
+  useEffect(() => {
+    if (on) return
+    const up = e => {
+      if (!used.current && !opened()) return
+      if (!['Escape', 'Backspace'].includes(e.key) || e.repeat || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+      if (e.target.closest?.('input, textarea, select, [contenteditable], [role=dialog]')) return
+      const here = bare(Router.asPath)
+      open(read.current?.split('#')[0] === here ? read.current : here)
+    }
+    document.addEventListener('keydown', up)
+    return () => document.removeEventListener('keydown', up)
   }, [on])
 
   return <>

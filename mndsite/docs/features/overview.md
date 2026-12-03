@@ -4,7 +4,6 @@ categories:
   - features
 tags:
   - overview
-topics: 4
 related:
   - title: Content Pipeline
     url: /features/content-pipeline
@@ -14,20 +13,20 @@ related:
     url: /features/styling
   - title: Deployment
     url: /features/deployment
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Features
 
-mndsite is a thin, opinionated layer on top of Next.js and Nextra. It renders publication-ready content supplied by **mndmap** (or a standalone markdown tree) into a static site. Each feature is either automatic mirroring behavior or driven by frontmatter and `mndsite.yaml`.
+MndSite renders a prepared Markdown or MDX tree into a portable static site. Authors
+control the folder structure and supply frontmatter. MndSite provides navigation,
+page chrome, discovery, and publishing outputs.
 
-```text
-mndmap  →  organize, enrich, rewrite  →  destination/
-mndsite →  mirror, present, export    →  dist/
-```
-
-- [Content Pipeline](content-pipeline) — mndmap/mndsite split and ingest behavior
-- [Metadata Display](metadata) — dates, facets, sidebar, and Contents panel from config + frontmatter
-- [Styling](styling) — custom CSS, Nextra theme variables, layout structure
-- [Deployment](deployment) — GitHub Actions, Docker, and CI/CD workflows
+- [Content Pipeline](/features/content-pipeline) explains the Markdown handoff, asset handling, and generated files.
+- [Metadata Display](/features/metadata) covers page titles, labels, section links, and related content.
+- [Components](/features/components) describes page chrome, reading cards, and custom MDX widgets.
+- [Styling](/features/styling) covers built-in themes, CSS variables, and layout.
+- [Pages and Browse](/configuration#pages) explains full-text search, label filters, and reading-order cards.
+- [Updates and subscriptions](/configuration#updates-and-subscriptions) covers the post feed, drafts, RSS, JSON Feed, and OPML.
+- [Deployment](/features/deployment) covers local export, containers, CI, and static hosting.

@@ -1,53 +1,35 @@
-# mndsite's own site config, and the worked example for the 0.3 contract: every key is
-# set to a real value rather than left blank. Optional keys name their default instead —
-# `none` (feature off), `auto` (derive it), `default` (built-in) — so nothing here is "".
-# On/off flags are booleans; comments list allowed values only when more than one exists.
+# Configuration for the MndSite docs and a worked example of the 0.3 contract.
+# Start with site/assets/starter.yaml for a minimal site.
 
+# Site identity
 title: MndSite
-icon: /assets/mnd.svg
 description: Static documentation sites from plain markdown
+icon: /assets/mnd.svg
 repo_url: https://github.com/kotulc/mndsite
-feed:
-  path: /updates/
-  include: [updates/]
-homepage_feed: true
-landing_page: /about/
-reading_cards:
-  max_depth: 2
-rss:
-  site_url: https://kotulc.github.io/mndsite/
+
+# Build input and output paths are relative to this file.
+content: ../dist/try/build
+output: ./dist
 drafts:
   - docs/updates/plans.md
   - docs/updates/roadmap.md
-footer: Powered by MndSite · MIT Licensed
-support:
-  enabled: true
-  title: Support this project
-  url: https://example.com/support
-related_links:
-  - title: MndSite on GitHub
-    url: https://github.com/kotulc/mndsite
 
-content: ../dist/try/build
-output: ./dist
-
-# Consumer extension points, mirrored into components/custom/ and public/assets/ each build.
-components: ./site/components
-assets: ./site/assets
-
+# Navigation and discovery. Author nav_order here or supply it in upstream YAML.
 nav_order:
   "": [about, getting-started, configuration]
   features: [overview, components]
   specifications: [format]
+landing_page: /about/
+homepage_feed: true  # Show all published pages as cards at Browse with this landing page.
 
-theme:
-  default: dark        # dark, light, modern, neo
-  color: default       # default, slate, gray, blue, indigo, violet, rose, orange, ...
-  typeset: sans        # sans, serif, humanist, geometric, mono
-  navbar: background   # none, primary (theme tint), background (match page), or any CSS color
-  footer: background   # pair with navbar for matching chrome
+# Updates and subscriptions. Feed and RSS share the same content-relative selection.
+feed:
+  path: /updates/
+  include: [updates/]
+rss:
+  site_url: https://kotulc.github.io/mndsite/
 
-# Page labels and Browse filters come from these frontmatter fields.
+# Page metadata and display. Frontmatter supplies page labels and Browse filters.
 frontmatter:
   title: title
   description: [description, desc]
@@ -68,9 +50,30 @@ frontmatter:
       label: Status
       color: amber
 
-# Rendered elements, in display order.
 display:
   crumbs: true
   header: [date, reading_time, facets]
   toc: [description, sections, related]
   navbar: [browse, feed, github, theme]
+reading_cards:
+  max_depth: 2
+
+# Appearance and site-wide links
+theme:
+  default: dark        # dark, light, modern, neo
+  color: default       # default, slate, gray, blue, indigo, violet, rose, orange, ...
+  typeset: sans        # sans, serif, humanist, geometric, mono
+  navbar: background   # none, primary (theme tint), background (match page), or any CSS color
+  footer: background   # pair with navbar for matching chrome
+footer: Powered by MndSite · MIT Licensed
+support:
+  enabled: true
+  title: Support this project
+  url: https://example.com/support
+related_links:
+  - title: MndSite on GitHub
+    url: https://github.com/kotulc/mndsite
+
+# Optional extensions, mirrored into components/custom/ and public/assets/ each build.
+components: ./site/components
+assets: ./site/assets

@@ -5,7 +5,6 @@
 import { stage, type Deck } from "../render/blocks.js";
 import { deck, type Run } from "./deck.js";
 import { flow } from "./flow.js";
-import { map, type MapState } from "./map.js";
 import { setup } from "./theme.js";
 
 
@@ -24,7 +23,6 @@ if (own) {
   }
   const data = JSON.parse(own.textContent ?? "{}");
   const drawn = document.querySelector<HTMLElement>(".mm-stage");
-  if (drawn && data.kind === "map") map(drawn, data as MapState);
   if (drawn && data.kind === "flow") flow(drawn);
   const decked = document.querySelector<HTMLElement>(".mm-deck");
   if (decked && data.kind === "deck") deck(decked, data.deck);

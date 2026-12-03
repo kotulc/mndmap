@@ -8,13 +8,12 @@
  *  | `urls` | `directory` | `directory` (`/a/b/`) or `html` (`/a/b.html`) |
  *  | `base` | none | an absolute base for links (`/mndsite`); none keeps them relative |
  *  | `assets` | `_assets/mndmap` | where diagram pages are written, under `out` |
- *  | `title` | home page's | the site's name on the map |
+ *  | `title` | home page's | the site's name, as the site deck's root |
  *  | `dark` | `retro` | mndflow's dark ladder: `retro` or `modern` |
  *  | `strict` | `false` | fail the build on a link that names no page |
- *  | `exclude` | none | pages (paths or folders under `content`) left off the map and out of links |
+ *  | `exclude` | none | pages (paths or folders under `content`) left out of the decks and links |
  *  | `nav_order` | none | what comes first in each folder; the rest follows by name |
  *  | `labels` | categories, tags, status | the frontmatter keys shown as labels under a page's title |
- *  | `map` | 800 × 520 | the size a sitemap is laid out at |
  *  | `cards` | `false` | also write the whole site as one deck: `<assets>/site.html` |
  *  | `view` | `false` | also write what a host needs to show the site as cards: `<assets>/site.json`, `runtime.js`, `cards.css` |
  */
@@ -32,14 +31,14 @@ export type Mode = "static" | "interactive";
 /** Everything a build reads. */
 export type Config = {
   content: string; out: string; mode: Mode; urls: Urls; assets: string; title?: string;
-  dark: Dark; strict: boolean; exclude: string[]; map: { width: number; height: number }; cards: boolean;
+  dark: Dark; strict: boolean; exclude: string[]; cards: boolean;
   view: boolean; nav_order: Record<string, string[]>; labels: string[];
 };
 
 /** Settings as written, in a file or as flags. */
 type Written = Partial<{
   content: string; out: string; mode: string; urls: string; base: string; assets: string;
-  title: string; dark: string; strict: boolean; exclude: string[]; map: { width?: number; height?: number };
+  title: string; dark: string; strict: boolean; exclude: string[];
   cards: boolean; view: boolean; nav_order: Record<string, string[]>; labels: string[];
 }>;
 
@@ -76,7 +75,6 @@ export function config(flags: Written & { config?: string }): Config {
     strict: Boolean(flags.strict ?? file.strict ?? false),
     exclude: [...(file.exclude ?? []), ...(flags.exclude ?? [])].map((p) => p.replace(/^\.?\/|\/$/g, "")),
     nav_order: file.nav_order ?? {}, labels: file.labels ?? ["categories", "tags", "status"],
-    map: { width: file.map?.width ?? 800, height: file.map?.height ?? 520 },
     cards: Boolean(flags.cards ?? file.cards ?? false), view: Boolean(flags.view ?? file.view ?? false),
   };
 }

@@ -3,136 +3,102 @@ title: Deployment
 categories:
   - features
 tags:
-  - github-actions
-  - github-pages
-  - docker
+  - static-hosting
+  - containers
 readability: 80
-steps: 3
 reading_cards_depth: 3
 related:
   - title: Configuration
     url: /configuration
   - title: Content Pipeline
     url: /features/content-pipeline
-version: 0.2
+version: 0.3
 status: stable
 ---
 
 # Deployment
 
-mndsite outputs a static `dist/` directory that can be deployed to any static host.
-The project ships a GitHub Pages workflow; Docker enables deployment from any CI/CD system.
+Build a static export locally or in a container, then publish it with your hosting
+workflow. This guide covers the included workflow, deployment subpaths, and the public
+URLs used by feeds. The output defaults to `dist/` beside the YAML config.
+
+## Host the export
+
+Serve the build output as a directory, including `_next/`, copied assets, and any
+enabled feed files. Preserve directory URLs such as `/guide/`, backed by
+`guide/index.html`.
+
+For hosting under a path such as `https://example.org/project/`, set
+`BASE_PATH=/project` during the production build. When subscriptions are enabled,
+set `rss.site_url: https://example.org/project/` as well. `BASE_PATH` prefixes site
+routes and assets, and `rss.site_url` sets the absolute URLs used in subscriptions.
+Leave `BASE_PATH` unset for an export hosted at the domain root.
 
 ## Full pipeline in CI
 
-When content passes through mndmap first, chain the builds in your workflow:
+Run the build after the content tree and site config are available:
 
-```yaml
-- name: Organize and enrich content
-  run: mndmap build --config mndmap.yaml
-
-- name: Build static site
-  run: |
-    docker run --rm \
-      -v ${{ github.workspace }}:/workspace \
-      ghcr.io/kotulc/mndsite:latest \
-      build --config /workspace/destination/mndsite.yaml
+```bash
+node scripts/cli.js build --config mndsite.yaml
 ```
 
-For standalone repos that commit markdown directly to `docs/`, skip the mndmap step and point mndsite at `./docs` (the default).
+Publish the configured output directory in the next CI step. Use `--content`
+if your workspace uses a separate prepared directory.
 
-## GitHub Pages
+## Included deployment workflow
 
-The included workflow (`.github/workflows/deploy.yml`) runs on every push to `main`
-and uses the standard `actions/deploy-pages` two-job pattern.
-
-**Workflow overview:**
-1. Checks out the repository and installs dependencies (`npm ci`)
-2. Runs `node scripts/cli.js build --config mndsite.yaml` (ingest + static export → `dist/`)
-3. Uploads `dist/` as a Pages artifact
-4. A separate deploy job publishes the artifact to GitHub Pages
+The included [workflow](https://github.com/kotulc/mndsite/blob/main/.github/workflows/deploy.yml)
+runs on pushes to `main` and can also be run manually. It installs dependencies,
+runs the CLI, verifies the standard docs export with smoke tests, and uploads
+`dist/`. Separate jobs deploy that artifact and publish the container's
+`latest` tag.
 
 ### One-time setup
 
-**1. Enable GitHub Pages**
-- Repository **Settings → Pages → Build and deployment**
-- Set **Source** to `GitHub Actions` → **Save**
-
-**2. Set BASE_PATH** *(project pages repos only)*
-- **Settings → Secrets and variables → Actions → Variables → New repository variable**
-- Name: `BASE_PATH`, Value: `/repo-name` (e.g. `/mndsite`)
-
-**3. Push to main** — the workflow runs automatically.
-
-Go to the **Actions** tab to watch progress. Your site will be live at:
-```
-https://<username>.github.io/<repo-name>/
-```
-
-The workflow also supports `workflow_dispatch`, so you can re-deploy at any
-time from the Actions tab without pushing a new commit.
+1. Enable workflow-based deployment in the repository’s static hosting settings.
+2. For a project site served under the repository slug, set the Actions
+   variable `BASE_PATH` to that subpath, for example `/mndsite`.
+3. Push to `main` or run the workflow manually and check the result in **Actions**.
 
 ### Repository variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `CONTENT_SOURCE` | `docs` | Path to content directory, relative to repo root |
-| `BASE_PATH` | _(empty)_ | Required for project pages repos; empty for root domains |
+| Variable | Default | Purpose |
+|---|---|---|
+| `CONTENT_SOURCE` | Use YAML `content` | Optional path to a different content tree, relative to the workspace |
+| `BASE_PATH` | Empty | Prefix for routes and assets on project sites |
 
+The included workflow uploads `./dist`. Update the artifact path in your workflow
+if you change where the renderer writes the export.
 
-## Docker
+## Container build
 
-The Docker image runs the full build pipeline in a container. Mount your workspace
-(mndmap destination or standalone content) and the container writes to the output path in your `mndsite.yaml`.
+From the workspace containing the config and content, run:
 
 ```bash
-# Linux / macOS
-docker run --rm \
-  -v $(pwd):/workspace \
-  ghcr.io/kotulc/mndsite:latest \
-  build --config /workspace/mndsite.yaml
-
-# Windows (PowerShell)
-docker run --rm `
-  -v ${PWD}:/workspace `
-  ghcr.io/kotulc/mndsite:latest `
+docker run --rm -v "${PWD}:/workspace" ghcr.io/kotulc/mndsite:latest \
   build --config /workspace/mndsite.yaml
 ```
 
-The image contains no embedding model or transformer runtime — it expects publication-ready content.
+In PowerShell, run the command on one line or use a backtick as the continuation
+character. For a locally built image, run `docker build -t mndsite .` from the
+renderer checkout and use `mndsite` as the image name.
 
-### Using Docker in CI/CD
-
-Add the build step to your workflow before your publish step:
-
-```yaml
-- name: Build docs
-  run: |
-    docker run --rm \
-      -v ${{ github.workspace }}:/workspace \
-      ghcr.io/kotulc/mndsite:latest \
-      build --config /workspace/mndsite.yaml
-
-- name: Publish
-  # your own publish step here (Pages, Vercel, S3, etc.)
-```
+Keep the output directory under the mount to retrieve it on the host. Use
+`-e BASE_PATH=/project` before the image name to pass a deployment subpath.
 
 ### Publishing the image
 
-Tag a release to publish to GHCR automatically:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-This triggers `.github/workflows/publish-image.yml`, which builds and pushes
-`ghcr.io/kotulc/mndsite:latest` and `ghcr.io/kotulc/mndsite:v1.0.0`.
-
+The tag workflow builds and pushes `ghcr.io/<owner>/<repository>:<tag>` and
+`ghcr.io/<owner>/<repository>:latest` when a `v*` Git tag is pushed.
+The included Pages workflow also publishes `ghcr.io/<owner>/mndsite:latest`.
 
 ## Local build
 
 ```bash
 node scripts/cli.js build --config mndsite.yaml
-npm run preview    # serve dist/ locally
+npm run preview
 ```
+
+Omit `BASE_PATH` for this root-hosted preview. `npm run preview` serves `dist/`
+from the renderer checkout. Serve a different output directory directly if you
+used a custom YAML `output` or a CLI override.

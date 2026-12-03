@@ -26,9 +26,7 @@ const USAGE = `usage: mndmap build <content> [--out build] [--mode static|intera
 function print(report: Report, out?: string) {
   const at = (path: string, line: number) => `${path}:${line}`;
   for (const d of report.found) {
-    const cards = d.deck?.read("/").order.length ?? 0;
-    const links = d.kind === "map" ? "" : d.deck ? `  ${cards} cards`
-      : `  ${d.links.length} link${d.links.length === 1 ? "" : "s"}`;
+    const links = `  ${d.links.length} link${d.links.length === 1 ? "" : "s"}`;
     console.log(`  ${d.kind.padEnd(4)} ${d.mode.padEnd(11)} ${at(d.page.path, d.fence.line).padEnd(40)} ${d.id}${links}`);
   }
   for (const s of report.skipped) console.log(`  skip ${at(s.page.path, s.fence.line)}: ${s.reason}`);

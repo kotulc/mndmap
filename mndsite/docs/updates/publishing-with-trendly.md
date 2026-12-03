@@ -1,14 +1,22 @@
 ---
-title: Publishing with Trendly
+title: Publishing Updates
 date: 2026-11-22
-description: Preview a post in Trendly, publish it from Git, and subscribe to the resulting site feed.
+description: Select dated posts, publish updates, and subscribe to the site feed.
 tags: [publishing, rss]
 ---
 
-# Publishing with Trendly
+# Publishing Updates
 
-Open the site repository in Trendly and edit a Markdown post in your editor or agent workspace. Give the post a date and a description, then check its card in **Site feed**. Save your publication choices and commit the content and configuration to the branch your publishing workflow builds.
+Write posts alongside the rest of your Markdown. MndSite uses the same dated
+selection to build the public Feed page and subscription files.
 
-During the build, mndsite uses the same configuration to generate the public post, its entry on the Feed page, and its RSS item. To follow future updates, open Feed using the RSS icon in the navbar and copy the **Subscribe via RSS** link into **Subscriptions** in Trendly or another feed reader.
+Set a valid date in each post's frontmatter. Use `feed.include` to choose which
+files and directories appear in the feed. List unfinished pages under `drafts`
+to keep them out of the published site and feeds.
 
-See [Configuration](/configuration) for the feed selection, deployed URL, and draft settings.
+Set `feed.path` to show a public Feed page and `rss.site_url` to publish
+`rss.xml` and `feed.json`. Readers can subscribe using either URL. An adjacent
+`feeds.yaml` can publish recommended subscriptions as `feeds.opml`.
+
+See [Updates and subscriptions](/configuration#updates-and-subscriptions) for the
+full configuration and examples.

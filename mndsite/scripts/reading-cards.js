@@ -60,26 +60,11 @@ function cardNode({ id, title, heading, body }) {
   }
 }
 
-function hasIntroduction(intro) {
-  const content = intro.filter(node => {
-    if (node.type === 'mdxjsEsm' || node.type === 'comment') return false
-    if (node.type === 'text') return Boolean(node.value.trim())
-    if (node.type === 'mdxFlowExpression') return node.data?.estree?.body?.length !== 0
-    return true
-  })
-  const [first] = content
-  const hasTitle = first?.type === 'element' && first.tagName === 'h1'
-  return content.length > (hasTitle ? 1 : 0)
-}
-
 function readingCards() {
   return tree => {
     const sections = sectionsFor(tree)
     if (!sections) return
     const { marker, intro, roots } = sections
-    if (roots.length && !hasIntroduction(intro)) {
-      marker.attributes.push({ type: 'mdxJsxAttribute', name: 'openFirst', value: null })
-    }
     marker.children = roots.map(cardNode)
     tree.children = roots.length ? [...intro, marker] : intro
   }

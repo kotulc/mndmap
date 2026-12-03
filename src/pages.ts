@@ -44,13 +44,6 @@ h1{margin:6px 0 4px;font-size:22px;letter-spacing:.01em}
 h2{margin:40px 0 10px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mm-dim)}
 .mm-sub{margin:0;color:var(--mm-dim)}
 .mm-tools{display:flex;align-items:center;gap:10px;margin:22px 0 8px;min-height:30px}
-.mm-trail{flex:1;display:flex;flex-wrap:wrap;gap:6px;color:var(--mm-dim)}
-.mm-trail button{all:unset;cursor:pointer;color:var(--mm-accent)}
-.mm-trail button:hover{text-decoration:underline}
-.mm-trail strong{color:var(--mm-ink)}
-.mm-field{width:15rem;padding:5px 9px;border:1px solid var(--mm-line);border-radius:4px;
-background:var(--mm-fill);color:var(--mm-ink);font:inherit}
-.mm-field:focus{outline:none;border-color:var(--mm-accent)}
 .mm-chip-button{padding:4px 10px;border:1px solid var(--mm-line);border-radius:4px;background:none;
 color:var(--mm-dim);font:inherit;cursor:pointer}
 .mm-chip-button:hover,.mm-chip-button[aria-pressed=true]{border-color:var(--mm-accent);color:var(--mm-ink)}
@@ -64,9 +57,6 @@ td{padding:7px 10px;border-bottom:1px solid var(--mm-raised);vertical-align:top}
 .mm-status.mm-bad{border-color:var(--mm-warn);color:var(--mm-warn)}
 pre{margin:0;padding:14px 16px;overflow:auto;border:1px solid var(--mm-line);border-radius:4px;
 background:var(--mm-fill);font:12px/1.6 var(--mm-font)}
-.mm-card-tip{position:fixed;z-index:3;max-width:340px;padding:10px 12px;border:1px solid var(--mm-line);
-border-radius:4px;background:var(--mm-fill);box-shadow:0 8px 24px rgb(0 0 0/.35);pointer-events:none}
-.mm-card-tip b{display:block}.mm-card-tip p{margin:4px 0 0;color:var(--mm-dim)}
 .mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:24px}
 .mm-tile{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--mm-line);border-radius:4px;
 background:var(--mm-fill);color:inherit}
@@ -82,31 +72,17 @@ html.mm-embedded .mm-tools{margin:0 0 6px}`.replace(/\n/g, "");
 /** A diagram's own page: its drawing, then what it links to and the source it was drawn from. */
 export function page(d: Diagram, config: Config): string {
   const at = `/${config.assets}/${d.id}.html`;
-  if (d.deck) return deck(d, config, at);
   const drawing = d.draw(at);
   const source = href(at, published(d.page.url, config.urls), config.urls);
-  const data = d.map ? { kind: "map", ...d.map, width: drawing.width, height: drawing.height,
-    hrefs: drawing.hrefs, current: d.page.url } : { kind: "flow" };
-  const tools = d.kind === "map"
-    ? '<div class="mm-tools"><nav class="mm-trail"></nav><input class="mm-field" type="search" placeholder="Find a page…" aria-label="Find a page"></div>'
-    : '<div class="mm-tools mm-detail"><span class="mm-grow"></span><button class="mm-chip-button" data-actual aria-pressed="false">Actual size</button></div>';
-  const body = `<div class="mm-head"><div class="mm-eyebrow">${d.kind === "map" ? "Site map" : "Flow"} · ${esc(d.page.path)}</div>`
+  const tools = '<div class="mm-tools mm-detail"><span class="mm-grow"></span><button class="mm-chip-button" data-actual aria-pressed="false">Actual size</button></div>';
+  const body = `<div class="mm-head"><div class="mm-eyebrow">Flow · ${esc(d.page.path)}</div>`
     + `<h1>${esc(d.title)}</h1><p class="mm-sub">Drawn on <a href="${source}">${esc(d.page.title)}</a></p></div>`
     + tools + `<div class="mm-stage" data-kind="${d.kind}">${drawing.svg}</div>`
     + `<div class="mm-detail">${table(d, at, config)}<h2>Source</h2><pre>${esc(d.fence.body)}</pre></div>`;
-  return shell(`${d.title} · mndmap`, config, `<a href="index.html">gallery</a>`, body, data);
+  return shell(`${d.title} · mndmap`, config, `<a href="index.html">gallery</a>`, body, { kind: "flow" });
 }
 
-/** A deck's page: the stage the cards are drawn on (holding the still poster until the script
- *  runs) and the narration panel. Framed, it offers to open itself whole. */
-function deck(d: Diagram, config: Config, at: string): string {
-  const source = href(at, published(d.page.url, config.urls), config.urls);
-  const body = stage(d.draw(at).svg, `<a class="mm-open" href="${d.id}.html">Open ⤢</a>`);
-  const nav = `<a href="index.html">gallery</a> · <a href="${source}">read the page</a>`;
-  return shell(`${d.title} · mndmap`, config, nav, body, { kind: "deck", deck: d.deck!.read(at) }, "mm-deck-page");
-}
-
-/** The site deck's page: the stage and panel, drawn by the script alone (a poster of every card in
+/** The site deck's page: the stage and panel, drawn by the script alone (a picture of every card in
  *  the site would be too large to help). */
 export function site_page(deck: Deck, config: Config): string {
   const body = stage();
@@ -118,8 +94,7 @@ export function site_page(deck: Deck, config: Config): string {
 export function gallery(found: Diagram[], config: Config, site: string): string {
   const tiles = found.map((d) => {
     const broken = d.links.filter((l) => l.link.kind === "broken").length;
-    const links = d.map ? `${d.map.data.pages.length} pages`
-      : d.deck ? `${d.deck.read("/").order.length} cards` : `${d.links.length} links`;
+    const links = `${d.links.length} links`;
     return `<a class="mm-tile" href="${d.id}.html"><div class="mm-thumb">${d.draw(`/${config.assets}/${d.id}.html`).svg}</div>`
       + `<b>${esc(d.title)}</b><div class="mm-meta"><span class="mm-status">${d.kind}</span>`
       + `<span class="mm-status">${d.mode}</span><span class="mm-status">${links}</span>`
@@ -132,19 +107,13 @@ export function gallery(found: Diagram[], config: Config, site: string): string 
   return shell(`${site} diagrams · mndmap`, config, "", body, { kind: "gallery" });
 }
 
-/** A flow's links, each with where it goes or why it goes nowhere; a map's folder and page count. */
+/** A flow's links, each with where it goes or why it goes nowhere. */
 function table(d: Diagram, at: string, config: Config): string {
-  if (d.kind === "map") {
-    const pages = d.map!.data.pages.filter((p) => p.url.startsWith(d.map!.root));
-    return `<h2>Pages</h2><table><tr><th>Page</th><th>Path</th><th>Words</th></tr>${pages
-      .sort((a, b) => a.url.localeCompare(b.url))
-      .map((p) => `<tr><td><a href="${href(at, published(p.url, config.urls), config.urls)}">${esc(p.title)}</a></td>`
-        + `<td>${esc(p.url)}</td><td>${p.words}</td></tr>`).join("")}</table>`;
-  }
   if (!d.links.length) return "<h2>Links</h2><p class=\"mm-sub\">No node links to a page. Add <code>click Node \"page/path\"</code> lines to link them.</p>";
   const rows = d.links.map(({ node, link }) => {
     const target = link.kind === "broken" ? `<span class="mm-status mm-bad">broken</span> ${esc(link.reason)}`
       : link.kind === "external" ? `<a href="${esc(link.ref)}">${esc(link.ref)}</a>`
+      : link.kind === "folder" ? `<a href="${esc(href(at, published(link.url, config.urls), config.urls))}">${esc(link.title)}</a>`
         : `<a href="${esc(href(at, published(link.page.url, config.urls), config.urls) + (link.hash ? `#${link.hash}` : ""))}">`
           + `${esc(link.page.title)}${link.hash ? ` › ${esc(link.page.sections.find((s) => s.id === link.hash)?.name ?? link.hash)}` : ""}</a>`;
     return `<tr><td>${esc(node)}</td><td>${esc(link.ref)}</td><td>${target}</td></tr>`;

@@ -9,9 +9,11 @@ import type { Page, Site } from "./site.js";
  *  optional absolute base that replaces relative hrefs. */
 export type Urls = { style: "directory" | "html"; base?: string };
 
-/** What a reference came to: a page (and section), an outside address, or nothing. */
+/** What a reference came to: a page (and section), a folder without a page of its own (the site
+ *  decides what it shows: a feed, a redirect), an outside address, or nothing. */
 export type Link =
   | { kind: "page"; ref: string; href: string; page: Page; hash?: string }
+  | { kind: "folder"; ref: string; href: string; url: string; title: string }
   | { kind: "external"; ref: string; href: string }
   | { kind: "broken"; ref: string; reason: string };
 
@@ -48,6 +50,10 @@ export function resolve(site: Site, ref: string, from: string, urls: Urls): Link
   if (/^[a-z][a-z+.-]*:/i.test(ref)) return { kind: "external", ref, href: ref };
   const [path = "", hash] = ref.split("#");
   const page = path ? lookup(site, path) : undefined;
+  const folder = `/${path.replace(/^(\.{0,2}\/)+|\/$/g, "")}`;
+  if (!page && !hash && site.folders[folder]) {
+    return { kind: "folder", ref, url: folder, title: site.folders[folder]!, href: href(from, published(folder, urls), urls) };
+  }
   if (!page) return { kind: "broken", ref, reason: `no page "${path}"` };
   if (hash && !page.sections.some((s) => s.id === hash)) {
     return { kind: "broken", ref, reason: `no section "#${hash}" in ${page.path}` };

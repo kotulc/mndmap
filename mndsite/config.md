@@ -1,8 +1,13 @@
 # mndsite configuration surface
 
+This snapshot records how the original renderer design grouped pages and labeled
+editions. For settings you can use today, start with the
+[configuration guide](docs/configuration.md).
+
 ## Historical configuration design
 
-This document records the earlier sidebar and edition design. Use [the configuration reference](docs/configuration.md) and [the site configuration](mndsite.yaml) for current browse and tagging behavior.
+The [worked example](mndsite.yaml) builds the published docs, and the
+[changelog](CHANGELOG.md) records compatibility changes.
 
 ## Status
 
@@ -23,7 +28,7 @@ Companion documents: `docs/updates/simplification.md` (pipeline split), `README.
 | Order is data, not code | `display` lists set order; there is no hidden precedence |
 | On/off flags are booleans | Enums are used only when more than one value is valid |
 | Groups switch the left nav and body | They do not hide routes; Pages is always the full tree |
-| mndsite renders, mndmap organizes | Facet values come from frontmatter; `versioning` may fill or snapshot |
+| Authors organize, mndsite renders | Facet values come from frontmatter; `versioning` may fill or snapshot |
 
 ## Full file
 
@@ -32,7 +37,7 @@ Companion documents: `docs/updates/simplification.md` (pipeline split), `README.
 title: My Site                 # required
 landing_page: none             # published route to open from /, such as /about/
 description: none              # SEO meta description on every page
-repo_url: none                 # GitHub icon; `none` hides it
+repo_url: none                 # Repository link; `none` hides it
 feed_url: none                 # section slug behind the navbar feed icon
 expandable_feed: false         # show linked post cards at the feed_url section
 rss: false                     # opt in with { site_url: https://example.org/site/ }
@@ -107,7 +112,7 @@ search:
 nav_order: {}                  # directory slug → ordered page slugs
 content: ./docs
 output: ./dist
-components: none               # consumer React components → components/custom/
+components: none               # custom components → components/custom/
 assets: none                   # static files → public/assets/
 ```
 
@@ -152,7 +157,7 @@ Reordering is the same edit: change list order.
 |---|---|---|
 | Section tag mosaic in PageInfo | done | Sections carried no tags after enrichment moved upstream |
 | Fixed tag vocabulary (`category\|topic\|concept\|entity\|user`) | done | Replaced by declared facets |
-| Local tagging, embeddings, related scoring, vendored model | done | mndmap/Taggly owns enrichment |
+| Local tagging, embeddings, related scoring, vendored model | done | Metadata comes from the prepared content |
 | `meta`, `flatten` config keys | done | Dropped; pre-1.0 an unknown key is ignored |
 | `page.tags` in `site-meta.json` | done | Replaced by per-facet `page.facets` |
 | `toc` and `reading_time` booleans | done | Superseded by `display` lists; see CHANGELOG |
@@ -170,14 +175,14 @@ Reordering is the same edit: change list order.
 
 | Kept | Why |
 |---|---|
-| Published feed | mndsite exports dated posts as linked cards and RSS. Trendly previews the cards and manages subscriptions. |
-| Legacy `images/` copy + EXIF stripping | mndsite must build raw markdown with no mndmap in the pipeline |
+| Published feed | mndsite exports dated posts as linked cards and RSS. |
+| Legacy `images/` copy + EXIF stripping | mndsite supports a standalone Markdown tree |
 | `components` / `assets` sync | Consumer extension points, unrelated to the pipeline split |
 
 ## Frontmatter and rendering
 
 Frontmatter is metadata, not content. The supplied block stays on the emitted `.mdx` so
-Nextra and theme components can read it, and it never renders as page text — verified
+The renderer and theme components can read it, and it never renders as page text — verified
 against the built HTML. It reaches a reader only through a mapping:
 
 | Mapping | Renders as |

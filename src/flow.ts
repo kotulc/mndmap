@@ -97,18 +97,19 @@ function card(n: FlowNode, at: NodeLabel, link: Link | undefined, hue: (link: Li
   const text = n.lines.map((l, i) => `<text x="${x - icon / 2}" y="${top + i * LINE}"`
     + ` class="mm-mid${i ? "" : " mm-title"}">${esc(l)}</text>`).join("");
   const tip = link?.kind === "page" ? [link.page.title, n.tip ?? link.page.desc].filter(Boolean).join(" — ")
+    : link?.kind === "folder" ? link.title
     : link?.kind === "broken" ? `Broken link: ${link.reason}` : n.tip ?? link?.ref ?? "";
   const kind = !link ? "" : link.kind === "page" ? ` mm-linked mm-h${hue(link) <= 4 ? hue(link) : 0}`
-    : link.kind === "external" ? " mm-linked" : " mm-broken";
+    : link.kind === "broken" ? " mm-broken" : " mm-linked";
   const body = `<g class="mm-node${kind}" data-id="${esc(n.id)}">${tip ? `<title>${esc(tip)}</title>` : ""}`
     + outline(n.shape, x, y, w, h) + text + (link ? glyph(link.kind, x + w / 2 - PAD - 2, y - h / 2 + 8) : "")
     + "</g>";
   return link && link.kind !== "broken" ? `<a href="${esc(link.href)}">${body}</a>` : body;
 }
 
-/** The icon top-right: a page, an outside arrow, or a warning mark. */
+/** The icon top-right: a page (or folder), an outside arrow, or a warning mark. */
 function glyph(kind: Link["kind"], x: number, y: number): string {
-  const d = kind === "page" ? `M${x},${y}h6l3,3v8h-9zM${x + 6},${y}v3h3`
+  const d = kind === "page" || kind === "folder" ? `M${x},${y}h6l3,3v8h-9zM${x + 6},${y}v3h3`
     : kind === "external" ? `M${x + 1},${y + 9}l7,-7M${x + 3},${y + 2}h5v5`
       : `M${x + 4.5},${y + 1}v6M${x + 4.5},${y + 9.5}v.5`;
   return `<path class="mm-icon" d="${d}"/>`;

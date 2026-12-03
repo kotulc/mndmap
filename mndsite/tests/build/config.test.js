@@ -92,6 +92,34 @@ test('normalizes the configured landing route and rejects off-site destinations'
   expect(() => load_config(write_yaml('title: t\nlanding_page: //example.com'))).toThrow(/landing_page.*site path/)
 })
 
+test('resolves YAML paths from the config directory and CLI overrides from the working directory', () => {
+  const config_path = write_yaml('title: t\ncontent: notes\noutput: export\nassets: media\ndrafts: [notes/draft.md]')
+  expect(load_config(config_path)).toMatchObject({
+    content: path.join(tmp, 'notes'),
+    output: path.join(tmp, 'export'),
+  })
+  expect(load_config(config_path, { content: './other-docs', output: './other-export' })).toMatchObject({
+    dir: tmp,
+    content: path.resolve('other-docs'),
+    output: path.resolve('other-export'),
+    assets: path.join(tmp, 'media'),
+    drafts: ['notes/draft.md'],
+  })
+})
+
+test('keeps legacy feed selection and only enables legacy cards when requested', () => {
+  const legacy = 'title: t\nfeed_url: /updates/\n'
+  const feed = { path: '/updates', include: ['updates/'] }
+  expect(load_config(write_yaml(legacy)).feed).toEqual({ ...feed, cards: false })
+  expect(load_config(write_yaml(legacy + 'expandable_feed: true')).feed).toEqual({ ...feed, cards: true })
+})
+
+test('uses the feed block when both current and legacy settings are present', () => {
+  const config_path = write_yaml('title: t\nfeed_url: old\nexpandable_feed: false\n' +
+    'feed:\n  path: /news/\n  include: [updates/, guide.md]\n')
+  expect(load_config(config_path).feed).toEqual({ path: '/news', include: ['updates/', 'guide.md'], cards: true })
+})
+
 
 describe('load_config — frontmatter', () => {
   test('test_frontmatter_defaults_applied', () => {

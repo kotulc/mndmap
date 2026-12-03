@@ -1,18 +1,21 @@
 # Changelog
 
-Releases and the `mndsite.yaml` config contract move together: the release version's
-`MAJOR.MINOR` **is** the contract version. `0.3.x` releases all read the 0.3 contract.
-
-Pre-1.0, breaking config changes land in a minor bump and are listed here. There is no
-in-file `contract:` key, and an unknown top-level key is ignored rather than rejected — this
-file is the migration record. The one exception is a *renamed* key: a 0.2 block that moved
-in 0.3 raises a load error naming the key to use instead, rather than silently doing nothing.
+The release's `MAJOR.MINOR` identifies the `mndsite.yaml` config contract.
+The **Unreleased** section documents changes in the working tree. The release
+sections describe the behavior at the time of each release. The
+[configuration reference](docs/configuration.md) covers current behavior.
 
 
 ## Unreleased
 
 - Browse published pages from the navbar or an article label. The listing combines text search with a tag or custom facet filter.
 - Retired sidebar groups, release inference, semantic version normalization, and tagged Git snapshots. Existing edition keys continue to display explicitly authored values as ordinary facets.
+- Added a configurable root landing page and reading-order cards for Pages. Text search can open a matching article section by its heading anchor.
+- Reading cards start with the first section open and use an accent-tinted **Continue reading** hint. The toolbar uses **Expand sections** and **Collapse sections**.
+- Light, Dark, Modern, and Neo are selectable through the navbar. The site config sets the starting mode.
+- Build, direct ingest, and watch share YAML resolution. The example config groups settings by purpose and keeps the prepared content path near the top.
+- `rss.site_url` also writes `feed.json` (JSON Feed 1.1) with post bodies, tags, cited sources, and media attachments, plus autodiscovery.
+- A `feeds.yaml` beside `mndsite.yaml` publishes recommended feeds as a `feeds.opml` blogroll linked from both feeds. The watcher rebuilds when it changes.
 
 ## 0.3.0 — 2026-08-29
 
@@ -116,7 +119,7 @@ and sidebar views are declared and validated but not yet rendered.
   ignored its mapping and always read `title`.
 
 - **The emitted frontmatter `title` now tracks the resolved title.** Remapping
-  `fields.title` used to change the nav label while Nextra kept deriving `<title>` and the
+  `fields.title` used to change the nav label while the renderer kept deriving `<title>` and the
   search index from the original `title` key, so the two disagreed.
 
 ### Removed
@@ -129,7 +132,7 @@ and sidebar views are declared and validated but not yet rendered.
 
 | 0.1 | 0.2 |
 |---|---|
-| `meta`, `flatten` | Move upstream to mndmap or frontmatter |
+| `meta`, `flatten` | Set the content layout and frontmatter directly |
 | `toc: false` | Drop `sections` from `display.toc` |
 | `reading_time: false` | Drop `reading_time` from `display.header` |
 | `theme_toggle: false` | Drop `theme` from `display.navbar` |
@@ -140,5 +143,5 @@ and sidebar views are declared and validated but not yet rendered.
 
 ## 0.1.0
 
-Initial renderer: YAML config, ingest pipeline, Docker image, GitHub Pages workflow.
+Initial renderer: YAML config, ingest pipeline, container image, static deployment workflow.
 Never tagged.
