@@ -18,17 +18,32 @@ const KINDS: Kind[] = ["box", "file", "actor", "note"];
 type Raw = Record<string, unknown>;
 
 
-/** The deck a YAML text describes; throws listing every problem found. */
+/** A deck that does not read, and every problem found, each by its place (`slides[0].title`). */
+export class DeckError extends Error {
+  constructor(readonly problems: string[]) {
+    super(problems.join("\n"));
+    this.name = "DeckError";
+  }
+}
+
+
+/** The deck a YAML text describes; throws a DeckError listing every problem found. */
 export function read(text: string): Deck {
   const problems: string[] = [];
-  const raw = object(load(text));
+  let parsed: unknown;
+  try {
+    parsed = load(text);
+  } catch (e) {
+    throw new DeckError([`yaml: ${(e as Error).message.split("\n")[0]}`]);
+  }
+  const raw = object(parsed);
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),
     pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
     slides: list(raw.slides).map((s, i) => slide(object(s), `slides[${i}]`, problems)),
   };
   if (!deck.slides.length) problems.push("slides: a deck needs at least one slide");
-  if (problems.length) throw new Error(problems.join("\n"));
+  if (problems.length) throw new DeckError(problems);
   return deck;
 }
 

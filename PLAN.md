@@ -1,30 +1,38 @@
 # Plan
 
-**2026-12-03: mndmap restarted as a presentation library** (branch `presentation-deck-refactor`).
-The old site-cards build is in git history (`c61f170`); its cards view now lives in mndsite. The
-vision is in [VISION.md](VISION.md), the deck format in [docs/format.md](docs/format.md).
+**Handoff, 2026-12-04: mndmap is a presentation library with a working player, a static app and a
+library build that mndsite can embed.** Branch `presentation-deck-refactor`, all uncommitted (the
+user commits). The vision is in [VISION.md](VISION.md), the deck format in
+[docs/format.md](docs/format.md), the embedding contract in [docs/embedding.md](docs/embedding.md).
+The old site-cards build is in git history (`c61f170`); its cards view lives in mndsite.
 
 
 ## Where we are
 
 | Built | State |
 |---|---|
-| **format** | YAML decks read and checked (`src/deck.ts`): every problem reported at once, by its place |
-| **frames** | where a deck is (slide, step) and what it shows there (`src/frame.ts`) |
+| **format** | YAML decks read and checked (`src/deck.ts`): a `DeckError` lists every problem by its place, YAML syntax included |
+| **frames** | where a deck is (slide, step) and what it shows there (`src/frame.ts`); an edge shows once it and both ends do |
 | **layout** | laid out in layers (dagre, `right` or `down`) or given (`at` on every node) (`src/layout.ts`) |
-| **player** | React Flow stage: shared nodes move and resize between slides, others fade, builds reveal and ring, the camera eases to the focus; keys, play at the deck's pace, `#n` per slide (`src/player/`) |
-| **app** | `?deck=<url>` opens any deck file, else the sample; a broken deck shows its problems (`src/app/`) |
+| **player** | `Player` (`src/player/`): shared nodes move and resize between slides (~0.9 s), leaving ones fade, builds reveal and ring, the camera eases to the focus; fills its container; keys only while focused; `start`, `hash`, `focus` props; renders on a server |
+| **problems** | `Problems` shows a `DeckError`'s list in the player's place |
+| **library** | `npm run build`: `dist/lib/mndmap.js` (ESM, 10 KB; React a peer; React Flow, js-yaml, dagre external), `index.d.ts`, `style.css` (19 KB); `prepare` builds it on a git install |
+| **app** | `npm run build:app` → `dist/app/`: `?deck=<url>` opens any deck file, else the sample; the slide in the hash |
 | sample | `samples/mndsite.deck.yaml` |
-| not yet | the CLI, tests (the design is still moving) |
+| not yet | the CLI; on-screen controls; tests (the design is still moving) |
 
 
-## Running it
+## Picking it up
 
-| Command | Does |
+| | |
 |---|---|
-| `npm install`, `npm run dev` | the app on Vite's dev server; `?deck=` takes a deck's URL |
-| `npm run build` | the static app in `dist/` (relative paths: any folder or host) |
-| `npm run typecheck` | TypeScript |
+| run | `npm install` (builds the library too), `npm run dev`, then `http://localhost:5173/?deck=<url>` |
+| commands | `npm run build` (library), `npm run build:app`, `npm run typecheck` |
+| mndsite | session `mndsite-55` owns `../mndsite`; never edit it, send it what mndsite needs. It embeds decks through `site/components/Deck.jsx` (docs/embedding.md) and maps its `--site-*` colours onto `--mm-*` |
+| waiting on | the user to commit and tag `v0.3.0` (the package's version); sites then install `npm i github:kotulc/mndmap#v0.3.0`, and `mndsite-55` documents the `Deck.jsx` wrapper in mndsite's Site Projects page |
+| verified by mndsite 2026-12-04 | the packed build in a scratch mndsite site: static export with `BASE_PATH` (prerender included), `style.css` in the site's CSS, React Flow drawn in headless Edge, a broken deck shown by `Problems`; no hook or duplicate-React errors |
+| verified 2026-12-04 | `renderToString` of `Player` and `Problems` in plain Node from the built package (no `window`); `npm pack` installed into a scratch project with its own React: server render, a Vite bundle with `mndmap/style.css`, and in the browser: fills a 480 px box, ignores keys until clicked, owns →/← once focused, leaves a page field's typing alone. The app: builds, slides by key, `#3` opens slide 3, a missing or broken deck shows its problems; motion sampled frame by frame |
+| how to check | drive Edge headless with Playwright (`playwright-core` from the npx cache, `channel: "msedge"`); sample `getBoundingClientRect` each animation frame to see motion; on Windows, a stopped background dev server can leave its Node child running: check the port and `taskkill` it |
 
 
 ## Next
@@ -32,11 +40,11 @@ vision is in [VISION.md](VISION.md), the deck format in [docs/format.md](docs/fo
 | # | Step | Done when |
 |---|---|---|
 | 1 | **the format, settled**: try it on real decks (mndsite, model-arlu, an mndflow presentation) and fix what reads badly | three decks read well and play without workarounds |
-| 2 | **motion**: edges drawing in from their start, labels following, a slide's camera holding while its builds stay in view | a build's change is seen, not just present |
+| 2 | **motion**: edges drawing in from their start, labels following, the camera holding while a slide's builds stay in view | a build's change is seen, not just present |
 | 3 | **player controls**: on-screen step, play and pause, the slide list; touch swipe | usable without a keyboard |
 | 4 | **agent CLI**: `mndmap check <deck>` (problems by place), `mndmap view <deck>` (opens the app), a still per slide as SVG | an agent can write, check and preview a deck alone |
-| 5 | **mndflow**: it hands its presentations over as decks of given drawings | mndflow plays through mndmap |
-| 6 | tests, once the format holds | |
+| 5 | **mndflow**: it hands its presentations over as decks of given drawings; its docs (`backlog.md`, `code-homes.md`, `definitions.md`) stop describing the old mndmap viewer | mndflow plays through mndmap |
+| 6 | tests, once the format holds; the server-render check first (mndsite's build depends on it) | |
 
 
 ## Open questions
@@ -44,7 +52,8 @@ vision is in [VISION.md](VISION.md), the deck format in [docs/format.md](docs/fo
 | Question | Notes |
 |---|---|
 | beyond boxes | data charts (bars, lines), images, code on a slide: which first, and as nodes or as their own kind? |
-| text | Markdown in `text` and labels? |
 | one drawing or many | mndflow plays one drawing with a moving camera; slides here each have their own. Should a deck be able to keep one drawing across slides? |
-| embedding | `Player` takes a parsed deck; should it also take React Flow nodes and edges directly? |
-| look | mndflow's theme tokens, or the host page's? |
+| text | Markdown in `text` and labels? |
+| embedding | `Player` takes a parsed deck; should it also take React Flow nodes and edges directly (mndflow)? |
+| look | the player's own dark/light tokens by default; mndflow's theme, or always the host's? |
+| React Flow attribution | the "React Flow" mark shows in the corner; keep it, or hide it under their pro terms? |

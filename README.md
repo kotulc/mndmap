@@ -5,7 +5,8 @@ kept across slides moves to its new place, builds reveal one thing at a time, an
 to what matters. A React library on React Flow, and a static app that plays any deck file.
 
 [VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) what exists and what is next;
-[docs/format.md](docs/format.md) is the deck format.
+[docs/format.md](docs/format.md) is the deck format, [docs/embedding.md](docs/embedding.md) how a
+page plays one.
 
 ```yaml
 title: How mndsite builds
@@ -21,10 +22,22 @@ slides:
 ## Running it
 
 ```
-npm install
-npm run dev        # http://localhost:5173/?deck=<url of a .deck.yaml>
-npm run build      # the static app in dist/
+npm install          # also builds the library (prepare)
+npm run dev          # the app: http://localhost:5173/?deck=<url of a .deck.yaml>
+npm run build        # the library in dist/lib/
+npm run build:app    # the static app in dist/app/
 ```
+
+In a page:
+
+```jsx
+import "mndmap/style.css";
+import { Player, read } from "mndmap";
+
+<div style={{ height: 480 }}><Player deck={read(text)} /></div>
+```
+
+Keys work while the player has the focus (a click gives it):
 
 | Key | Does |
 |---|---|
@@ -40,6 +53,7 @@ npm run build      # the static app in dist/
 | `src/deck.ts` | the format: read and checked |
 | `src/frame.ts` | a place in a deck, and what it shows |
 | `src/layout.ts` | drawings laid out or given |
-| `src/player/` | the `Player`: stage, motion, cards, styles |
+| `src/player/` | the `Player`: stage, motion, cards, problems, styles |
+| `src/index.ts`, `src/lib.ts`, `src/style.css` | the library's exports, its build entry and its stylesheet |
 | `src/app/` | the static app |
 | `samples/` | example decks |

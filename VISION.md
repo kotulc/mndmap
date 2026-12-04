@@ -10,7 +10,7 @@ presentations to it for their motion.
 | **deck** | a YAML file of slides (docs/format.md) |
 | **slide** | one drawing (nodes, edges) and its builds, under a title and one line |
 | **build** | one key press: items revealed, ringed, the camera eased to them, the line rewritten |
-| **player** | the library's `Player`: plays a deck in any React page |
+| **player** | the library's `Player`: plays a deck in any React page, rendered on a server too (mndsite embeds it) |
 | **app** | the static player: opens any deck file by URL, runs from any folder or host |
 
 

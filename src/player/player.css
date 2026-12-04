@@ -1,5 +1,6 @@
-/* The player: a full-window stage, a bar above it and the slide's caption below. Colours are
-   tokens (--mm-*), dark by default, light for a reader who prefers it. */
+/* The player: a stage filling its container (the page sets the height), a bar above it and the
+   slide's caption below. Colours are tokens (--mm-*) a page may set; dark by default, light for a
+   reader who prefers it. */
 
 .mm-player {
   --mm-ground: oklch(.17 .012 250);
@@ -11,7 +12,9 @@
   --mm-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100vh;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   background: var(--mm-ground);
   color: var(--mm-ink);
   font: 15px/1.5 var(--mm-font);
@@ -26,6 +29,15 @@
     --mm-dim: oklch(.5 .02 250);
     --mm-accent: oklch(.55 .16 250);
   }
+}
+
+.mm-player:focus {
+  outline: none;
+}
+
+.mm-player:focus-visible {
+  outline: 2px solid var(--mm-accent);
+  outline-offset: -2px;
 }
 
 .mm-bar {
@@ -149,6 +161,25 @@
 
 @keyframes mm-rise {
   from { opacity: 0; transform: translateY(6px); }
+}
+
+.mm-problems {
+  display: block;
+  height: auto;
+  padding: 20px 24px;
+  border: 1px solid var(--mm-line);
+  border-radius: 8px;
+}
+
+.mm-problems .mm-title {
+  font-size: 18px;
+}
+
+.mm-problems ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  color: var(--mm-dim);
+  font: 13px/1.6 ui-monospace, monospace;
 }
 
 @media (prefers-reduced-motion: reduce) {
