@@ -1,0 +1,31 @@
+/** Where a deck is, and what it shows there. A place is a slide and a step: step 0 is the slide as
+ *  it opens, step n its nth build. Items a build reveals are hidden until that build. */
+import type { Deck, Slide } from "./deck";
+
+
+export type Place = { slide: number; step: number };
+export type Frame = { shown: Set<string>; marked: Set<string>; focus: string[]; text: string };
+
+
+/** What `slide` shows at `step`: every item but those revealed later, the step's marks and focus. */
+export function frame(slide: Slide, step: number): Frame {
+  const later = new Set(slide.builds.slice(step).flatMap((b) => b.show));
+  const shown = new Set(slide.nodes.map((n) => n.id).filter((id) => !later.has(id)));
+  // An edge shows once it and both its ends do
+  for (const e of slide.edges) if (!later.has(e.id) && shown.has(e.from) && shown.has(e.to)) shown.add(e.id);
+  const build = step ? slide.builds[step - 1] : undefined;
+  const focus = build?.focus.length ? build.focus : slide.nodes.map((n) => n.id).filter((id) => shown.has(id));
+  return { shown, marked: new Set(build?.mark), focus, text: build?.text || (step ? "" : slide.text) };
+}
+
+
+/** The place `by` steps on from `at` (1 or -1), through builds and over slides; `at` at either end. */
+export function step(deck: Deck, at: Place, by: 1 | -1): Place {
+  const builds = (s: number) => deck.slides[s]!.builds.length;
+  if (by > 0) {
+    if (at.step < builds(at.slide)) return { slide: at.slide, step: at.step + 1 };
+    return at.slide + 1 < deck.slides.length ? { slide: at.slide + 1, step: 0 } : at;
+  }
+  if (at.step > 0) return { slide: at.slide, step: at.step - 1 };
+  return at.slide > 0 ? { slide: at.slide - 1, step: builds(at.slide - 1) } : at;
+}

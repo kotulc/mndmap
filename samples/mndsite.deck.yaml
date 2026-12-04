@@ -1,0 +1,75 @@
+title: How mndsite builds a site
+pace: 2
+slides:
+  - title: Markdown in, a static site out
+    text: One build turns a folder of Markdown and one YAML file into pages.
+    nodes:
+      - { id: content, label: Markdown folder, kind: file }
+      - { id: config, label: mndsite.yaml, kind: file }
+      - { id: mndsite, label: mndsite }
+      - { id: site, label: Static site }
+    edges:
+      - { from: content, to: mndsite }
+      - { from: config, to: mndsite }
+      - { from: mndsite, to: site }
+    builds:
+      - show: [site, mndsite->site]
+        text: Any static host can serve what it makes.
+
+  - title: Inside, two steps
+    text: The same parts, opened up.
+    nodes:
+      - { id: content, label: Markdown folder, kind: file }
+      - { id: config, label: mndsite.yaml, kind: file }
+      - { id: ingest, label: Ingest }
+      - { id: build, label: Next build }
+      - { id: site, label: Static site }
+    edges:
+      - { from: content, to: ingest, label: pages }
+      - { from: config, to: ingest, label: settings }
+      - { from: ingest, to: build, label: .mdx + metadata }
+      - { from: build, to: site }
+    builds:
+      - mark: [ingest]
+        text: Ingest mirrors the folder into pages and writes the site's metadata.
+      - mark: [build]
+        text: Next.js renders every page once, at build time.
+
+  - title: What ingest writes
+    text: Every reader-facing index comes from the same pass.
+    layout: down
+    nodes:
+      - { id: ingest, label: Ingest }
+      - { id: pages, label: pages/, kind: file }
+      - { id: meta, label: site-meta.json, kind: file }
+      - { id: search, label: search-index.json, kind: file }
+      - { id: cards, label: cards.json, kind: file }
+    edges:
+      - { from: ingest, to: pages }
+      - { from: ingest, to: meta }
+      - { from: ingest, to: search }
+      - { from: ingest, to: cards }
+    builds:
+      - show: [pages, ingest->pages]
+        text: Each Markdown page becomes an MDX page.
+      - show: [meta, ingest->meta, search, ingest->search]
+        text: Page records and search text are indexed.
+      - show: [cards, ingest->cards]
+        mark: [cards]
+        focus: [ingest, cards]
+        text: And the whole site as a deck of cards.
+
+  - title: The reader's side
+    text: Pages, search and the cards view all read those files.
+    nodes:
+      - { id: reader, label: Reader, kind: actor }
+      - { id: site, label: Static site }
+      - { id: search, label: search-index.json, kind: file }
+      - { id: cards, label: cards.json, kind: file }
+    edges:
+      - { from: reader, to: site }
+      - { from: site, to: search, label: search }
+      - { from: site, to: cards, label: Browse Pages }
+    builds:
+      - mark: [site->cards]
+        text: Browse Pages opens the site as cards.
