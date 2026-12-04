@@ -1,0 +1,10 @@
+{
+  "name": "mndsite",
+  "install": "npm ci && node scripts/cli.js build --config mndsite.yaml",
+  "terminals": [
+    {
+      "name": "dev",
+      "command": "npm run dev"
+    }
+  ]
+}

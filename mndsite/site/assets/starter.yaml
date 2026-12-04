@@ -1,0 +1,4 @@
+# Save as mndsite.yaml beside your docs/ directory, then edit title.
+title: My Project
+content: ./docs
+output: ./dist

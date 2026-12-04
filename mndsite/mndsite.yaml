@@ -1,0 +1,79 @@
+# Configuration for the MndSite docs and a worked example of the 0.3 contract.
+# Start with site/assets/starter.yaml for a minimal site.
+
+# Site identity
+title: MndSite
+description: Static documentation sites from plain markdown
+icon: /assets/mnd.svg
+repo_url: https://github.com/kotulc/mndsite
+
+# Build input and output paths are relative to this file.
+content: ../dist/try/build
+output: ./dist
+drafts:
+  - docs/updates/plans.md
+  - docs/updates/roadmap.md
+
+# Navigation and discovery. Author nav_order here or supply it in upstream YAML.
+nav_order:
+  "": [about, getting-started, configuration]
+  features: [overview, components]
+  specifications: [format]
+landing_page: /about/
+homepage_feed: true  # Show all published pages as cards at Browse with this landing page.
+
+# Updates and subscriptions. Feed and RSS share the same content-relative selection.
+feed:
+  path: /updates/
+  include: [updates/]
+rss:
+  site_url: https://kotulc.github.io/mndsite/
+
+# Page metadata and display. Frontmatter supplies page labels and Browse filters.
+frontmatter:
+  title: title
+  description: [description, desc]
+  date: date
+  reading_time: reading_time
+  related: related
+  facets:
+    categories:
+      key: categories
+      label: Topic
+      color: blue
+    tags:
+      key: tags
+      label: Tags
+      color: violet
+    status:
+      key: status
+      label: Status
+      color: amber
+
+display:
+  crumbs: true
+  header: [date, reading_time, facets]
+  toc: [description, sections, related]
+  navbar: [browse, feed, github, theme]
+reading_cards:
+  max_depth: 2
+
+# Appearance and site-wide links
+theme:
+  default: dark        # dark, light, modern, neo
+  color: default       # default, slate, gray, blue, indigo, violet, rose, orange, ...
+  typeset: sans        # sans, serif, humanist, geometric, mono
+  navbar: background   # none, primary (theme tint), background (match page), or any CSS color
+  footer: background   # pair with navbar for matching chrome
+footer: Powered by MndSite · MIT Licensed
+support:
+  enabled: true
+  title: Support this project
+  url: https://example.com/support
+related_links:
+  - title: MndSite on GitHub
+    url: https://github.com/kotulc/mndsite
+
+# Optional extensions, mirrored into components/custom/ and public/assets/ each build.
+components: ./site/components
+assets: ./site/assets
