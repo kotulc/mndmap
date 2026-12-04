@@ -1,5 +1,13 @@
 # Plan
 
+**2026-12-03: the cards view moved into mndsite** (branch `add-mndmap-cards` in `../mndsite`): ingest builds the deck (`scripts/cards.mjs` → `public/cards.json`), the viewer is `components/cards/` and `CardsView.jsx`, on by default (`cards_view`). Flowcharts were dropped. Everything below describes mndmap as it was before the move, kept until the current state is committed; then this repo's build side and its `mndsite/` copy go, and mndmap starts over as a React animation and presentation library that mndflow uses (VISION to be rewritten then).
+
+| Move status | |
+|---|---|
+| in mndsite | the deck, the viewer, docs (`configuration#cards-view`, components, content pipeline, metadata spec, CHANGELOG); runs on Node 18; static export under a base path |
+| still open there | consumer components are drawn as static markup in cards: an interactive one (model-arlu's `Experiment`) would show dead controls; live rendering is the alternative |
+| here, next | delete `src/` build side, `scripts/`, `samples/`, `mndsite/`; rewrite VISION and this plan for the library |
+
 **Handoff, 2026-12-01: mndsite's Browse Pages button shows the site as cards, picked by the arrow keys and told in the panel as its pages are: title, labels, text, sections. The shell is synced to upstream `e5a760a`.** What exists, how to pick it up, what comes next. The vision is in [VISION.md](VISION.md).
 
 
