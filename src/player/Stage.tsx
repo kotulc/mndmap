@@ -4,7 +4,7 @@
  *  watches: nothing is dragged, panned or picked. */
 import { getViewportForBounds, MarkerType, Position, ReactFlow, useReactFlow, useStore, type NodeHandle } from "@xyflow/react";
 import { useEffect, useMemo, useRef } from "react";
-import type { Edge, Node as Item, Slide } from "../deck";
+import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
 import { place, type Box } from "../layout";
 import { Card, type CardNode } from "./Card";
@@ -26,8 +26,9 @@ const HANDLES = [
 const ARROW ={ type: MarkerType.ArrowClosed, color: "var(--mm-line)", width: 16, height: 16 };
 
 
-export function Stage({ slide, frame, still }: { slide: Slide; frame: Frame; still: boolean }) {
-  const { boxes: target, routes } = useMemo(() => place(slide), [slide]);
+export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
+  const shared = useMemo(() => place(drawing), [drawing]);
+  const { boxes: target, routes } = useMemo(() => place(slide, shared), [slide, shared]);
   const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
   const items = useRef(new Map<string, Item>());
   for (const n of slide.nodes) items.current.set(n.id, n);
@@ -50,7 +51,7 @@ export function Stage({ slide, frame, still }: { slide: Slide; frame: Frame; sti
     data: drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!,
   }));
 
-  useCamera(target, frame.focus, still ? 0 : MOVE);
+  useCamera(target, frame, still ? 0 : MOVE);
   return (
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
       elementsSelectable={false} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}
@@ -59,20 +60,31 @@ export function Stage({ slide, frame, still }: { slide: Slide; frame: Frame; sti
 }
 
 
-/** Ease the camera to fit `focus`, at its place in `target`, whenever either changes or the stage resizes. */
-function useCamera(target: Map<string, Box>, focus: string[], ms: number) {
-  const { setViewport } = useReactFlow();
+/** Ease the camera to fit the frame's focus, at its place in `target`, when either changes or the
+ *  stage resizes; hold it instead while every node the frame needs is already in view. */
+function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number) {
+  const { getViewport, setViewport } = useReactFlow();
   const width = useStore((s) => s.width);
   const height = useStore((s) => s.height);
-  const key = focus.join(" ");
+  const key = `${focus.join(" ")}|${need.join(" ")}`;
+  const last = useRef(target);
   useEffect(() => {
-    const boxes = focus.map((id) => target.get(id)).filter((b): b is Box => !!b);
-    if (!boxes.length || !width || !height) return;
-    const x = Math.min(...boxes.map((b) => b.x));
-    const y = Math.min(...boxes.map((b) => b.y));
-    const bounds = { x, y, width: Math.max(...boxes.map((b) => b.x + b.w)) - x, height: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+    // Only within one drawing: a new one is always fitted
+    const same = last.current === target;
+    last.current = target;
+    const boxes = (ids: string[]) => ids.map((id) => target.get(id)).filter((b): b is Box => !!b);
+    const fit = boxes(focus);
+    if (!fit.length || !width || !height) return;
+    const { x: vx, y: vy, zoom } = getViewport();
+    const seen = (b: Box) => b.x * zoom + vx >= 0 && b.y * zoom + vy >= 0
+      && (b.x + b.w) * zoom + vx <= width && (b.y + b.h) * zoom + vy <= height;
+    const held = boxes(need);
+    if (same && held.length && held.every(seen)) return;
+    const x = Math.min(...fit.map((b) => b.x));
+    const y = Math.min(...fit.map((b) => b.y));
+    const bounds = { x, y, width: Math.max(...fit.map((b) => b.x + b.w)) - x, height: Math.max(...fit.map((b) => b.y + b.h)) - y };
     setViewport(getViewportForBounds(bounds, width, height, 0.1, 1.6, PADDING), { duration: ms });
-    // `focus` is compared by its ids
+    // `focus` and `need` are compared by their ids
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, key, width, height, ms, setViewport]);
+  }, [target, key, width, height, ms, setViewport, getViewport]);
 }

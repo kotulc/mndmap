@@ -1,5 +1,25 @@
 title: The ARLU, one neuron on a budget
 pace: 2
+
+# The model, laid out once; slides 2 and 3 each draw part of it
+nodes:
+  - { id: input, label: Synaptic input x, kind: actor }
+  - { id: pref, label: Temporal preference p(t) }
+  - { id: tags, label: Signed tags z }
+  - { id: consol, label: Competitive consolidation }
+  - { id: weights, label: Persistent weights w }
+  - { id: act, label: Activation y }
+  - { id: pool, label: Resources R }
+edges:
+  - { from: input, to: tags }
+  - { from: pref, to: tags, label: sign }
+  - { from: tags, to: consol }
+  - { from: consol, to: weights, label: q }
+  - { from: weights, to: act }
+  - { from: input, to: act }
+  - { from: pool, to: consol, label: budget ≤ ηR }
+  - { from: act, to: pool, label: drains }
+
 slides:
   - title: Can one neuron learn from local signals alone?
     text: No global error, no learning-rate schedule; one finite resource pool.
@@ -17,20 +37,7 @@ slides:
 
   - title: Evidence first, weights later
     text: Each synapse holds a signed tag of pending evidence and a persistent weight.
-    nodes:
-      - { id: input, label: Synaptic input x, kind: actor }
-      - { id: pref, label: Temporal preference p(t) }
-      - { id: tags, label: Signed tags z }
-      - { id: consol, label: Competitive consolidation }
-      - { id: weights, label: Persistent weights w }
-      - { id: act, label: Activation y }
-    edges:
-      - { from: input, to: tags }
-      - { from: pref, to: tags, label: sign }
-      - { from: tags, to: consol }
-      - { from: consol, to: weights, label: q }
-      - { from: weights, to: act }
-      - { from: input, to: act }
+    use: [input, pref, tags, consol, weights, act]
     builds:
       - show: [pref, pref->tags]
         mark: [pref, tags]
@@ -44,18 +51,7 @@ slides:
 
   - title: One pool pays for everything
     text: R gates both learning and firing, and both drain it.
-    nodes:
-      - { id: tags, label: Signed tags z }
-      - { id: consol, label: Competitive consolidation }
-      - { id: weights, label: Persistent weights w }
-      - { id: act, label: Activation y }
-      - { id: pool, label: Resources R }
-    edges:
-      - { from: tags, to: consol }
-      - { from: consol, to: weights }
-      - { from: weights, to: act }
-      - { from: pool, to: consol, label: budget ≤ ηR }
-      - { from: act, to: pool, label: drains }
+    use: [tags, consol, weights, act, pool]
     builds:
       - show: [pool, pool->consol]
         mark: [pool]

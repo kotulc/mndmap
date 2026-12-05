@@ -80,7 +80,7 @@ export function Player({ deck, start, hash = false, focus = false }: PlayerProps
       </div>
       <div className="mm-stage">
         <ReactFlowProvider>
-          <Stage slide={slide} frame={now} still={still} />
+          <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} />
         </ReactFlowProvider>
       </div>
       <div className="mm-caption">

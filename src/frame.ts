@@ -4,10 +4,12 @@ import type { Deck, Slide } from "./deck";
 
 
 export type Place = { slide: number; step: number };
-export type Frame = { shown: Set<string>; marked: Set<string>; focus: string[]; text: string };
+/** What a frame shows and marks; the camera fits `focus`, but holds while `need`, when any, is in view. */
+export type Frame = { shown: Set<string>; marked: Set<string>; focus: string[]; need: string[]; text: string };
 
 
-/** What `slide` shows at `step`: every item but those revealed later, the step's marks and focus. */
+/** What `slide` shows at `step`: every item but those revealed later, the step's marks and focus. A
+ *  build naming no focus needs only the nodes it shows or marks (an edge, its ends) kept in view. */
 export function frame(slide: Slide, step: number): Frame {
   const later = new Set(slide.builds.slice(step).flatMap((b) => b.show));
   const shown = new Set(slide.nodes.map((n) => n.id).filter((id) => !later.has(id)));
@@ -15,7 +17,10 @@ export function frame(slide: Slide, step: number): Frame {
   for (const e of slide.edges) if (!later.has(e.id) && shown.has(e.from) && shown.has(e.to)) shown.add(e.id);
   const build = step ? slide.builds[step - 1] : undefined;
   const focus = build?.focus.length ? build.focus : slide.nodes.map((n) => n.id).filter((id) => shown.has(id));
-  return { shown, marked: new Set(build?.mark), focus, text: build?.text || (step ? "" : slide.text) };
+  const touched = build && !build.focus.length ? [...build.show, ...build.mark] : [];
+  const need = slide.nodes.map((n) => n.id).filter((id) => touched.includes(id))
+    .concat(slide.edges.filter((e) => touched.includes(e.id)).flatMap((e) => [e.from, e.to]));
+  return { shown, marked: new Set(build?.mark), focus, need, text: build?.text || (step ? "" : slide.text) };
 }
 
 

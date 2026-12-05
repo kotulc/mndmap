@@ -1,0 +1,101 @@
+title: Tour the shop
+pace: 1.7
+
+# One drawing, as mndflow hands it over: each stop draws part of it, Shop and Back office opening
+# into their parts
+nodes:
+  - { id: customer, label: Customer, kind: actor, at: [0, 100] }
+  - { id: shop, label: Shop, at: [380, 100] }
+  - { id: gateway, label: Gateway, at: [220, 100] }
+  - { id: storefront, label: Storefront, at: [460, 100] }
+  - { id: office, label: Back office, at: [760, 100] }
+  - { id: payments, label: Payments, at: [760, 0] }
+  - { id: orders, label: Orders, at: [760, 200] }
+  - { id: inventory, label: Inventory, at: [1040, 140] }
+  - { id: shipping, label: Shipping, at: [1040, 260] }
+  - { id: card, label: Card processor, kind: note, at: [1040, -100] }
+  - { id: carrier, label: Carrier, kind: note, at: [1300, 260] }
+edges:
+  - { from: customer, to: shop, label: shops }
+  - { from: shop, to: card, label: charges }
+  - { from: shop, to: carrier, label: books }
+  - { from: customer, to: gateway, label: shops }
+  - { from: gateway, to: storefront, label: routes }
+  - { from: storefront, to: office }
+  - { from: office, to: card, label: charges }
+  - { from: office, to: carrier, label: books }
+  - { from: storefront, to: payments, label: pay }
+  - { from: storefront, to: orders, label: placed }
+  - { from: payments, to: card, label: charges }
+  - { from: orders, to: inventory, label: reserve }
+  - { from: orders, to: shipping, label: ship }
+  - { from: shipping, to: carrier, label: books }
+
+slides:
+  - title: The shop in its world
+    text: Customers reach the shop; it leans on a card processor and a carrier.
+    use: [customer, shop, card, carrier]
+    builds:
+      - show: [customer->shop]
+        mark: [customer->shop]
+        text: Customers shop over HTTPS.
+      - show: [shop->card]
+        mark: [shop->card]
+        text: The shop charges cards through the processor.
+      - show: [shop->carrier]
+        mark: [shop->carrier]
+        text: It books parcels with the carrier.
+
+  - title: The front door
+    text: Every request passes the gateway before the storefront sees it.
+    use: [customer, gateway, storefront, office, card, carrier]
+    builds:
+      - show: [customer->gateway]
+        mark: [gateway]
+        text: Traffic enters at the gateway.
+      - show: [gateway->storefront]
+        mark: [storefront]
+        text: The gateway routes it to the storefront.
+
+  - title: An order is placed
+    text: The storefront hands an order to the back office, which takes payment and ships.
+    use: [customer, gateway, storefront, payments, orders, inventory, shipping, card, carrier]
+    builds:
+      - show: [storefront->payments]
+        mark: [payments]
+        text: Payments takes the money.
+      - show: [storefront->orders]
+        mark: [orders]
+        text: Orders keeps the order.
+      - show: [orders->inventory]
+        mark: [inventory]
+        text: Inventory reserves the stock.
+      - show: [orders->shipping]
+        mark: [shipping]
+        text: Shipping books the parcel.
+
+  # mndflow's `show`: the stop opens another diagram, so this slide has its own drawing
+  - title: The saga, in order
+    text: The same checkout as messages between the parts, one turn at a time.
+    layout: down
+    nodes:
+      - { id: customer, label: Customer, kind: actor }
+      - { id: gateway, label: Gateway }
+      - { id: storefront, label: Storefront }
+      - { id: payments, label: Payments }
+      - { id: confirm, label: Confirm order }
+    edges:
+      - { from: customer, to: gateway, label: submit cart }
+      - { from: gateway, to: storefront, label: route checkout }
+      - { from: storefront, to: payments, label: authorize }
+      - { from: payments, to: confirm }
+    builds:
+      - show: [customer->gateway]
+        mark: [customer->gateway]
+        text: The customer submits the cart to the gateway.
+      - show: [gateway->storefront, storefront->payments]
+        mark: [storefront->payments]
+        text: The storefront starts the saga and asks for the charge.
+      - show: [payments->confirm]
+        mark: [confirm]
+        text: The storefront confirms the order once stock is reserved.

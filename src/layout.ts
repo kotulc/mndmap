@@ -1,8 +1,8 @@
-/** A slide's drawing placed: given positions as written, else layers along its edges (dagre), each
- *  edge routed round the nodes between its ends with room kept for its label. Each node is sized from
- *  its label. */
+/** A drawing placed: given positions as written, else layers along its edges (dagre), each edge
+ *  routed round the nodes between its ends with room kept for its label. A slide using the deck's
+ *  drawing keeps that drawing's places. Each node is sized from its label. */
 import dagre from "@dagrejs/dagre";
-import type { Edge, Node, Slide } from "./deck";
+import type { Edge, Node, Sketch } from "./deck";
 
 
 export type Box = { x: number; y: number; w: number; h: number };
@@ -21,9 +21,13 @@ const LEAST = 120;
 const SMALL = 7.4;
 
 
-/** Where each node of `slide` is drawn (its top-left corner and size) and each edge's route, by id. */
-export function place(slide: Slide): Drawing {
-  const size = (n: Node) => ({ w: Math.max(LEAST, Math.round(n.label.length * LETTER + PAD)), h: HEIGHT });
+/** Where each node of `slide` is drawn (its top-left corner and size) and each edge's route, by id;
+ *  when it uses the deck's drawing, those of `shared` (the deck's placed) for what it uses. */
+export function place(slide: Sketch & { use?: boolean }, shared?: Drawing): Drawing {
+  if (slide.use && shared) {
+    const boxes = new Map(slide.nodes.map((n) => [n.id, shared.boxes.get(n.id) ?? { x: n.at![0], y: n.at![1], ...size(n) }]));
+    return { boxes, routes: new Map(slide.edges.map((e) => [e.id, shared.routes.get(e.id) ?? straight(boxes, e)])) };
+  }
   if (slide.nodes.every((n) => n.at)) {
     const boxes = new Map(slide.nodes.map((n) => [n.id, { x: n.at![0], y: n.at![1], ...size(n) }]));
     return { boxes, routes: new Map(slide.edges.map((e) => [e.id, straight(boxes, e)])) };
@@ -50,6 +54,12 @@ export function place(slide: Slide): Drawing {
 }
 
 
+/** A node's size, from its label. */
+function size(n: Node) {
+  return { w: Math.max(LEAST, Math.round(n.label.length * LETTER + PAD)), h: HEIGHT };
+}
+
+
 /** The centre of a box. */
 export function centre(b: Box): Point {
   return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
@@ -62,9 +72,21 @@ function middle(points: Point[]): Point {
 }
 
 
-/** A given drawing's edge: straight from centre to centre, its ends under the nodes. */
+/** A given drawing's edge: straight from node to node, between their borders. */
 function straight(boxes: Map<string, Box>, e: Edge): Route {
-  const a = centre(boxes.get(e.from)!);
-  const b = centre(boxes.get(e.to)!);
+  const from = boxes.get(e.from)!;
+  const to = boxes.get(e.to)!;
+  const a = border(from, centre(to));
+  const b = border(to, centre(from));
   return { points: [a, b], label: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+}
+
+
+/** Where the line from the centre of `box` toward `p` leaves the box. */
+function border(box: Box, p: Point): Point {
+  const c = centre(box);
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  const t = Math.min(dx ? box.w / 2 / Math.abs(dx) : Infinity, dy ? box.h / 2 / Math.abs(dy) : Infinity, 1);
+  return { x: c.x + dx * t, y: c.y + dy * t };
 }
