@@ -1,6 +1,6 @@
 {
   "name": "mndmap",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Presentations that move: slide decks of drawings, played with motion, from a text file.",
   "type": "module",
   "exports": {
