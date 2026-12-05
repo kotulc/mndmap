@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 
 
 // What the library leaves to the host: React (a peer) and its own dependencies
-const EXTERNAL = /^(react|react-dom|@xyflow\/react|js-yaml|@dagrejs\/dagre)(\/|$)/;
+const EXTERNAL = /^(react|react-dom|@xyflow\/react|js-yaml|@dagrejs\/dagre|d3-shape)(\/|$)/;
 
 export default defineConfig(({ mode }) => mode === "lib"
   ? {

@@ -23,7 +23,7 @@ export default function Deck({ source }) {
 |---|---|
 | from git | `npm i github:kotulc/mndmap#<tag>`: `prepare` builds the library on install |
 | peers | `react` and `react-dom` 18, the page's own |
-| dependencies | `@xyflow/react`, `js-yaml`, `@dagrejs/dagre`, left external for the page's bundler |
+| dependencies | `@xyflow/react`, `js-yaml`, `@dagrejs/dagre`, `d3-shape`, left external for the page's bundler |
 | module | ESM only |
 
 ## The package

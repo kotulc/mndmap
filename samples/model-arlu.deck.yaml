@@ -1,0 +1,109 @@
+title: The ARLU, one neuron on a budget
+pace: 2
+slides:
+  - title: Can one neuron learn from local signals alone?
+    text: No global error, no learning-rate schedule; one finite resource pool.
+    nodes:
+      - { id: input, label: Synaptic input x, kind: actor }
+      - { id: neuron, label: ARLU neuron }
+      - { id: pool, label: Resources R }
+    edges:
+      - { from: input, to: neuron }
+      - { from: pool, to: neuron, label: pays for change }
+    builds:
+      - show: [pool, pool->neuron]
+        mark: [pool]
+        text: Firing and learning both draw on R; it recovers on its own.
+
+  - title: Evidence first, weights later
+    text: Each synapse holds a signed tag of pending evidence and a persistent weight.
+    nodes:
+      - { id: input, label: Synaptic input x, kind: actor }
+      - { id: pref, label: Temporal preference p(t) }
+      - { id: tags, label: Signed tags z }
+      - { id: consol, label: Competitive consolidation }
+      - { id: weights, label: Persistent weights w }
+      - { id: act, label: Activation y }
+    edges:
+      - { from: input, to: tags }
+      - { from: pref, to: tags, label: sign }
+      - { from: tags, to: consol }
+      - { from: consol, to: weights, label: q }
+      - { from: weights, to: act }
+      - { from: input, to: act }
+    builds:
+      - show: [pref, pref->tags]
+        mark: [pref, tags]
+        text: Input pulls a tag toward the rhythm p, positive or negative.
+      - show: [consol, tags->consol, weights, consol->weights]
+        mark: [consol]
+        text: Consolidation turns tags into weight change and consumes them.
+      - show: [act, weights->act, input->act]
+        mark: [act]
+        text: The neuron fires when R Σ w x reaches the threshold θ.
+
+  - title: One pool pays for everything
+    text: R gates both learning and firing, and both drain it.
+    nodes:
+      - { id: tags, label: Signed tags z }
+      - { id: consol, label: Competitive consolidation }
+      - { id: weights, label: Persistent weights w }
+      - { id: act, label: Activation y }
+      - { id: pool, label: Resources R }
+    edges:
+      - { from: tags, to: consol }
+      - { from: consol, to: weights }
+      - { from: weights, to: act }
+      - { from: pool, to: consol, label: budget ≤ ηR }
+      - { from: act, to: pool, label: drains }
+    builds:
+      - show: [pool, pool->consol]
+        mark: [pool]
+        text: All tags share one budget; ten tagged synapses get less each than one.
+      - show: [act->pool]
+        mark: [act]
+        text: Firing drains R until the drive falls below threshold. Fatigue.
+
+  - title: Timing sets the sign of learning
+    text: A flash at the rhythm's positive half strengthens; at its negative half, weakens.
+    layout: down
+    nodes:
+      - { id: pref, label: Temporal preference p(t) }
+      - { id: up, label: Flash at p > 0 }
+      - { id: down, label: Flash at p < 0 }
+      - { id: strong, label: w rises to 0.98 }
+      - { id: weak, label: w falls to 0.05 }
+    edges:
+      - { from: pref, to: up }
+      - { from: pref, to: down }
+      - { from: up, to: strong }
+      - { from: down, to: weak }
+    builds:
+      - show: [up, pref->up, strong, up->strong]
+        mark: [strong]
+      - show: [down, pref->down, weak, down->weak]
+        mark: [weak]
+        text: Contradicting evidence is the only way to forget; nothing decays.
+
+  - title: What the baseline found
+    text: 12 checks pass; learning is bounded, reversible and follows timing.
+    layout: down
+    nodes:
+      - { id: base, label: v1 baseline }
+      - { id: chatter, label: The threshold chatters, kind: note }
+      - { id: blind, label: Learning ignores firing, kind: note }
+      - { id: dot, label: Small stimuli never fire, kind: note }
+    edges:
+      - { from: base, to: chatter }
+      - { from: base, to: blind }
+      - { from: base, to: dot }
+    builds:
+      - show: [chatter, base->chatter]
+        mark: [chatter]
+        text: Under sustained input R sits on the threshold and y toggles every few steps.
+      - show: [blind, base->blind]
+        mark: [blind]
+        text: Tags depend on input, phase and R, never on y.
+      - show: [dot, base->dot]
+        mark: [dot]
+        text: A 4-pixel dot cannot reach θ = 10. Three decisions before populations.

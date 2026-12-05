@@ -40,13 +40,14 @@ slides:
 
 | Moment | What moves |
 |---|---|
-| a slide opens | nodes it shares with the last slide (same `id`) move and resize to their new place; the rest fade out or in; the camera eases to the new view |
+| a slide opens | nodes it shares with the last slide (same `id`) move and resize to their new place, their edges bending with them; the rest fade out or in; the camera eases to the new view |
 | a build | its items fade in, its marks ring, the camera eases to its focus, its text replaces the line |
 | → or Space | the next build, else the next slide; ← goes back the same way (while the player has the focus) |
 | P | play: a build every `pace` seconds, to the end |
 
 ## Drawings
 
-- **Laid out**: without `at`, mndmap places nodes in layers along the edges (`layout`).
-- **Given**: with `at` on every node, the drawing is placed as written. A host (mndflow) hands
-  over the same shape built from its own projection.
+- **Laid out**: without `at`, mndmap places nodes in layers along the edges (`layout`); each edge
+  is routed round the nodes between its ends, with room kept for its label, and ends in an arrow.
+- **Given**: with `at` on every node, the drawing is placed as written; edges run straight from
+  node to node. A host (mndflow) hands over the same shape built from its own projection.

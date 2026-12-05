@@ -122,6 +122,10 @@
 .mm-actor { border-radius: 999px; }
 .mm-note { border-style: dashed; background: transparent; color: var(--mm-dim); font-weight: 400; }
 
+.mm-player .react-flow__edge-text {
+  font-size: 12px;
+}
+
 .mm-card .react-flow__handle {
   visibility: hidden;
 }
