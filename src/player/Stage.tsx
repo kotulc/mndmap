@@ -23,7 +23,9 @@ const HANDLES = [
   { type: "source", position: Position.Right, x: 0, y: 0 },
   { type: "target", position: Position.Left, x: 0, y: 0 },
 ] satisfies NodeHandle[];
-const ARROW ={ type: MarkerType.ArrowClosed, color: "var(--mm-line)", width: 16, height: 16 };
+// React Flow is MIT licensed; its corner mark is hidden (the user, 2026-12-05)
+const PRO = { hideAttribution: true };
+const ARROW = { type: MarkerType.ArrowClosed, color: "var(--mm-line)", width: 16, height: 16 };
 
 
 export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
@@ -36,10 +38,10 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   // Nodes: those of the slide, then those leaving it, each wearing its state
   const state = (id: string) => [frame.shown.has(id) ? "" : "mm-hidden", frame.marked.has(id) ? "mm-marked" : ""].join(" ");
   const card = (id: string, box: Box, className: string): CardNode => {
-    const { label, kind } = items.current.get(id)!;
+    const { label, body, kind } = items.current.get(id)!;
     return {
       id, type: "card", position: { x: box.x, y: box.y }, className,
-      width: box.w, height: box.h, handles: HANDLES, data: { label, kind, down: slide.layout === "down" },
+      width: box.w, height: box.h, handles: HANDLES, data: { label, body, kind, down: slide.layout === "down" },
     };
   };
   const nodes = [...[...drawn].map(([id, box]) => card(id, box, state(id))),
@@ -55,7 +57,7 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   return (
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
       elementsSelectable={false} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}
-      preventScrolling={false} minZoom={0.1} />
+      preventScrolling={false} minZoom={0.1} proOptions={PRO} />
   );
 }
 
@@ -68,6 +70,7 @@ function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number)
   const height = useStore((s) => s.height);
   const key = `${focus.join(" ")}|${need.join(" ")}`;
   const last = useRef(target);
+  const fitted = useRef(false);
   useEffect(() => {
     // Only within one drawing: a new one is always fitted
     const same = last.current === target;
@@ -83,7 +86,9 @@ function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number)
     const x = Math.min(...fit.map((b) => b.x));
     const y = Math.min(...fit.map((b) => b.y));
     const bounds = { x, y, width: Math.max(...fit.map((b) => b.x + b.w)) - x, height: Math.max(...fit.map((b) => b.y + b.h)) - y };
-    setViewport(getViewportForBounds(bounds, width, height, 0.1, 1.6, PADDING), { duration: ms });
+    // The first fit is at once: the stage opens (or zooms in) already framed
+    setViewport(getViewportForBounds(bounds, width, height, 0.1, 1.6, PADDING), { duration: fitted.current ? ms : 0 });
+    fitted.current = true;
     // `focus` and `need` are compared by their ids
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, key, width, height, ms, setViewport, getViewport]);

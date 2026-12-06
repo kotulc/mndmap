@@ -1,5 +1,5 @@
 /** The static deck app: plays the deck at `?deck=<url>`, else the bundled sample, in the whole
- *  window with the keys its own and the slide in the hash. A deck that does not read shows its
+ *  window with the keys its own: the overview first, or the slide the hash names. A deck that does not read shows its
  *  problems. */
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,7 +27,7 @@ function App() {
   }, []);
 
   if (Array.isArray(deck)) return <Problems problems={deck} />;
-  return deck ? <Player deck={deck} hash focus /> : null;
+  return deck ? <Player deck={deck} hash focus view="overview" /> : null;
 }
 
 

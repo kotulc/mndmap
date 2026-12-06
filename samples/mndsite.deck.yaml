@@ -1,6 +1,15 @@
 title: How mndsite builds a site
 pace: 2
 slides:
+  - title: Why mndsite
+    text: A site from a folder you already keep.
+    body: |
+      You write **Markdown**, the way you already do. mndsite turns the folder into a site:
+
+      - a page for every file, in the folder's order
+      - search, and the whole site as cards
+      - nothing to host but static files
+
   - title: Markdown in, a static site out
     text: One build turns a folder of Markdown and one YAML file into pages.
     nodes:
@@ -18,6 +27,10 @@ slides:
 
   - title: Inside, two steps
     text: The same parts, opened up.
+    body: |
+      **Ingest** reads the folder once.
+
+      **Next** renders what it wrote, every page at build time, with nothing left to run.
     nodes:
       - { id: content, label: Markdown folder, kind: file }
       - { id: config, label: mndsite.yaml, kind: file }
@@ -40,10 +53,25 @@ slides:
     layout: down
     nodes:
       - { id: ingest, label: Ingest }
-      - { id: pages, label: pages/, kind: file }
-      - { id: meta, label: site-meta.json, kind: file }
-      - { id: search, label: search-index.json, kind: file }
-      - { id: cards, label: cards.json, kind: file }
+      - id: pages
+        label: pages/
+        kind: file
+        body: An `.mdx` page for each Markdown file, its folder kept.
+      - id: meta
+        label: site-meta.json
+        kind: file
+        body: Titles, order and the sidebar.
+      - id: search
+        label: search-index.json
+        kind: file
+        body: Every page's words, for search.
+      - id: cards
+        label: cards.json
+        kind: file
+        body: |
+          Each page and section as a card:
+          - its title and excerpt
+          - where it sits
     edges:
       - { from: ingest, to: pages }
       - { from: ingest, to: meta }

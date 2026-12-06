@@ -13,12 +13,19 @@ export type Route = { points: Point[]; label: Point };
 
 export type Drawing = { boxes: Map<string, Box>; routes: Map<string, Route> };
 
-// A letter's width and a node's padding, height and least width, in pixels; an edge label's letter
-const LETTER = 8.2;
-const PAD = 36;
-const HEIGHT = 52;
-const LEAST = 120;
-const SMALL = 7.4;
+// A letter's width (labels at 20px) and a node's padding, height and least width, in pixels; an edge
+// label's letter (at 16px). Sized so a still read at article width keeps its text legible
+const LETTER = 11.4;
+const PAD = 44;
+const HEIGHT = 64;
+const LEAST = 140;
+export const SMALL = 8.6;
+
+// A card of text: its least width, and its body's letter and line (at 16px) and padding below
+const WIDE = 320;
+const BODY_LETTER = 8.2;
+const BODY_LINE = 22;
+const BODY_PAD = 18;
 
 
 /** Where each node of `slide` is drawn (its top-left corner and size) and each edge's route, by id;
@@ -54,9 +61,13 @@ export function place(slide: Sketch & { use?: boolean }, shared?: Drawing): Draw
 }
 
 
-/** A node's size, from its label. */
+/** A node's size, from its label, and its body's lines when it has one (estimated, unrendered). */
 function size(n: Node) {
-  return { w: Math.max(LEAST, Math.round(n.label.length * LETTER + PAD)), h: HEIGHT };
+  const w = Math.max(n.body ? WIDE : LEAST, Math.round(n.label.length * LETTER + PAD));
+  if (!n.body) return { w, h: HEIGHT };
+  const fit = Math.floor((w - PAD) / BODY_LETTER);
+  const lines = n.body.trim().split("\n").reduce((sum, line) => sum + (line.trim() ? Math.ceil(line.length / fit) : 0.5), 0);
+  return { w, h: Math.round(HEIGHT - 16 + lines * BODY_LINE + BODY_PAD) };
 }
 
 

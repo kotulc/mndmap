@@ -6,7 +6,7 @@ to what matters. A React library on React Flow, and a static app that plays any 
 
 [VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) what exists and what is next;
 [docs/format.md](docs/format.md) is the deck format, [docs/embedding.md](docs/embedding.md) how a
-page plays one.
+page plays one, [docs/pages.md](docs/pages.md) how a deck becomes pages a site builds.
 
 ```yaml
 title: How mndsite builds
@@ -28,6 +28,13 @@ npm run build        # the library in dist/lib/
 npm run build:app    # the static app in dist/app/
 ```
 
+The command (after `npm run build`; `mndmap` once installed):
+
+```
+node dist/lib/cli.js check samples/model-arlu.deck.yaml        # every problem, by its place
+node dist/lib/cli.js pages samples/model-arlu.deck.yaml out/   # pages and stills for mndsite
+```
+
 In a page:
 
 ```jsx
@@ -45,6 +52,11 @@ Keys work while the player has the focus (a click gives it):
 | ← | back |
 | Home End | first slide, last |
 | P | play at the deck's pace, or pause |
+| Esc | the overview: every slide as a tile; arrows pick, Enter zooms into full screen there |
+
+The app opens on the overview: a stack beside the picked slide when the player is wide, a grid over it
+when narrow or upright; the bar's icons switch between grid, stack and full screen. `#3` opens
+slide 3 full screen.
 
 ## Code
 
@@ -52,7 +64,10 @@ Keys work while the player has the focus (a click gives it):
 |---|---|
 | `src/deck.ts` | the format: read and checked |
 | `src/frame.ts` | a place in a deck, and what it shows |
-| `src/layout.ts` | drawings laid out or given |
+| `src/layout.ts` | drawings laid out or given, edges routed |
+| `src/markdown.ts` | a card's Markdown as safe HTML |
+| `src/still.ts`, `src/pages.ts` | a frame as SVG; a deck as pages |
+| `src/cli.ts` | the `mndmap` command |
 | `src/player/` | the `Player`: stage, motion, cards, problems, styles |
 | `src/index.ts`, `src/lib.ts`, `src/style.css` | the library's exports, its build entry and its stylesheet |
 | `src/app/` | the static app |

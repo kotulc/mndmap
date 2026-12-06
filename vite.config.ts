@@ -1,12 +1,12 @@
-/** Two builds. `--mode lib`: the library (`src/lib.ts` as ESM and `style.css`) in `dist/lib`, its
- *  dependencies left for the host's bundler. Otherwise: the static deck app (`index.html`) in
+/** Two builds. `--mode lib`: the library (`src/lib.ts` as ESM and `style.css`) and the command
+ *  (`src/cli.ts`) in `dist/lib`, their dependencies left for the host's bundler or Node. Otherwise: the static deck app (`index.html`) in
  *  `dist/app`, with relative paths so it runs from any folder or static host. */
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 
 // What the library leaves to the host: React (a peer) and its own dependencies
-const EXTERNAL = /^(react|react-dom|@xyflow\/react|js-yaml|@dagrejs\/dagre|d3-shape)(\/|$)/;
+const EXTERNAL = /^(node:|(react|react-dom|@xyflow\/react|js-yaml|@dagrejs\/dagre|d3-shape|marked)(\/|$))/;
 
 export default defineConfig(({ mode }) => mode === "lib"
   ? {
@@ -14,8 +14,11 @@ export default defineConfig(({ mode }) => mode === "lib"
     build: {
       outDir: "dist/lib",
       copyPublicDir: false,
-      lib: { entry: "src/lib.ts", formats: ["es"], fileName: "mndmap" },
-      rollupOptions: { external: (id) => EXTERNAL.test(id), output: { assetFileNames: "style.css" } },
+      lib: { entry: { mndmap: "src/lib.ts", cli: "src/cli.ts" }, formats: ["es"], fileName: (_, name) => `${name}.js` },
+      rollupOptions: {
+        external: (id) => EXTERNAL.test(id),
+        output: { assetFileNames: "style.css", banner: (chunk) => chunk.name === "cli" ? "#!/usr/bin/env node" : "" },
+      },
     },
   }
   : { base: "./", plugins: [react()], build: { outDir: "dist/app" } });

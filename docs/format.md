@@ -30,8 +30,9 @@ slides:
 | `use` | slide | no | `all`, or ids of the deck's nodes this slide draws, at their places; the deck's edges between them come along |
 | `pace` | deck | no | seconds between builds while playing; default 1.7; `0` only moves on a key |
 | `text` | slide, build | no | one line: under the slide's title as it opens, then each build's |
+| `body` | slide | no | Markdown: the slide's content, in a column beside its drawing, or the whole stage when it draws nothing |
 | `layout` | slide | no | `right` (default) or `down`: mndmap lays the drawing out in layers |
-| `nodes` | slide | no | `id`, `label` (default: the id), `kind` (`box`, `file`, `actor`, `note`), `at: [x, y]`; on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
+| `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `kind` (`box`, `file`, `actor`, `note`), `at: [x, y]`; on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
 | `edges` | slide | no | `from`, `to`, `label`; its id is `from->to` |
 | `builds` | slide | no | in order; each names items by id |
 | `show` | build | no | items revealed from this build on; until then they are hidden |
@@ -54,5 +55,8 @@ slides:
   arriving (`samples/mndflow-shop.deck.yaml`).
 - **Laid out**: without `at`, mndmap places nodes in layers along the edges (`layout`); each edge
   is routed round the nodes between its ends, with room kept for its label, and ends in an arrow.
+- **Cards**: a node or a slide with a `body` holds Markdown (CommonMark and GitHub's tables and
+  lists). A node's box grows to hold it, sized by estimate; raw HTML shows as text and links keep
+  to web, mail and in-site addresses, since the app opens any deck it is given.
 - **Given**: with `at` on every node, the drawing is placed as written; edges run straight from
   node to node. A host (mndflow) hands over the same shape built from its own projection.

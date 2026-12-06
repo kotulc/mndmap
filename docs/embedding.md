@@ -23,7 +23,7 @@ export default function Deck({ source }) {
 |---|---|
 | from git | `npm i github:kotulc/mndmap#<tag>`: `prepare` builds the library on install |
 | peers | `react` and `react-dom` 18, the page's own |
-| dependencies | `@xyflow/react`, `js-yaml`, `@dagrejs/dagre`, `d3-shape`, left external for the page's bundler |
+| dependencies | `@xyflow/react`, `js-yaml`, `@dagrejs/dagre`, `d3-shape`, `marked`, left external for the page's bundler |
 | module | ESM only |
 
 ## The package
@@ -41,15 +41,28 @@ export default function Deck({ source }) {
 | `start` | 1 | the slide it opens at |
 | `hash` | `false` | keep the slide in the address's hash (`#3`), as the standalone app does |
 | `focus` | `false` | take the keyboard's focus on mount, as the standalone app does |
+| `view` | `"full"` | the view it opens in: `"full"` (full screen), `"overview"` (laid out by the player's own shape), `"grid"` or `"stack"`; a slide in the hash opens full screen |
 
 - **Size**: it fills its container; the page sets the height.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
-  Backspace, Home, End and P, and calls `preventDefault` on each, so the page's own shortcuts
+  Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.
+- **Views**: full screen and the overview share the slide: the one picked in the overview opens
+  full screen (Enter, a double click, Play from here, the bar's icon), and Esc goes back to it. The
+  overview, after mndsite's cards view, is a **stack** (a column of tiles beside the picked slide
+  drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
+  or upright), until the reader picks one of the bar's icons.
+- **Zoom**: full screen grows out of the picked slide's art and shrinks back into it, through a
+  view transition (`document.startViewTransition`); without one, or for a reader who asks for less
+  motion, it cuts. It adds `mm-zooming` to `<html>` while it runs.
+- **Attribution**: React Flow's corner mark is hidden (`hideAttribution`); React Flow is MIT. A
+  development build warns about it in the console once; production builds don't.
 - **Server rendering**: renders on a server (`renderToString`) without touching `window` or
   `document`; motion, the camera and the reader's motion setting start when it mounts.
-- **Colours**: tokens under `.mm-player`, which a page may set: `--mm-ground`, `--mm-fill`,
-  `--mm-line`, `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`.
+- **Colours**: tokens under `.mm-player`, which a page may set: `--mm-ground`, `--mm-fill`
+  (panels, tiles), `--mm-node` (a node's card, raised off the ground), `--mm-line`, `--mm-stroke`
+  (a node's border), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`. Stills take `--mm-node`
+  and `--mm-stroke` too, else a tint of the text colour.
 
 ## A deck that does not read
 

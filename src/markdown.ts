@@ -1,0 +1,29 @@
+/** A card's Markdown as HTML, for the player and the stills: raw HTML shown as text and links kept
+ *  only to safe places, since a deck may come from anywhere (the app opens any `?deck=` URL). */
+import { Marked } from "marked";
+
+
+// Web, mail and in-site addresses; anything else (`javascript:`) is dropped
+const SAFE = /^(https?:|mailto:|[/#.]|[^:]*$)/i;
+
+const marked = new Marked({
+  gfm: true,
+  async: false,
+  renderer: {
+    html: ({ text }) => escape(text),
+    link: ({ href, text }) => SAFE.test(href) ? false : escape(text),
+    image: ({ href, text }) => SAFE.test(href) ? false : escape(text),
+  },
+});
+
+
+/** `text` as HTML. */
+export function markdown(text: string): string {
+  return marked.parse(text) as string;
+}
+
+
+/** Text made safe inside HTML or SVG. */
+export function escape(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}

@@ -5,7 +5,8 @@ import { load } from "js-yaml";
 
 
 export type Kind = "box" | "file" | "actor" | "note";
-export type Node = { id: string; label: string; kind: Kind; at?: [number, number] };
+/** `body`: Markdown under the label, making the node a card of text. */
+export type Node = { id: string; label: string; body: string; kind: Kind; at?: [number, number] };
 export type Edge = { id: string; from: string; to: string; label: string };
 export type Build = { show: string[]; mark: string[]; focus: string[]; text: string };
 export type Layout = "right" | "down";
@@ -13,8 +14,9 @@ export type Layout = "right" | "down";
 /** Nodes and edges, and how they are laid out when not given. */
 export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
 
-/** A slide's sketch holds what it draws; `use` when part of it is drawn from the deck's drawing. */
-export type Slide = Sketch & { title: string; text: string; use: boolean; builds: Build[] };
+/** A slide's sketch holds what it draws; `use` when part of it is drawn from the deck's drawing;
+ *  `body`, Markdown, is its content beside the drawing, or in place of one. */
+export type Slide = Sketch & { title: string; text: string; body: string; use: boolean; builds: Build[] };
 export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[] };
 
 const KINDS: Kind[] = ["box", "file", "actor", "note"];
@@ -81,6 +83,7 @@ function slide(raw: Raw, deck: Sketch, at: string, problems: string[]): Slide {
 
   return {
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
+    body: string(raw.body, "", problems),
     layout: own.layout, use, nodes, edges, builds,
   };
 }
@@ -94,7 +97,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const id = string(node.id, `${at}.nodes[${i}].id`, problems, true);
     const kind = (KINDS.includes(node.kind as Kind) ? node.kind : "box") as Kind;
     const place = Array.isArray(node.at) && node.at.length === 2 ? node.at.map(Number) as [number, number] : undefined;
-    return { id, label: string(node.label, "", problems) || id, kind, ...(place && { at: place }) };
+    return { id, label: string(node.label, "", problems) || id, body: string(node.body, "", problems), kind, ...(place && { at: place }) };
   });
   const edges = list(raw.edges).map((e, i) => {
     const edge = object(e);
