@@ -1,0 +1,288 @@
+/* mndmap/theme.css: the mnd suite's one look (docs/suite.md), shared by mndmap, mndsite and
+   mndflow. Plain CSS, so React, Nextra and vanilla pages all take it.
+   - Tokens (--mnd-*): a host picks a theme on <html> (class `dark`, or data-theme `light`,
+     `dark`, `modern` or `neo`) and may set --mnd-hue and --mnd-sat for its accent; everything
+     else is derived. With no theme picked, the reader's light or dark is used.
+   - Parts (.mnd-*): the shell (app bar, tool buttons, drawer, panel), the card and the chip. */
+
+
+/* Light, the default: neutral greys, the accent from the hue */
+:root {
+  color-scheme: light;
+  --mnd-hue: 212deg;
+  --mnd-sat: 100%;
+  --mnd-ground: #fff;
+  --mnd-surface: #fff;
+  --mnd-ink: #111827;
+  --mnd-dim: #6b7280;
+  --mnd-faint: #9ca3af;
+  --mnd-accent: hsl(var(--mnd-hue) var(--mnd-sat) 45%);
+  --mnd-accent-strong: hsl(var(--mnd-hue) var(--mnd-sat) 39%);
+  --mnd-id-l: .6;
+
+  /* Type: one sans for prose and labels, one mono for code and ids; a fixed scale */
+  --mnd-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mnd-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  --mnd-font: var(--mnd-sans);
+  --mnd-text-xs: 12px;
+  --mnd-text-sm: 13px;
+  --mnd-text-base: 15px;
+  --mnd-text-md: 17px;
+  --mnd-text-lg: 20px;
+  --mnd-text-xl: 24px;
+  --mnd-text-2xl: 30px;
+
+  /* Shape and room */
+  --mnd-radius-sm: 6px;
+  --mnd-radius: 8px;
+  --mnd-radius-lg: 12px;
+  --mnd-space-1: 4px;
+  --mnd-space-2: 8px;
+  --mnd-space-3: 12px;
+  --mnd-space-4: 16px;
+  --mnd-space-5: 24px;
+  --mnd-space-6: 32px;
+  --mnd-header: 64px;
+  --mnd-target: 32px;
+}
+
+/* Dark */
+:root:is(.dark, [data-theme="dark"]) {
+  color-scheme: dark;
+  --mnd-ground: #111;
+  --mnd-surface: #181818;
+  --mnd-ink: #ededed;
+  --mnd-dim: #8a8a8a;
+  --mnd-faint: #737373;
+  --mnd-accent: hsl(var(--mnd-hue) var(--mnd-sat) 60%);
+  --mnd-accent-strong: hsl(var(--mnd-hue) var(--mnd-sat) 70%);
+  --mnd-id-l: .72;
+}
+
+/* No theme picked: the reader's own */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light, .dark, [data-theme]) {
+    color-scheme: dark;
+    --mnd-ground: #111;
+    --mnd-surface: #181818;
+    --mnd-ink: #ededed;
+    --mnd-dim: #8a8a8a;
+    --mnd-faint: #737373;
+    --mnd-accent: hsl(var(--mnd-hue) var(--mnd-sat) 60%);
+    --mnd-accent-strong: hsl(var(--mnd-hue) var(--mnd-sat) 70%);
+    --mnd-id-l: .72;
+  }
+}
+
+/* Modern: cyanotype blues */
+:root[data-theme="modern"] {
+  color-scheme: dark;
+  --mnd-ground: oklch(.225 .0225 245);
+  --mnd-surface: oklch(.275 .02625 245);
+  --mnd-ink: oklch(.945 .04 245);
+  --mnd-dim: oklch(.68 .0525 245);
+  --mnd-faint: oklch(.545 .045 245);
+  --mnd-accent: oklch(.86 .13 230);
+  --mnd-accent-strong: color-mix(in oklch, var(--mnd-accent), var(--mnd-ink) 25%);
+  --mnd-id-l: .72;
+}
+
+/* Neo: retro greens, set in mono */
+:root[data-theme="neo"] {
+  color-scheme: dark;
+  --mnd-ground: oklch(.145 .015 160);
+  --mnd-surface: oklch(.195 .0175 160);
+  --mnd-ink: oklch(.88 .05 160);
+  --mnd-dim: oklch(.65 .035 160);
+  --mnd-faint: oklch(.50 .03 160);
+  --mnd-accent: oklch(.80 .19 150);
+  --mnd-accent-strong: color-mix(in oklch, var(--mnd-accent), var(--mnd-ink) 25%);
+  --mnd-font: var(--mnd-mono);
+  --mnd-id-l: .72;
+}
+
+/* Derived in every theme: steps of ink over the ground, the accent's wash, eight identity hues
+   (the second four darker, so all eight stay apart under colour blindness) */
+:root {
+  --mnd-fill: color-mix(in oklab, var(--mnd-ink) 4%, var(--mnd-ground));
+  --mnd-raised: color-mix(in oklab, var(--mnd-ink) 8%, var(--mnd-ground));
+  --mnd-line: color-mix(in oklab, var(--mnd-ink) 16%, var(--mnd-ground));
+  --mnd-stroke: color-mix(in oklab, var(--mnd-ink) 32%, var(--mnd-ground));
+  --mnd-wash: color-mix(in oklab, var(--mnd-accent) 10%, var(--mnd-ground));
+  --mnd-id-1: oklch(var(--mnd-id-l) .14 210);
+  --mnd-id-2: oklch(var(--mnd-id-l) .14 25);
+  --mnd-id-3: oklch(var(--mnd-id-l) .14 290);
+  --mnd-id-4: oklch(var(--mnd-id-l) .14 100);
+  --mnd-id-5: oklch(calc(var(--mnd-id-l) - .18) .14 165);
+  --mnd-id-6: oklch(calc(var(--mnd-id-l) - .18) .14 340);
+  --mnd-id-7: oklch(calc(var(--mnd-id-l) - .18) .14 250);
+  --mnd-id-8: oklch(calc(var(--mnd-id-l) - .18) .14 60);
+}
+
+/* A finger's target where the pointer is one */
+@media (pointer: coarse) {
+  :root { --mnd-target: 40px; }
+}
+
+
+/* The app bar: identity on the left, tools on the right */
+.mnd-appbar {
+  display: flex;
+  align-items: center;
+  gap: var(--mnd-space-4);
+  height: var(--mnd-header);
+  padding: 0 var(--mnd-space-5);
+  border-bottom: 1px solid var(--mnd-line);
+  background: var(--mnd-ground);
+  color: var(--mnd-ink);
+  font: 600 var(--mnd-text-md)/1 var(--mnd-font);
+}
+
+.mnd-appbar > .mnd-identity {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--mnd-space-3);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mnd-identity .mnd-where { color: var(--mnd-dim); font-weight: 400; font-size: var(--mnd-text-sm); }
+.mnd-tools { display: flex; align-items: center; gap: var(--mnd-space-1); }
+
+/* A tool: an icon button, quiet until pointed at, pressed in the accent */
+.mnd-tool {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--mnd-target);
+  height: var(--mnd-target);
+  padding: 0 var(--mnd-space-2);
+  border: none;
+  border-radius: var(--mnd-radius-sm);
+  background: none;
+  color: var(--mnd-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mnd-tool:hover { background: var(--mnd-fill); color: var(--mnd-ink); }
+.mnd-tool[aria-pressed="true"] { background: var(--mnd-wash); color: var(--mnd-accent); }
+.mnd-tool:focus-visible { outline: 2px solid var(--mnd-accent); outline-offset: 1px; }
+
+
+/* The card: one anatomy for a node, a slide's tile, a page's section and a tray's row.
+   An identity edge on the left, a head (icon, title, a quiet meta word), then the body */
+.mnd-card {
+  --mnd-card-id: var(--mnd-stroke);
+  --mnd-card-border: var(--mnd-line);
+  --mnd-card-width: 1px;
+  --mnd-card-style: solid;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mnd-space-2);
+  padding: var(--mnd-space-3) var(--mnd-space-4);
+  border: var(--mnd-card-width) var(--mnd-card-style) var(--mnd-card-border);
+  border-left: 3px solid var(--mnd-card-id);
+  border-radius: var(--mnd-radius);
+  background: var(--mnd-fill);
+  color: var(--mnd-ink);
+  font: var(--mnd-text-base)/1.45 var(--mnd-font);
+}
+
+.mnd-card-head { display: flex; align-items: center; gap: var(--mnd-space-2); min-width: 0; }
+.mnd-card-icon { flex: none; width: 16px; height: 16px; color: var(--mnd-dim); }
+
+.mnd-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mnd-card-meta { flex: none; color: var(--mnd-dim); font-size: var(--mnd-text-xs); }
+.mnd-card-body { color: var(--mnd-dim); font-size: var(--mnd-text-sm); }
+.mnd-card-body :first-child { margin-top: 0; }
+.mnd-card-body :last-child { margin-bottom: 0; }
+.mnd-card code, .mnd-card .mnd-id { font-family: var(--mnd-mono); font-size: .92em; }
+
+/* Picked: raised, ringed in the accent */
+.mnd-card:is([aria-current="true"], [aria-selected="true"], .mnd-picked) {
+  border-color: var(--mnd-accent);
+  background: var(--mnd-raised);
+  box-shadow: 0 0 0 1px var(--mnd-accent);
+}
+
+/* Identity hues, by class */
+.mnd-id-1 { --mnd-card-id: var(--mnd-id-1); }
+.mnd-id-2 { --mnd-card-id: var(--mnd-id-2); }
+.mnd-id-3 { --mnd-card-id: var(--mnd-id-3); }
+.mnd-id-4 { --mnd-card-id: var(--mnd-id-4); }
+.mnd-id-5 { --mnd-card-id: var(--mnd-id-5); }
+.mnd-id-6 { --mnd-card-id: var(--mnd-id-6); }
+.mnd-id-7 { --mnd-card-id: var(--mnd-id-7); }
+.mnd-id-8 { --mnd-card-id: var(--mnd-id-8); }
+
+
+/* A chip: a label, a target's height on touch */
+.mnd-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 var(--mnd-space-2);
+  border: 1px solid var(--mnd-line);
+  border-radius: 999px;
+  background: var(--mnd-fill);
+  color: var(--mnd-dim);
+  font: var(--mnd-text-xs)/1 var(--mnd-font);
+}
+
+@media (pointer: coarse) {
+  .mnd-chip { min-height: 32px; padding: 0 var(--mnd-space-3); }
+}
+
+
+/* The shell: the app bar over a nav, the content and a panel. Wide: all three side by side.
+   Under 980px or upright: the panel drops below the content. Under 768px: the nav becomes a
+   drawer (.mnd-open shows it) */
+.mnd-shell {
+  display: grid;
+  grid-template: "header header header" auto "nav main panel" minmax(0, 1fr) / minmax(0, 260px) minmax(0, 1fr) minmax(0, 320px);
+  height: 100dvh;
+  background: var(--mnd-ground);
+  color: var(--mnd-ink);
+  font: var(--mnd-text-base)/1.5 var(--mnd-font);
+}
+
+.mnd-shell > .mnd-appbar { grid-area: header; }
+.mnd-shell > .mnd-nav { grid-area: nav; overflow: auto; border-right: 1px solid var(--mnd-line); }
+.mnd-shell > .mnd-main { grid-area: main; min-width: 0; min-height: 0; overflow: auto; }
+.mnd-shell > .mnd-panel { grid-area: panel; overflow: auto; border-left: 1px solid var(--mnd-line); background: var(--mnd-fill); }
+
+@media (max-width: 980px), (orientation: portrait) {
+  .mnd-shell {
+    grid-template: "header header" auto "nav main" minmax(0, 1fr) "nav panel" minmax(0, 38%) / minmax(0, 240px) minmax(0, 1fr);
+  }
+  .mnd-shell > .mnd-panel { border-left: none; border-top: 1px solid var(--mnd-line); }
+}
+
+@media (max-width: 768px) {
+  .mnd-shell { grid-template: "header" auto "main" minmax(0, 1fr) "panel" auto / minmax(0, 1fr); }
+  .mnd-shell > .mnd-panel { max-height: 45dvh; }
+  .mnd-shell > .mnd-nav {
+    position: fixed;
+    inset: var(--mnd-header) 0 0 0;
+    z-index: 20;
+    display: none;
+    border: none;
+    background: var(--mnd-ground);
+  }
+  .mnd-shell.mnd-open > .mnd-nav { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mnd-card, .mnd-tool { transition: none; }
+}

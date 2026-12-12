@@ -8,6 +8,7 @@ import { readPage } from "../page";
 import { Player } from "../player/Player";
 import { Problems } from "../player/Problems";
 import sample from "../../samples/mndsite.md?raw";
+import "../theme.css";
 import "../style.css";
 
 

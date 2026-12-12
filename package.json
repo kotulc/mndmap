@@ -8,13 +8,15 @@
       "types": "./dist/lib/index.d.ts",
       "import": "./dist/lib/mndmap.js"
     },
-    "./style.css": "./dist/lib/style.css"
+    "./style.css": "./dist/lib/style.css",
+    "./theme.css": "./src/theme.css"
   },
   "bin": {
     "mndmap": "./dist/lib/cli.js"
   },
   "files": [
-    "dist/lib"
+    "dist/lib",
+    "src/theme.css"
   ],
   "sideEffects": [
     "*.css"

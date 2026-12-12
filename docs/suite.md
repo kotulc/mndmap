@@ -30,12 +30,13 @@ on the `unify-presentation` branches. mndmap's session leads it.
 
 | Part | Rule |
 |---|---|
-| tokens | one set, `--mnd-*` (ground, surface, ink, dim, line, accent, hues; type scale; radii; spacing), in light and dark. The `--mm-*` tokens become aliases, then go |
+| tokens | `mndmap/theme.css`: one set, `--mnd-*` (ground, surface, ink, dim, faint, accent; fill, raised, line, stroke, wash derived from ink over ground; identity hues `--mnd-id-1..8`; type scale `--mnd-text-xs..2xl`; radii; spacing; `--mnd-target`), in four themes picked on `<html>`: light (default), `.dark` or `data-theme="dark"`, `modern`, `neo`; with none picked, the reader's own. A host sets only `--mnd-hue`/`--mnd-sat` for its accent. The player's `--mm-*` follow them when present |
 | source | mndsite's current look is the base: mndflow and the player take it on |
-| shell | a header (identity left, tools right), a side nav that is a drawer on narrow screens, a content area, an optional side panel that drops below or into a sheet on narrow screens |
-| cards | one card for node, slide tile, page section and tray item: the same header, icon place, type and padding |
+| shell | `.mnd-shell` > `.mnd-appbar` (`.mnd-identity`, `.mnd-where`, `.mnd-tools` of `.mnd-tool`), `.mnd-nav`, `.mnd-main`, `.mnd-panel`. Wide: nav, main, panel side by side; under 980px or upright: the panel below; under 768px: one column, the nav a drawer (`.mnd-open`). A host whose chrome is a framework's (Nextra) styles it to the tokens instead |
+| cards | `.mnd-card`: an identity edge on the left (`.mnd-id-1..8`), a head (`.mnd-card-icon` left, `.mnd-card-title`, `.mnd-card-meta` right), `.mnd-card-body`; picked: `.mnd-picked` or `aria-current`/`aria-selected`. The whole border is the host's to encode (`--mnd-card-border`, `-width`, `-style`: mndflow's families, weights and dashes). Chips: `.mnd-chip` |
 | vocabulary | roles, icons, heads, hues and dashes come only from `@mnd/glyphs` |
-| fonts | one sans for prose and labels, one mono for code and ids, across all three |
+| fonts | `--mnd-sans` for prose and labels, `--mnd-mono` for code and ids; `--mnd-font` is the body's (mono only in `neo`) |
+| sample | `samples/theme.html` on the dev server (`?theme=modern`): every part in every theme |
 
 
 ## Screens
@@ -56,7 +57,7 @@ on the `unify-presentation` branches. mndmap's session leads it.
 | # | Work | Done when |
 |---|---|---|
 | 0 | mndflow embeds `Player` from git; mndmap takes glyphs 0.2.0; both other sessions send an inventory of their chrome (tokens, fonts, breakpoints, shell parts) | mndflow's s10sonnet tours play through mndmap |
-| 1 | mndmap writes the token set and the shell from mndsite's look, and the one card | `mndmap/style.css` and `Shell` export, seen in all three screens |
+| 1 | mndmap writes the token set and the shell from mndsite's look, and the one card: done 2026-12-12 (CSS only: mndsite's chrome is Nextra's and its cards view vanilla JS) | `mndmap/theme.css` exported, seen in all three screens and four themes |
 | 2 | mndsite and mndflow take the tokens, shell and card; their own duplicates go | one look across the three, side by side |
 | 3 | phones and touch in the player, overview and published sites | the screens table holds everywhere |
 | 4 | polish and review: docs current, samples published | ready for the user's review; nothing merged to main |

@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- The suite's look on one page (src/theme.css): the shell, cards and chips, in any theme
+     (?theme=light|dark|modern|neo). Open it from the dev server: /samples/theme.html -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mnd suite: theme</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../src/theme.css" />
+    <script>
+      const theme = new URLSearchParams(location.search).get("theme");
+      if (theme) document.documentElement.dataset.theme = theme;
+    </script>
+    <style>
+      body { margin: 0; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--mnd-space-4); padding: var(--mnd-space-5); }
+      .mnd-nav ul, .mnd-panel ul { list-style: none; margin: 0; padding: var(--mnd-space-4); }
+      .mnd-nav a { display: flex; align-items: center; min-height: var(--mnd-target); color: var(--mnd-dim); text-decoration: none; }
+      .mnd-panel h3 { margin: 0 0 var(--mnd-space-2); font-size: var(--mnd-text-sm); color: var(--mnd-dim); }
+      .chips { display: flex; flex-wrap: wrap; gap: var(--mnd-space-1); }
+    </style>
+  </head>
+  <body>
+    <div class="mnd-shell" id="shell">
+      <header class="mnd-appbar">
+        <button class="mnd-tool" aria-label="Menu" onclick="shell.classList.toggle('mnd-open')">☰</button>
+        <span class="mnd-identity">mnd suite <span class="mnd-where">theme</span></span>
+        <span class="mnd-tools">
+          <button class="mnd-tool" aria-pressed="true">▦</button>
+          <button class="mnd-tool">◐</button>
+        </span>
+      </header>
+      <nav class="mnd-nav"><ul>
+        <li><a href="#">About</a></li><li><a href="#">Decks</a></li><li><a href="#">Format</a></li>
+      </ul></nav>
+      <main class="mnd-main">
+        <div class="grid">
+          <article class="mnd-card mnd-id-1 mnd-picked">
+            <div class="mnd-card-head"><svg class="mnd-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M7 5h7l3.5 3.5V19H7zM14 5v3.5h3.5"/></svg>
+              <span class="mnd-card-title">Markdown folder</span><span class="mnd-card-meta">file</span></div>
+            <div class="mnd-card-body">The pages a site is built from, in the folder's order.</div>
+          </article>
+          <article class="mnd-card mnd-id-2">
+            <div class="mnd-card-head"><span class="mnd-card-title">Ingest</span><span class="mnd-card-meta">3 steps</span></div>
+            <div class="mnd-card-body">Reads <code>mndsite.yaml</code> and writes each page as MDX.</div>
+          </article>
+          <article class="mnd-card mnd-id-5" style="--mnd-card-style: dashed; --mnd-card-border: var(--mnd-stroke)">
+            <div class="mnd-card-head"><span class="mnd-card-title">Card processor</span><span class="mnd-card-meta">external</span></div>
+            <div class="mnd-card-body">A dashed border: outside the system drawn.</div>
+          </article>
+          <article class="mnd-card mnd-id-7">
+            <div class="mnd-card-head"><span class="mnd-card-title">A very long title that has to give way</span><span class="mnd-card-meta">page</span></div>
+            <div class="mnd-card-body"><div class="chips"><span class="mnd-chip">guide</span><span class="mnd-chip">decks</span></div></div>
+          </article>
+        </div>
+      </main>
+      <aside class="mnd-panel"><ul>
+        <li><h3>On this page</h3></li><li>Tokens</li><li>Cards</li><li>Shell</li>
+      </ul></aside>
+    </div>
+  </body>
+</html>

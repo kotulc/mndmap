@@ -1,19 +1,20 @@
 /* The player: a bar above full screen (the stage and the slide's caption below it) or the
-   overview, filling its container (the page sets the height). Colours are tokens (--mm-*) a page may set; dark by default, light for a
-   reader who prefers it. */
+   overview, filling its container (the page sets the height). Colours are tokens (--mm-*) a page may set;
+   each follows the suite's (--mnd-*, mndmap/theme.css) when the page has them, else dark by
+   default and light for a reader who prefers it. */
 
 .mm-player {
-  --mm-ground: oklch(.17 .012 250);
-  --mm-fill: oklch(.21 .014 250);
-  --mm-line: oklch(.38 .02 250);
-  --mm-ink: oklch(.94 .01 250);
-  --mm-dim: oklch(.68 .02 250);
-  --mm-accent: oklch(.78 .14 230);
+  --mm-ground: var(--mnd-ground, oklch(.17 .012 250));
+  --mm-fill: var(--mnd-fill, oklch(.21 .014 250));
+  --mm-line: var(--mnd-line, oklch(.38 .02 250));
+  --mm-ink: var(--mnd-ink, oklch(.94 .01 250));
+  --mm-dim: var(--mnd-dim, oklch(.68 .02 250));
+  --mm-accent: var(--mnd-accent, oklch(.78 .14 230));
   /* A node and its border follow the ink over the ground (as mndsite's cards do), so a host that
      sets only those gets matching nodes */
   --mm-node: color-mix(in oklch, var(--mm-ink) 8%, var(--mm-ground));
   --mm-stroke: color-mix(in oklch, var(--mm-ink) 32%, var(--mm-ground));
-  --mm-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mm-font: var(--mnd-font, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -33,12 +34,12 @@
 
 @media (prefers-color-scheme: light) {
   .mm-player {
-    --mm-ground: oklch(.965 .005 250);
-    --mm-fill: oklch(.985 .003 250);
-    --mm-line: oklch(.82 .01 250);
-    --mm-ink: oklch(.25 .02 250);
-    --mm-dim: oklch(.5 .02 250);
-    --mm-accent: oklch(.55 .16 250);
+    --mm-ground: var(--mnd-ground, oklch(.965 .005 250));
+    --mm-fill: var(--mnd-fill, oklch(.985 .003 250));
+    --mm-line: var(--mnd-line, oklch(.82 .01 250));
+    --mm-ink: var(--mnd-ink, oklch(.25 .02 250));
+    --mm-dim: var(--mnd-dim, oklch(.5 .02 250));
+    --mm-accent: var(--mnd-accent, oklch(.55 .16 250));
   }
 }
 
