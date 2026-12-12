@@ -28,7 +28,7 @@ export function Card({ data }: NodeProps<CardNode>) {
         {data.kind && <small className="mm-kind">{data.kind}</small>}
         <span className="mm-label">
           <svg className="mm-icon" viewBox={`0 0 ${GRID} ${GRID}`} aria-hidden><path d={data.icon} /></svg>
-          {data.label}
+          <span className="mm-name">{data.label}</span>
         </span>
       </div>
       {html && <div className="mm-body" dangerouslySetInnerHTML={{ __html: html }} />}

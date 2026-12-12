@@ -260,8 +260,11 @@
    and name on the left, the kind's word on the right, an identity edge in its hue; a holder's head
    is one short line */
 .mm-card.mm-given { place-items: stretch; align-content: start; padding: 6px 8px; font-size: 13px; }
-.mm-given .mm-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* The name wins: when both don't fit, the kind's word wraps out of sight onto a hidden second line,
+   and only a name standing alone is cut */
+.mm-given .mm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0; max-height: 20px; overflow: hidden; }
 .mm-given .mm-label { min-width: 0; overflow: hidden; white-space: nowrap; }
+.mm-given .mm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mm-given .mm-kind { order: 1; margin-left: auto; font-size: 11px; white-space: nowrap; }
 .mm-card.mm-given.mm-hued { border-left-width: 3px; }
 .mm-given .mm-icon { width: 14px; height: 14px; }

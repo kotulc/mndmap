@@ -112,7 +112,7 @@ slides:
   its cards' text at mndflow's sizes (13px, kind 11px). An unlabelled node a pixel or two wide is a point (a
   port, a lifeline's end): only an edge's anchor.
 - **Given cards** (a node with `w` and `h`) draw the suite card's head row: icon and label on the
-  left, `kind` on the right, a left edge in its `hue`; laid-out cards centre their label under
+  left, `kind` on the right (dropped first when both don't fit: the name wins), a left edge in its `hue`; laid-out cards centre their label under
   `kind`.
 - **Wells** (mndflow's map chips): `well: { top, tiles }` draws tiles inside a node, in the room
   from `top` px to its foot, inset 8px a side. A tile has `id`, `label`, `x`, `y`, `w`, `h` (shares,

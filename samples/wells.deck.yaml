@@ -33,5 +33,7 @@ slides:
           tiles:
             - { id: check, label: Check, x: 0, y: 0, w: 0.5, h: 0.5, role: block, hue: 290 }
             - { id: flip, label: Flip, x: 0.55, y: 0, w: 0.45, h: 0.5, role: block, hue: 290, grade: 2 }
+      - { id: cron, label: Cron job, role: actor, kind: actor, at: [0, 300], w: 90, h: 60 }
+      - { id: db, label: Database, role: block, kind: database, at: [110, 300], w: 80, h: 60 }
     edges:
       - { from: system, to: alerts, label: triggers }
