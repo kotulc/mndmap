@@ -16,6 +16,8 @@ import { useMorph } from "./motion";
 // How long a slide's move and the camera's take, and the room kept round what it fits
 const MOVE = 900;
 const PADDING = 0.18;
+// How much larger a drawing must draw down than right before it turns
+const BIAS = 1.1;
 // The most the camera zooms in, so a small focus never fills the stage with one card
 const ZOOM = 1.5;
 
@@ -31,10 +33,16 @@ const PRO = { hideAttribution: true };
 
 
 export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
-  // A laid-out drawing runs down an upright stage (a phone held up), else right
-  const upright = useStore((s) => s.height > s.width);
-  const shared = useMemo(() => place(drawing, undefined, upright), [drawing, upright]);
-  const { boxes: target, routes } = useMemo(() => place(slide, shared, upright), [slide, shared, upright]);
+  // A laid-out drawing (`auto`) runs whichever way draws it larger on this stage: down on a phone
+  // held up, else right
+  const width = useStore((s) => s.width);
+  const height = useStore((s) => s.height);
+  const ways = useMemo(() => [false, true].map((up) => {
+    const shared = place(drawing, undefined, up);
+    return { shared, ...place(slide, shared, up) };
+  }), [slide, drawing]);
+  const upright = scale(ways[1]!.boxes, width, height) > scale(ways[0]!.boxes, width, height) * BIAS;
+  const { boxes: target, routes } = ways[upright ? 1 : 0]!;
   const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
   const items = useRef(new Map<string, Item>());
   for (const n of slide.nodes) items.current.set(n.id, n);
@@ -94,6 +102,16 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
       zoomOnPinch zoomOnDoubleClick
       preventScrolling={false} minZoom={0.1} proOptions={PRO} />
   </>);
+}
+
+
+/** The scale `boxes` fit a `width` by `height` stage at; 0 before the stage is measured. */
+function scale(boxes: Map<string, Box>, width: number, height: number): number {
+  const all = [...boxes.values()];
+  if (!all.length || !width || !height) return 0;
+  const w = Math.max(...all.map((b) => b.x + b.w)) - Math.min(...all.map((b) => b.x));
+  const h = Math.max(...all.map((b) => b.y + b.h)) - Math.min(...all.map((b) => b.y));
+  return Math.min(width / w, height / h);
 }
 
 

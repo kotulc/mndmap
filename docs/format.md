@@ -79,7 +79,7 @@ slides:
 | `pace` | deck | no | seconds between builds while playing; default 1.7; `0` only moves on a key |
 | `text` | slide, build | no | one line: under the slide's title as it opens, then each build's |
 | `body` | slide | no | Markdown: the slide's content, in the overview's panel and its page; on full screen only when it draws nothing |
-| `layout` | slide | no | `auto` (default: right on a wide stage, down on an upright one, right in stills), `right` or `down`: mndmap lays the drawing out in layers |
+| `layout` | slide | no | `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
 | `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `hue` (0–360, tints it), `parent` (the node holding it, drawn under it), `at: [x, y]`, `w`, `h` (its size, else estimated from its text); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
 | `edges` | slide | no | `from`, `to`, `label`, `type` (its relation's name), `heads: [start, end]` (vocabulary head shapes or `none`; default `[none, arrow]`), `dash` (`dashed`, `dotted`), `hue`, `flow: true` (a dataflow: a datum travels it when its build plays), `points: [[x, y], …]` (its line, end to end), `label_at: [x, y]`; its id is `id` when given, else `from->to`, or `from->to: label` for a pair drawn again |
 | `builds` | slide | no | in order; each names items by id |

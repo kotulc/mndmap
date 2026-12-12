@@ -292,6 +292,10 @@
 .mm-body > :last-child { margin-bottom: 0; }
 .mm-body ul, .mm-body ol { padding-left: 1.2em; }
 
+/* Markdown's lists keep their marks under a host's reset (Tailwind's preflight drops them) */
+.mm-player :is(.mm-body, .mm-slide-body, .mm-panel-body, .mm-tile) ul { list-style: disc; padding-left: 1.4em; }
+.mm-player :is(.mm-body, .mm-slide-body, .mm-panel-body, .mm-tile) ol { list-style: decimal; padding-left: 1.4em; }
+
 .mm-player .react-flow__edge-text {
   font-size: 16px;
 }
@@ -329,7 +333,7 @@
 
 /* While a build lights anything, the rest steps back; what earlier builds lit stays softly accented */
 .mm-player .react-flow__node.mm-unlit,
-.mm-player .react-flow__edge.mm-unlit { opacity: .35; }
+.mm-player .react-flow__edge.mm-unlit { opacity: .5; }
 
 .mm-player .react-flow__node.mm-past .mm-card { border-color: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-stroke)); }
 .mm-player .react-flow__edge.mm-past path:not(.mm-now) { stroke: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-line)); }
