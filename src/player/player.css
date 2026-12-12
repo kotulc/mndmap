@@ -47,6 +47,12 @@
   outline: none;
 }
 
+/* Every control the player draws shows the keyboard where it is, in the accent */
+.mm-player button:focus-visible {
+  outline: 2px solid var(--mm-accent);
+  outline-offset: 2px;
+}
+
 .mm-player:focus-visible {
   outline: 2px solid var(--mm-accent);
   outline-offset: -2px;

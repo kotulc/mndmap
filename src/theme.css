@@ -6,7 +6,9 @@
    - Parts (.mnd-*): the shell (app bar, tool buttons, drawer, panel), the card and the chip. */
 
 
-/* Light, the default: neutral greys, the accent from the hue */
+/* Light, the default: neutral greys, the accent from the hue. Contrast (WCAG AA, 4.5:1): ink, dim
+   and accent hold it on ground, fill and raised in every theme; faint does not, so it is for
+   lines, rules and disabled things, never for text a reader needs */
 :root {
   color-scheme: light;
   --mnd-hue: 212deg;
@@ -14,10 +16,10 @@
   --mnd-ground: #fff;
   --mnd-surface: #fff;
   --mnd-ink: #111827;
-  --mnd-dim: #6b7280;
+  --mnd-dim: #5f6675;
   --mnd-faint: #9ca3af;
-  --mnd-accent: hsl(var(--mnd-hue) var(--mnd-sat) 45%);
-  --mnd-accent-strong: hsl(var(--mnd-hue) var(--mnd-sat) 39%);
+  --mnd-accent: hsl(var(--mnd-hue) var(--mnd-sat) 42%);
+  --mnd-accent-strong: hsl(var(--mnd-hue) var(--mnd-sat) 36%);
   --mnd-id-l: .6;
 
   /* Type: one sans for prose and labels, one mono for code and ids; a fixed scale */
@@ -215,6 +217,9 @@
   background: var(--mnd-raised);
   box-shadow: 0 0 0 1px var(--mnd-accent);
 }
+
+/* A card or chip a reader can reach by key shows where the keyboard is */
+:is(.mnd-card, .mnd-chip):focus-visible { outline: 2px solid var(--mnd-accent); outline-offset: 2px; }
 
 /* Identity hues, by class */
 .mnd-id-1 { --mnd-card-id: var(--mnd-id-1); }
