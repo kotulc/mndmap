@@ -52,8 +52,8 @@ export default function Deck({ source }) {
   than a fixed height: `aspect-ratio: 16 / 10` on a wide page, `3 / 4` under 640px wide
   (`max-height: 85vh` on both), so a phone held up gets an upright stage, where a laid-out drawing
   runs down.
-- **Touch**: a sideways swipe on the stage steps (it sets `touch-action: pan-y`, so the page still
-  scrolls); a pinch or a double tap zooms the drawing (a drawing given wide stays readable on a
+- **Touch**: a sideways swipe on the stage steps (a finger or a pen; a mouse drag selects text) (it sets `touch-action: pan-y`, so the page still
+  scrolls); a pinch, a double tap or a double click zooms the drawing (up to 4x) (a drawing given wide stays readable on a
   phone; the next step frames it again); back and next buttons sit by the steps; the bar's buttons
   are `--mnd-target`. A laid-out drawing runs whichever way draws it larger (down on a phone held up); a given one (`at`) is drawn as
   given. Nodes take no focus: they are not targets.

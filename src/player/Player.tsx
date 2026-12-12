@@ -135,7 +135,6 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   };
   // A sideways swipe on the stage steps on or back
   const touched = useRef<{ x: number; y: number }>();
-  const fingers = useRef(0);
   const swiped = (e: PointerEvent) => {
     const from = touched.current;
     touched.current = undefined;
@@ -179,17 +178,13 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // Full screen: the stage (the drawing alone, kept clean; a slide that draws nothing shows its
   // body instead), the caption under it
   const told = !slide.nodes.length && !!slide.body;
-  // A second finger makes it a pinch, not a swipe
+  // Only a finger or a pen swipes (a mouse drag selects text); a second finger makes it a pinch
   const down = (e: PointerEvent) => {
-    fingers.current += 1;
-    touched.current = fingers.current === 1 ? { x: e.clientX, y: e.clientY } : undefined;
+    touched.current = e.isPrimary && e.pointerType !== "mouse" ? { x: e.clientX, y: e.clientY } : undefined;
   };
-  const up = (e: PointerEvent) => {
-    fingers.current = Math.max(0, fingers.current - 1);
-    swiped(e);
-  };
+  const up = (e: PointerEvent) => { if (e.isPrimary) swiped(e); };
   const stage = <div className="mm-full" onPointerDown={down} onPointerUp={up}
-    onPointerCancel={() => { fingers.current = 0; touched.current = undefined; }}>
+    onPointerCancel={() => { touched.current = undefined; }}>
     <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
       {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
       {slide.nodes.length > 0 && <div className="mm-flow">

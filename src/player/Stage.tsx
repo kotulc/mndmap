@@ -3,7 +3,7 @@
  *  focus. The reader only watches: nothing is dragged or picked; a pinch or a double tap zooms in
  *  (a drawing given wide stays readable on a phone), and the next step frames it again. */
 import { getViewportForBounds, Position, ReactFlow, useReactFlow, useStore, type NodeHandle } from "@xyflow/react";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, type MouseEvent, type PointerEvent } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
 import { dashes, head, icon, marker, shape, tint } from "../glyphs";
@@ -18,6 +18,9 @@ const MOVE = 900;
 const PADDING = 0.18;
 // How much larger a drawing must draw down than right before it turns
 const BIAS = 1.1;
+// The most a reader's pinch zooms in, and how soon a second tap makes a double tap, in ms
+const TOUCH_ZOOM = 4;
+const TAP = 300;
 // The most the camera zooms in, so a small focus never fills the stage with one card
 const ZOOM = 1.5;
 
@@ -100,13 +103,85 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");
 
   useCamera(target, frame, still ? 0 : MOVE);
-  return (<>
+  const touch = useTouch();
+  return (<div className="mm-touch" {...touch}>
     <svg className="mm-markers" aria-hidden><defs dangerouslySetInnerHTML={{ __html: markers }} /></svg>
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
       elementsSelectable={false} nodesFocusable={false} edgesFocusable={false} panOnDrag={false} zoomOnScroll={false}
-      zoomOnPinch zoomOnDoubleClick
+      zoomOnPinch={false} zoomOnDoubleClick={false}
       preventScrolling={false} minZoom={0.1} proOptions={PRO} />
-  </>);
+  </div>);
+}
+
+
+/** Zoom by hand: two fingers pinch the drawing about their middle, a double tap or a double click
+ *  zooms in there (React Flow takes no touch while the pane does not pan, and panning would fight
+ *  the player's swipe); the next step frames it again. */
+function useTouch() {
+  const { getViewport, setViewport } = useReactFlow();
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ span: number; from: ReturnType<typeof getViewport> }>();
+  const tapped = useRef(0);
+  // This touch: where it began, and whether it grew into a pinch; when the last one ended
+  const began = useRef<{ x: number; y: number; many: boolean }>();
+  const touched = useRef(-Infinity);
+
+  // A point in the stage's own coordinates
+  const at = (e: PointerEvent) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  };
+  // Zoom to `zoom` keeping the stage point `mid` where it is, from the viewport `from`
+  const zoomAbout = (mid: { x: number; y: number }, zoom: number, from = getViewport(), ms = 0) => {
+    const k = Math.min(TOUCH_ZOOM, Math.max(0.1, zoom)) / from.zoom;
+    setViewport({ x: mid.x - (mid.x - from.x) * k, y: mid.y - (mid.y - from.y) * k, zoom: from.zoom * k }, { duration: ms });
+  };
+  const two = () => [...fingers.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+  const span = () => { const [a, b] = two(); return Math.hypot(a.x - b.x, a.y - b.y); };
+
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      fingers.current.set(e.pointerId, at(e));
+      if (fingers.current.size === 1) began.current = { ...at(e), many: false };
+      if (fingers.current.size === 2) {
+        pinch.current = { span: span(), from: getViewport() };
+        if (began.current) began.current.many = true;
+      }
+    },
+    onPointerMove: (e: PointerEvent) => {
+      if (!fingers.current.has(e.pointerId)) return;
+      fingers.current.set(e.pointerId, at(e));
+      const p = pinch.current;
+      if (!p || fingers.current.size !== 2) return;
+      const [a, b] = two();
+      zoomAbout({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, p.from.zoom * span() / p.span, p.from);
+    },
+    onPointerUp: (e: PointerEvent) => {
+      if (!fingers.current.delete(e.pointerId)) return;
+      if (fingers.current.size < 2) pinch.current = undefined;
+      if (fingers.current.size) return;
+      touched.current = e.timeStamp;
+      // A tap is one finger that barely moved; a second soon after the first doubles the zoom there
+      const p = at(e);
+      const b = began.current;
+      if (!b || b.many || Math.hypot(p.x - b.x, p.y - b.y) > 10) return;
+      if (e.timeStamp - tapped.current < TAP) {
+        tapped.current = 0;
+        zoomAbout(p, getViewport().zoom * 2, undefined, 300);
+      } else tapped.current = e.timeStamp;
+    },
+    onPointerCancel: (e: PointerEvent) => {
+      fingers.current.delete(e.pointerId);
+      pinch.current = undefined;
+    },
+    // A mouse's double click; a browser's after a double tap is already done
+    onDoubleClick: (e: MouseEvent<HTMLDivElement>) => {
+      if (e.timeStamp - touched.current < 600) return;
+      const box = e.currentTarget.getBoundingClientRect();
+      zoomAbout({ x: e.clientX - box.left, y: e.clientY - box.top }, getViewport().zoom * 2, undefined, 300);
+    },
+  };
 }
 
 
