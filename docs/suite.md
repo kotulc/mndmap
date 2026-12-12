@@ -22,6 +22,8 @@ on the `unify-presentation` branches. mndmap's session leads it.
 | mndflow | `mndmap` | `github:kotulc/mndmap#unify-presentation` |
 | mndsite | `mndmap` | `github:kotulc/mndmap#unify-presentation` |
 
+- Each tarball handed over has its own version (`0.4.0-unify.N`), so npm never reuses a cached
+  copy.
 - The dependencies run one way: glyphs → mndmap → the hosts. mndmap never imports a host.
 - No shared `node_modules` and no `npm link` between the repos.
 
@@ -45,7 +47,7 @@ on the `unify-presentation` branches. mndmap's session leads it.
 |---|---|
 | wide (landscape) | nav and panel beside the content |
 | upright (portrait tablet) | nav as a drawer; the panel below the content |
-| phone (≤ 480 px) | one column, touch: tap to pick, swipe between slides, no hover-only control, targets ≥ 40 px |
+| phone (≤ 480 px) | one column, touch: tap to pick, swipe between slides, no hover-only control, targets ≥ `--mnd-target` (40px on touch): the control itself, or a hit area round a smaller-looking one (a chip, a link) |
 
 - mndsite's published sites and mndmap's player and app meet all three.
 - mndflow uses the same shell and look; it need not work on a phone.

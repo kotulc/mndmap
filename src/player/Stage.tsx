@@ -1,7 +1,7 @@
 /** A slide drawn on React Flow at one frame: its nodes moved into place from the last slide, items
  *  not yet built hidden, marks ringed, edges along their routes, and the camera eased to the frame's
- *  focus. The reader only
- *  watches: nothing is dragged, panned or picked. */
+ *  focus. The reader only watches: nothing is dragged or picked; a pinch or a double tap zooms in
+ *  (a drawing given wide stays readable on a phone), and the next step frames it again. */
 import { getViewportForBounds, Position, ReactFlow, useReactFlow, useStore, type NodeHandle } from "@xyflow/react";
 import { useEffect, useId, useMemo, useRef } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
@@ -90,7 +90,8 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   return (<>
     <svg className="mm-markers" aria-hidden><defs dangerouslySetInnerHTML={{ __html: markers }} /></svg>
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
-      elementsSelectable={false} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}
+      elementsSelectable={false} nodesFocusable={false} edgesFocusable={false} panOnDrag={false} zoomOnScroll={false}
+      zoomOnPinch zoomOnDoubleClick
       preventScrolling={false} minZoom={0.1} proOptions={PRO} />
   </>);
 }

@@ -240,8 +240,18 @@
   font: var(--mnd-text-xs)/1 var(--mnd-font);
 }
 
+/* On touch a chip looks the same size but takes a target's room: a hit area round it */
 @media (pointer: coarse) {
-  .mnd-chip { min-height: 32px; padding: 0 var(--mnd-space-3); }
+  .mnd-chip { position: relative; min-height: 32px; padding: 0 var(--mnd-space-3); }
+  .mnd-chip::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--mnd-target));
+    height: max(100%, var(--mnd-target));
+    transform: translate(-50%, -50%);
+  }
 }
 
 

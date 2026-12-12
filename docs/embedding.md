@@ -53,8 +53,10 @@ export default function Deck({ source }) {
   (`max-height: 85vh` on both), so a phone held up gets an upright stage, where a laid-out drawing
   runs down.
 - **Touch**: a sideways swipe on the stage steps (it sets `touch-action: pan-y`, so the page still
-  scrolls); back and next buttons sit by the steps; the bar's buttons grow to 40px under a coarse
-  pointer.
+  scrolls); a pinch or a double tap zooms the drawing (a drawing given wide stays readable on a
+  phone; the next step frames it again); back and next buttons sit by the steps; the bar's buttons
+  are `--mnd-target`. A laid-out drawing runs down an upright stage; a given one (`at`) is drawn as
+  given. Nodes take no focus: they are not targets.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
   Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.

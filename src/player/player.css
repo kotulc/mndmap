@@ -69,8 +69,8 @@
 .mm-views button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 28px;
+  width: var(--mnd-target, 32px);
+  height: var(--mnd-target, 32px);
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -79,9 +79,9 @@
   cursor: pointer;
 }
 
-/* A finger's size where the pointer is one */
+/* A finger's size where the pointer is one, with or without the suite's tokens */
 @media (pointer: coarse) {
-  .mm-views button { width: 40px; height: 40px; }
+  .mm-views button { width: max(var(--mnd-target, 40px), 40px); height: max(var(--mnd-target, 40px), 40px); }
 }
 
 .mm-views svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
