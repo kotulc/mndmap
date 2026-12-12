@@ -256,9 +256,14 @@
 .mm-card.mm-holder { place-items: start; padding: 12px 14px; box-shadow: none; }
 .mm-holder .mm-head { justify-items: start; }
 
-/* A given size (a generated deck's) holds mndflow's text sizes; a holder's head is one short line */
-.mm-card.mm-given { padding: 0 8px; font-size: 13px; }
-.mm-given .mm-kind { font-size: 11px; }
+/* A given size (a generated deck's) holds mndflow's text sizes in the suite card's head row: icon
+   and name on the left, the kind's word on the right, an identity edge in its hue; a holder's head
+   is one short line */
+.mm-card.mm-given { place-items: stretch; align-content: start; padding: 6px 8px; font-size: 13px; }
+.mm-given .mm-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mm-given .mm-label { min-width: 0; overflow: hidden; white-space: nowrap; }
+.mm-given .mm-kind { order: 1; margin-left: auto; font-size: 11px; white-space: nowrap; }
+.mm-card.mm-given.mm-hued { border-left-width: 3px; }
 .mm-given .mm-icon { width: 14px; height: 14px; }
 .mm-given .mm-label { gap: 6px; }
 .mm-card.mm-holder { padding: 5px 10px; font-size: 13px; }
@@ -266,7 +271,7 @@
 .mm-holder .mm-icon { width: 14px; height: 14px; }
 
 /* A node with a well (mndflow's map chip): its head at the top left, its tiles in the room below */
-.mm-card.mm-welled { position: relative; place-items: start; padding: 6px 8px; }
+.mm-card.mm-welled { position: relative; place-items: stretch; align-content: start; padding: 6px 8px; }
 .mm-welled .mm-head { justify-items: start; }
 .mm-well { position: absolute; left: 8px; right: 8px; bottom: 8px; }
 
@@ -366,7 +371,7 @@
 
 /* While a build lights anything, the rest steps back; what earlier builds lit stays softly accented */
 .mm-player .react-flow__node.mm-unlit,
-.mm-player .react-flow__edge.mm-unlit { opacity: .5; }
+.mm-player .react-flow__edge.mm-unlit { opacity: var(--mm-unlit, .5); }
 
 .mm-player .react-flow__node.mm-past .mm-card { border-color: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-stroke)); }
 .mm-player .react-flow__edge.mm-past path:not(.mm-now) { stroke: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-line)); }

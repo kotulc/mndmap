@@ -52,7 +52,12 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   // Each item's state: hidden until built, marked, and while a build lights anything, the rest dimmed
   // (what earlier builds lit kept softly); an edge is lit with both its ends
   const has = (set: Set<string>, id: string, e?: Edge) => set.has(id) || (!!e && set.has(e.from) && set.has(e.to));
-  const light = (id: string, e?: Edge) => !frame.lit.size || has(frame.lit, id, e) ? ""
+  // What holds a lit item is its frame, kept lit too
+  const framing = new Set<string>();
+  for (const id of frame.lit) {
+    for (let up = items.current.get(id)?.parent; up && !framing.has(up); up = items.current.get(up)?.parent) framing.add(up);
+  }
+  const light = (id: string, e?: Edge) => !frame.lit.size || has(frame.lit, id, e) || framing.has(id) ? ""
     : has(frame.past, id, e) ? "mm-past" : "mm-unlit";
   const state = (id: string, e?: Edge) => [frame.shown.has(id) ? "" : "mm-hidden", frame.marked.has(id) ? "mm-marked" : "",
     light(id, e)].join(" ");

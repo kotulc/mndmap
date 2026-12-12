@@ -74,7 +74,7 @@ export default function Deck({ source }) {
   `document`; motion, the camera and the reader's motion setting start when it mounts.
 - **Colours**: tokens under `.mm-player`, which a page may set: `--mm-ground`, `--mm-fill`
   (panels, tiles), `--mm-node` (a node's card: the ink at 8% over the ground unless set), `--mm-line`, `--mm-stroke`
-  (a node's border: the ink at 32%), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`. Stills take `--mm-node`
+  (a node's border: the ink at 32%), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`, `--mm-unlit` (the opacity of what a build leaves unlit, default .5; what holds a lit item stays lit). Stills take `--mm-node`
   and `--mm-stroke` too, else a tint of the text colour.
 
 ## A deck that does not read
