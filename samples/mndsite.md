@@ -26,8 +26,8 @@ everything else: the site's name, its theme, where it is served from.
 
 ```mndmap
 nodes:
-  - { id: content, label: Markdown folder, kind: file }
-  - { id: config, label: mndsite.yaml, kind: file }
+  - { id: content, label: Markdown folder, kind: file, icon: data_file }
+  - { id: config, label: mndsite.yaml, kind: file, icon: data_file }
   - { id: mndsite, label: mndsite }
   - { id: site, label: Static site }
 edges:
@@ -52,8 +52,8 @@ indexes the reader's side will need.
 
 ```mndmap
 nodes:
-  - { id: content, label: Markdown folder, kind: file }
-  - { id: config, label: mndsite.yaml, kind: file }
+  - { id: content, label: Markdown folder, kind: file, icon: data_file }
+  - { id: config, label: mndsite.yaml, kind: file, icon: data_file }
   - { id: ingest, label: Ingest }
   - { id: build, label: Next build }
   - { id: site, label: Static site }
@@ -83,18 +83,22 @@ nodes:
   - id: pages
     label: pages/
     kind: file
+    icon: data_file
     body: An `.mdx` page for each Markdown file, its folder kept.
   - id: meta
     label: site-meta.json
     kind: file
+    icon: data_file
     body: Titles, order and the sidebar.
   - id: search
     label: search-index.json
     kind: file
+    icon: data_file
     body: Every page's words, for search.
   - id: cards
     label: cards.json
     kind: file
+    icon: data_file
     body: |
       Each page and section as a card:
       - its title and excerpt
@@ -127,8 +131,8 @@ laid out by the folder's shape.
 nodes:
   - { id: reader, label: Reader, kind: actor }
   - { id: site, label: Static site }
-  - { id: search, label: search-index.json, kind: file }
-  - { id: cards, label: cards.json, kind: file }
+  - { id: search, label: search-index.json, kind: file, icon: data_file }
+  - { id: cards, label: cards.json, kind: file, icon: data_file }
 edges:
   - { from: reader, to: site }
   - { from: site, to: search, label: search }
