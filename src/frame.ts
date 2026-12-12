@@ -4,8 +4,12 @@ import type { Deck, Slide } from "./deck";
 
 
 export type Place = { slide: number; step: number };
-/** What a frame shows and marks; the camera fits `focus`, but holds while `need`, when any, is in view. */
-export type Frame = { shown: Set<string>; marked: Set<string>; focus: string[]; need: string[]; text: string };
+/** What a frame shows and marks; the camera fits `focus`, but holds while `need`, when any, is in view.
+ *  `lit`: what this build shows or marks (the rest dims while any is lit); `past`: what the slide's
+ *  earlier builds did. */
+export type Frame = {
+  shown: Set<string>; marked: Set<string>; lit: Set<string>; past: Set<string>; focus: string[]; need: string[]; text: string;
+};
 
 
 /** What `slide` shows at `step`: every item but those revealed later, the step's marks and focus. A
@@ -20,7 +24,14 @@ export function frame(slide: Slide, step: number): Frame {
   const touched = build && !build.focus.length ? [...build.show, ...build.mark] : [];
   const need = slide.nodes.map((n) => n.id).filter((id) => touched.includes(id))
     .concat(slide.edges.filter((e) => touched.includes(e.id)).flatMap((e) => [e.from, e.to]));
-  return { shown, marked: new Set(build?.mark), focus, need, text: build?.text || (step ? "" : slide.text) };
+  // What a build did: what it shows or marks, and the ends of the edges among them
+  const did = (b: Slide["builds"][number]) => {
+    const ids = [...b.show, ...b.mark];
+    return ids.concat(slide.edges.filter((e) => ids.includes(e.id)).flatMap((e) => [e.from, e.to]));
+  };
+  const lit = new Set(build ? did(build) : []);
+  const past = new Set(slide.builds.slice(0, Math.max(0, step - 1)).flatMap(did));
+  return { shown, marked: new Set(build?.mark), lit, past, focus, need, text: build?.text || (step ? "" : slide.text) };
 }
 
 

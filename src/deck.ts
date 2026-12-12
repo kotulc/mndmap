@@ -13,10 +13,10 @@ export type Node = {
   at?: [number, number]; w?: number; h?: number;
 };
 /** `type`: its relation's name; `heads`: the shapes at its start and end (vocabulary names, `none`);
- *  `dash`: dashed or dotted; `points`: its line, given end to end (with its nodes' `at`), and
+ *  `dash`: dashed or dotted; `flow`: a dataflow, a datum travels it when its build plays; `points`: its line, given end to end (with its nodes' `at`), and
  *  `label_at` its label's place. */
 export type Edge = {
-  id: string; from: string; to: string; label: string; type: string; heads: [string, string]; dash?: Dash; hue?: number;
+  id: string; from: string; to: string; label: string; type: string; heads: [string, string]; dash?: Dash; hue?: number; flow?: boolean;
   points?: [number, number][]; label_at?: [number, number];
 };
 export type Dash = "dashed" | "dotted";
@@ -146,6 +146,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const dash = edge.dash === "dashed" || edge.dash === "dotted" ? { dash: edge.dash as Dash } : {};
     return {
       id, from, to, label, type: string(edge.type, "", problems), heads, ...dash, ...hue(edge.hue),
+      ...(edge.flow === true && { flow: true }),
       ...(points.length > 1 && { points }), ...(place && { label_at: place }),
     };
   });

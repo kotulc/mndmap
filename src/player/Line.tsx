@@ -2,10 +2,15 @@
  *  room for it. While its ends move, the route bends with them. */
 import { BaseEdge, type Edge, type EdgeProps } from "@xyflow/react";
 import { curveBasis, curveLinear, line } from "d3-shape";
+import { useEffect, useRef } from "react";
 import { centre, type Box, type Point, type Route } from "../layout";
 
 
-export type LineEdge = Edge<Route, "line">;
+/** `now`: lit by the build playing, so drawn in over itself; `flow`: a datum travels it then. */
+export type LineEdge = Edge<Route & { now?: boolean; flow?: boolean }, "line">;
+
+// How long a lit line takes to draw in, and its datum to travel it, in seconds
+const DRAW = 1;
 
 // A laid-out route is smoothed; a given one is drawn as written
 const smooth = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
@@ -13,10 +18,25 @@ const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
 
 
 export function Line({ id, data, label, style, markerStart, markerEnd }: EdgeProps<LineEdge>) {
-  const { points, label: at, given } = data!;
-  return (
-    <BaseEdge id={id} path={(given ? exact : smooth)(points) ?? ""} label={label} labelX={at.x} labelY={at.y} style={style}
+  const { points, label: at, given, now, flow } = data!;
+  const path = (given ? exact : smooth)(points) ?? "";
+  return (<>
+    <BaseEdge id={id} path={path} label={label} labelX={at.x} labelY={at.y} style={style}
       markerStart={markerStart} markerEnd={markerEnd} />
+    {now && <path className="mm-now" d={path} pathLength={1} />}
+    {now && flow && <Datum path={path} />}
+  </>);
+}
+
+
+/** A datum travelling its line once, from the moment it is lit. */
+function Datum({ path }: { path: string }) {
+  const motion = useRef<SVGAnimateMotionElement>(null);
+  useEffect(() => { motion.current?.beginElement(); }, []);
+  return (
+    <circle className="mm-datum" r={5}>
+      <animateMotion ref={motion} dur={`${DRAW}s`} path={path} begin="indefinite" fill="freeze" />
+    </circle>
   );
 }
 

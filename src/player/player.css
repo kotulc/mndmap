@@ -327,6 +327,30 @@
   stroke-width: 2.5;
 }
 
+/* While a build lights anything, the rest steps back; what earlier builds lit stays softly accented */
+.mm-player .react-flow__node.mm-unlit,
+.mm-player .react-flow__edge.mm-unlit { opacity: .35; }
+
+.mm-player .react-flow__node.mm-past .mm-card { border-color: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-stroke)); }
+.mm-player .react-flow__edge.mm-past path:not(.mm-now) { stroke: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-line)); }
+
+/* A lit line draws in over itself, a datum travelling a dataflow */
+.mm-player .mm-now {
+  fill: none;
+  stroke: var(--mm-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  animation: mm-draw 1s ease-out both;
+  pointer-events: none;
+}
+
+.mm-player .mm-datum { fill: var(--mm-accent); }
+
+@keyframes mm-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
 @keyframes mm-fade-in {
   from { opacity: 0; }
 }

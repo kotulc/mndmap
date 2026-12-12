@@ -41,12 +41,13 @@ export function head(name: string): Head | undefined {
 
 
 /** A head as an SVG marker (on a 10x10 box, pointing along the line, turned at the start), drawn in
- *  `colour`; a crow's foot twice an arrow's size. */
+ *  `colour`; sized in the drawing's units, so a thick (marked) line keeps the same head; a crow's
+ *  foot larger than an arrow. */
 export function marker(id: string, h: Head, colour: string): string {
-  const size = h.crow ? 16 : 8;
+  const size = h.crow ? 22 : 14;
   const paint = h.open ? `fill:none;stroke:${colour};stroke-width:1.5` : `fill:${colour}`;
   return `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${size}" markerHeight="${size}" `
-    + `orient="auto-start-reverse"><path d="${h.d}" style="${paint}"/></marker>`;
+    + `markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="${h.d}" style="${paint}"/></marker>`;
 }
 
 

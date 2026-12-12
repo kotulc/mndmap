@@ -85,10 +85,10 @@ slides:
       - { id: payments, label: Payments }
       - { id: confirm, label: Confirm order }
     edges:
-      - { from: customer, to: gateway, label: submit cart }
-      - { from: gateway, to: storefront, label: route checkout }
-      - { from: storefront, to: payments, label: authorize }
-      - { from: payments, to: confirm }
+      - { from: customer, to: gateway, label: submit cart, flow: true }
+      - { from: gateway, to: storefront, label: route checkout, flow: true }
+      - { from: storefront, to: payments, label: authorize, flow: true }
+      - { from: payments, to: confirm, flow: true }
     builds:
       - show: [customer->gateway]
         mark: [customer->gateway]

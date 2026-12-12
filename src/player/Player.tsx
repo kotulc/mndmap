@@ -153,10 +153,14 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // stage where the browser can (a view transition); playing stops
   function show(open: boolean, slide: number) {
     setPlaying(false);
+    const doc = document as Document & { startViewTransition?: (swap: () => void) => { finished: Promise<void> } };
+    if (still || open === full || !doc.startViewTransition) {
+      pick(slide);
+      return setFull(open);
+    }
+    // A transition snapshots the page: the pick lands before it, the swap inside it
     flushSync(() => pick(slide));
     const swap = () => flushSync(() => setFull(open));
-    const doc = document as Document & { startViewTransition?: (swap: () => void) => { finished: Promise<void> } };
-    if (still || open === full || !doc.startViewTransition) return swap();
     const root = document.documentElement;
     root.classList.add("mm-zooming");
     doc.startViewTransition(swap).finished.finally(() => root.classList.remove("mm-zooming"));

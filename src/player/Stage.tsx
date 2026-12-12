@@ -16,6 +16,8 @@ import { useMorph } from "./motion";
 // How long a slide's move and the camera's take, and the room kept round what it fits
 const MOVE = 900;
 const PADDING = 0.18;
+// The most the camera zooms in, so a small focus never fills the stage with one card
+const ZOOM = 1.5;
 
 const NODES = { card: Card };
 const EDGES = { line: Line };
@@ -39,8 +41,13 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   const holders = new Set(slide.nodes.map((n) => n.parent));
   const ids = `mm${useId().replace(/[^\w-]/g, "")}`;
 
-  // Nodes: those of the slide, then those leaving it, each wearing its state
-  const state = (id: string) => [frame.shown.has(id) ? "" : "mm-hidden", frame.marked.has(id) ? "mm-marked" : ""].join(" ");
+  // Each item's state: hidden until built, marked, and while a build lights anything, the rest dimmed
+  // (what earlier builds lit kept softly); an edge is lit with both its ends
+  const has = (set: Set<string>, id: string, e?: Edge) => set.has(id) || (!!e && set.has(e.from) && set.has(e.to));
+  const light = (id: string, e?: Edge) => !frame.lit.size || has(frame.lit, id, e) ? ""
+    : has(frame.past, id, e) ? "mm-past" : "mm-unlit";
+  const state = (id: string, e?: Edge) => [frame.shown.has(id) ? "" : "mm-hidden", frame.marked.has(id) ? "mm-marked" : "",
+    light(id, e)].join(" ");
   const card = (id: string, box: Box, className: string): CardNode => {
     const n = items.current.get(id)!;
     return {
@@ -60,16 +67,24 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
     ...[...leaving].map(([id, box]) => card(id, box, "mm-leaving"))];
   // Edges: each along its route, bent to where its ends are drawn now
   const ends = (e: Edge, boxes: Map<string, Box>): [Box, Box] => [boxes.get(e.from)!, boxes.get(e.to)!];
+  // A head wears its line's colour: the accent when marked, else its hue's, else the line's
+  const paint = (e: Edge) => frame.marked.has(e.id) ? "on" : e.hue !== undefined ? `h${e.hue}` : "line";
+  const end = (e: Edge, name: string) => head(name) && `${ids}-${name}-${paint(e)}`;
   const edges: LineEdge[] = slide.edges.map((e) => ({
-    id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id),
-    markerStart: head(e.heads[0]) && `${ids}-${e.heads[0]}`, markerEnd: head(e.heads[1]) && `${ids}-${e.heads[1]}`,
+    id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id, e),
+    markerStart: end(e, e.heads[0]), markerEnd: end(e, e.heads[1]),
     style: { strokeDasharray: dashes(e.dash), ...(e.hue !== undefined && { stroke: tint(e.hue).stroke, strokeOpacity: 1 }) },
-    data: drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!,
+    data: {
+      ...(drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!),
+      now: !still && frame.shown.has(e.id) && has(frame.lit, e.id, e), flow: e.flow,
+    },
   }));
 
-  // Each head the slide's edges draw, as a marker
+  // Each head the slide's edges draw, as a marker in each colour its edges need
+  const colours: Record<string, string> = { line: "var(--mm-line)", on: "var(--mm-accent)" };
+  for (const e of slide.edges) if (e.hue !== undefined) colours[`h${e.hue}`] = tint(e.hue).stroke;
   const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
-  const markers = used.map((h) => marker(`${ids}-${h.name}`, h, "var(--mm-line)")).join("");
+  const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");
 
   useCamera(target, frame, still ? 0 : MOVE);
   return (<>
@@ -106,7 +121,7 @@ function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number)
     const y = Math.min(...fit.map((b) => b.y));
     const bounds = { x, y, width: Math.max(...fit.map((b) => b.x + b.w)) - x, height: Math.max(...fit.map((b) => b.y + b.h)) - y };
     // The first fit is at once: the stage opens (or zooms in) already framed
-    setViewport(getViewportForBounds(bounds, width, height, 0.1, 1.6, PADDING), { duration: fitted.current ? ms : 0 });
+    setViewport(getViewportForBounds(bounds, width, height, 0.1, ZOOM, PADDING), { duration: fitted.current ? ms : 0 });
     fitted.current = true;
     // `focus` and `need` are compared by their ids
     // eslint-disable-next-line react-hooks/exhaustive-deps
