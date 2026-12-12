@@ -3,7 +3,8 @@
 **Presentations that move, written as Markdown pages.** A page's sections are its slides and a
 fenced `mndmap` block in one is its drawing: read, it is a page with figures; played, a node kept
 across slides moves to its new place, builds reveal one thing at a time, and the camera eases to
-what matters. A React library on React Flow, a static app that plays any deck, and a CLI.
+what matters. A React library on React Flow, a static app that plays any deck, and a CLI; and the
+mnd suite's one look (`mndmap/theme.css`), shared with mndsite and mndflow ([docs/suite.md](docs/suite.md)).
 
 [VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) what exists and what is next;
 [docs/format.md](docs/format.md) is the deck format, [docs/embedding.md](docs/embedding.md) how a
@@ -45,10 +46,11 @@ node dist/lib/cli.js pages samples/model-arlu.deck.yaml out/   # a page per slid
 In a page:
 
 ```jsx
+import "mndmap/theme.css";   // the suite's tokens: the player follows them
 import "mndmap/style.css";
 import { Player, read } from "mndmap";
 
-<div style={{ height: 480 }}><Player deck={read(text)} /></div>
+<div style={{ aspectRatio: "16 / 10", maxHeight: "85vh" }}><Player deck={read(text)} /></div>
 ```
 
 Keys work while the player has the focus (a click gives it):
@@ -60,6 +62,9 @@ Keys work while the player has the focus (a click gives it):
 | Home End | first slide, last |
 | P | play at the deck's pace, or pause |
 | Esc | the overview: every slide as a tile; arrows pick, Enter zooms into full screen there |
+
+On touch: swipe sideways to step, pinch or double tap to zoom; the back and next buttons by the
+steps work with any pointer.
 
 The app opens on the overview: a stack beside the picked slide when the player is wide, a grid over it
 when narrow or upright; the bar's icons switch between grid, stack and full screen. `#3` opens

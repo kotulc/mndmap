@@ -13,6 +13,7 @@ to it for their motion, and its diagrams as given drawings.
 | **build** | one key press: items revealed, ringed, the camera eased to them, the line rewritten |
 | **player** | the library's `Player`: plays a deck full screen, or shows it as an overview of slide tiles beside a panel (after mndsite's cards view), in any React page, rendered on a server too (mndsite embeds it) |
 | **app** | the static player: opens any deck file by URL, runs from any folder or host |
+| **suite** | the one look mndmap, mndsite and mndflow share: tokens, four themes, the shell and the card (`mndmap/theme.css`, docs/suite.md) |
 | **pages** | a deck as a Markdown folder mndsite builds: an overview of slides as cards, a page per slide, its frames as stills (docs/pages.md); decks publish as sites, mndsite the shell |
 
 
@@ -24,7 +25,8 @@ to it for their motion, and its diagrams as given drawings.
 | one point at a time | a slide says one thing; builds add one thing each |
 | text in, motion out | a deck is plain YAML an agent can write; the player decides how it moves |
 | laid out or given | mndmap lays drawings out, or takes positions as given (how mndflow hands over its own) |
-| the reader watches | keys step and play; nothing on the stage is dragged, panned or edited |
+| the reader watches | keys, buttons and swipes step and play; a pinch zooms; nothing on the stage is dragged or edited |
+| any screen | wide, upright and phone: a drawing turns to fit, targets fit a finger |
 | portable | the app is static files; a deck is one file next to it or at any URL |
 
 
