@@ -116,7 +116,8 @@ function scale(boxes: Map<string, Box>, width: number, height: number): number {
 
 
 /** Ease the camera to fit the frame's focus, at its place in `target`, when either changes or the
- *  stage resizes; hold it instead while every node the frame needs is already in view. */
+ *  stage resizes; hold it instead, within one drawing on a stage of one size, while every node the
+ *  frame needs is already in view. */
 function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number) {
   const { getViewport, setViewport } = useReactFlow();
   const width = useStore((s) => s.width);
@@ -124,10 +125,14 @@ function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number)
   const key = `${focus.join(" ")}|${need.join(" ")}`;
   const last = useRef(target);
   const fitted = useRef(false);
+  const sized = useRef("");
   useEffect(() => {
-    // Only within one drawing: a new one is always fitted
-    const same = last.current === target;
+    // Only within one drawing on a stage of one size: a new drawing, or a resized stage (a caption
+    // growing a line), is always fitted
+    const size = `${width}x${height}`;
+    const same = last.current === target && sized.current === size;
     last.current = target;
+    sized.current = size;
     const boxes = (ids: string[]) => ids.map((id) => target.get(id)).filter((b): b is Box => !!b);
     const fit = boxes(focus);
     if (!fit.length || !width || !height) return;
