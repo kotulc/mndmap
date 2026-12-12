@@ -2,11 +2,12 @@
  *  not yet built hidden, marks ringed, edges along their routes, and the camera eased to the frame's
  *  focus. The reader only
  *  watches: nothing is dragged, panned or picked. */
-import { getViewportForBounds, MarkerType, Position, ReactFlow, useReactFlow, useStore, type NodeHandle } from "@xyflow/react";
-import { useEffect, useMemo, useRef } from "react";
+import { getViewportForBounds, Position, ReactFlow, useReactFlow, useStore, type NodeHandle } from "@xyflow/react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
-import { place, type Box } from "../layout";
+import { dashes, head, icon, marker, shape, tint } from "../glyphs";
+import { depthwise, place, type Box } from "../layout";
 import { Card, type CardNode } from "./Card";
 import { follow, Line, type LineEdge } from "./Line";
 import { useMorph } from "./motion";
@@ -25,7 +26,6 @@ const HANDLES = [
 ] satisfies NodeHandle[];
 // React Flow is MIT licensed; its corner mark is hidden (the user, 2026-12-05)
 const PRO = { hideAttribution: true };
-const ARROW = { type: MarkerType.ArrowClosed, color: "var(--mm-line)", width: 16, height: 16 };
 
 
 export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
@@ -34,31 +34,48 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
   const items = useRef(new Map<string, Item>());
   for (const n of slide.nodes) items.current.set(n.id, n);
+  const holders = new Set(slide.nodes.map((n) => n.parent));
+  const ids = `mm${useId().replace(/[^\w-]/g, "")}`;
 
   // Nodes: those of the slide, then those leaving it, each wearing its state
   const state = (id: string) => [frame.shown.has(id) ? "" : "mm-hidden", frame.marked.has(id) ? "mm-marked" : ""].join(" ");
   const card = (id: string, box: Box, className: string): CardNode => {
-    const { label, body, kind } = items.current.get(id)!;
+    const n = items.current.get(id)!;
     return {
-      id, type: "card", position: { x: box.x, y: box.y }, className,
-      width: box.w, height: box.h, handles: HANDLES, data: { label, body, kind, down: slide.layout === "down" },
+      id, type: "card", position: { x: box.x, y: box.y }, className, width: box.w, height: box.h, handles: HANDLES,
+      // A holder sits under the edges, so the lines between what it holds show
+      ...(holders.has(id) && { zIndex: -1 }),
+      data: {
+        label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), hue: n.hue, holder: holders.has(id),
+        given: !!(n.w && n.h), down: slide.layout === "down",
+      },
     };
   };
-  const nodes = [...[...drawn].map(([id, box]) => card(id, box, state(id))),
+  // Holders first, so drawn under what they hold
+  const order = new Map(depthwise(slide.nodes).map((n, i) => [n.id, i]));
+  const placed = [...drawn].sort(([a], [b]) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  const nodes = [...placed.map(([id, box]) => card(id, box, state(id))),
     ...[...leaving].map(([id, box]) => card(id, box, "mm-leaving"))];
   // Edges: each along its route, bent to where its ends are drawn now
   const ends = (e: Edge, boxes: Map<string, Box>): [Box, Box] => [boxes.get(e.from)!, boxes.get(e.to)!];
   const edges: LineEdge[] = slide.edges.map((e) => ({
-    id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id), markerEnd: ARROW,
+    id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id),
+    markerStart: head(e.heads[0]) && `${ids}-${e.heads[0]}`, markerEnd: head(e.heads[1]) && `${ids}-${e.heads[1]}`,
+    style: { strokeDasharray: dashes(e.dash), ...(e.hue !== undefined && { stroke: tint(e.hue).stroke, strokeOpacity: 1 }) },
     data: drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!,
   }));
 
+  // Each head the slide's edges draw, as a marker
+  const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
+  const markers = used.map((h) => marker(`${ids}-${h.name}`, h, "var(--mm-line)")).join("");
+
   useCamera(target, frame, still ? 0 : MOVE);
-  return (
+  return (<>
+    <svg className="mm-markers" aria-hidden><defs dangerouslySetInnerHTML={{ __html: markers }} /></svg>
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
       elementsSelectable={false} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}
       preventScrolling={false} minZoom={0.1} proOptions={PRO} />
-  );
+  </>);
 }
 
 

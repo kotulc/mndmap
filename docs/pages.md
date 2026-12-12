@@ -1,8 +1,20 @@
 # Pages
 
-**A deck is published two ways: played full screen, with motion, or read as pages, a frame at a
-time.** Pages are a Markdown folder that mndsite builds into a site. Agreed with the user and
-mndsite, 2026-12-05; the shape may still move.
+**A deck is published two ways: played (full screen, with motion, or as an overview) or read as a
+page.** A Markdown page is its own deck (docs/format.md): read, it is the page; played, its
+sections are slides. Agreed with the user, 2026-12-05; the shape may still move.
+
+## A page as a site reads it
+
+```
+mndmap page samples/mndsite.md docs/how --assets docs/_assets
+```
+
+The page as written, each ```` ```mndmap ```` block replaced by its still (its last frame, inlined)
+at `<assets>/<name>/<NN-section>.svg`. A bridge until a site draws the blocks itself (mndsite,
+proposed: its ingest calls `still()`, and a Present button opens the `Player` on the page).
+
+## A deck as a folder of pages
 
 ```
 mndmap pages <deck.yaml> docs/shop --route /shop --assets docs/_assets [--player Deck]

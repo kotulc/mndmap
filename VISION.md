@@ -1,13 +1,14 @@
 # Vision
 
 **mndmap plays presentations that move: decks of drawings, written as text, that explain a system
-by moving its parts.** It is a React library on React Flow, a small static app that plays a deck
-file anywhere, and a CLI that checks decks and turns them into pages a site builds. mndflow hands
-its presentations to it for their motion.
+by moving its parts.** A Markdown page is the source: read, it is a page with figures; played, its
+sections are slides. It is a React library on React Flow, a small static app that plays a deck
+anywhere, and a CLI that checks decks and draws them for a site. mndflow hands its presentations
+to it for their motion, and its diagrams as given drawings.
 
 | Part | Is |
 |---|---|
-| **deck** | a YAML file of slides (docs/format.md) |
+| **deck** | a Markdown page: sections are slides, ```` ```mndmap ```` blocks their drawings (docs/format.md); or a YAML file of slides, for generated decks |
 | **slide** | one drawing (nodes, edges) and its builds, under a title and one line |
 | **build** | one key press: items revealed, ringed, the camera eased to them, the line rewritten |
 | **player** | the library's `Player`: plays a deck full screen, or shows it as an overview of slide tiles beside a panel (after mndsite's cards view), in any React page, rendered on a server too (mndsite embeds it) |

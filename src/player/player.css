@@ -24,6 +24,10 @@
   font: 15px/1.5 var(--mm-font);
 }
 
+/* A host with its own controls hides the bar */
+.mm-player.mm-bare { grid-template-rows: minmax(0, 1fr); }
+
+
 @media (prefers-color-scheme: light) {
   .mm-player {
     --mm-ground: oklch(.965 .005 250);
@@ -99,11 +103,7 @@
   min-height: 0;
 }
 
-/* A slide's body: a column beside its drawing, or the stage itself when it has none */
-
-.mm-stage.mm-with-body {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-}
+/* A slide's body: the stage itself when it draws nothing */
 
 .mm-stage.mm-only-body {
   grid-template-columns: minmax(0, 1fr);
@@ -115,16 +115,11 @@
   max-width: 60ch;
   max-height: 100%;
   overflow: auto;
-  padding: 0 24px 0 48px;
+  padding: 0 48px;
   box-sizing: border-box;
-  font-size: 19px;
+  font-size: 22px;
   line-height: 1.55;
   animation: mm-rise .45s ease-out;
-}
-
-.mm-only-body .mm-slide-body {
-  padding: 0 48px;
-  font-size: 22px;
 }
 
 .mm-slide-body :first-child { margin-top: 0; }
@@ -200,9 +195,47 @@
   transition: border-color .3s, box-shadow .3s;
 }
 
-.mm-file { border-radius: 2px 12px 2px 2px; }
-.mm-actor { border-radius: 999px; }
-.mm-note { border-style: dashed; background: transparent; color: var(--mm-dim); font-weight: 400; }
+.mm-actor { border-radius: 32px; }
+.mm-note { border-style: dashed; background: transparent; color: var(--mm-dim); font-weight: 400; box-shadow: none; }
+
+/* A hue tints the card (mndflow's vocabulary colours by hue) */
+.mm-card.mm-hued {
+  border-color: oklch(.62 .12 var(--mm-hue));
+  background: color-mix(in oklch, oklch(.62 .12 var(--mm-hue)) 16%, var(--mm-node));
+}
+
+/* Its icon and label as one line, its kind's word over them */
+.mm-head { display: grid; justify-items: center; gap: 2px; }
+.mm-label { display: inline-flex; align-items: center; gap: 8px; line-height: 20px; }
+.mm-kind { color: var(--mm-dim); font-size: 13px; font-weight: 400; letter-spacing: .04em; }
+.mm-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .8;
+}
+.mm-hued .mm-icon { stroke: oklch(.62 .12 var(--mm-hue)); opacity: 1; }
+
+/* A point: a port or a lifeline's end, an edge's anchor only */
+.mm-card.mm-point { visibility: hidden; }
+
+/* A holder: what it holds is drawn over it, its head at its top left */
+.mm-card.mm-holder { place-items: start; padding: 12px 14px; box-shadow: none; }
+.mm-holder .mm-head { justify-items: start; }
+
+/* A given size (a generated deck's) holds mndflow's text sizes; a holder's head is one short line */
+.mm-card.mm-given { padding: 0 8px; font-size: 13px; }
+.mm-given .mm-kind { font-size: 11px; }
+.mm-given .mm-icon { width: 14px; height: 14px; }
+.mm-given .mm-label { gap: 6px; }
+.mm-card.mm-holder { padding: 5px 10px; font-size: 13px; }
+.mm-holder .mm-kind { display: none; }
+.mm-holder .mm-icon { width: 14px; height: 14px; }
 
 /* A card of text: its label above, its body's Markdown under it */
 
@@ -215,11 +248,9 @@
   white-space: normal;
 }
 
-.mm-text-card .mm-label {
+.mm-text-card .mm-head {
   flex: none;
   padding: 18px 0 10px;
-  text-align: center;
-  line-height: 20px;
 }
 
 .mm-body {
@@ -236,6 +267,8 @@
 .mm-player .react-flow__edge-text {
   font-size: 16px;
 }
+
+.mm-markers { position: absolute; width: 0; height: 0; }
 
 .mm-card .react-flow__handle {
   visibility: hidden;

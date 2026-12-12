@@ -1,20 +1,22 @@
 /** An edge as the stage draws it: a smooth line along its route, its label where the route keeps
  *  room for it. While its ends move, the route bends with them. */
 import { BaseEdge, type Edge, type EdgeProps } from "@xyflow/react";
-import { curveBasis, line } from "d3-shape";
+import { curveBasis, curveLinear, line } from "d3-shape";
 import { centre, type Box, type Point, type Route } from "../layout";
 
 
 export type LineEdge = Edge<Route, "line">;
 
-const curve = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
+// A laid-out route is smoothed; a given one is drawn as written
+const smooth = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
+const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
 
 
-export function Line({ id, data, label, style, markerEnd }: EdgeProps<LineEdge>) {
-  const { points, label: at } = data!;
+export function Line({ id, data, label, style, markerStart, markerEnd }: EdgeProps<LineEdge>) {
+  const { points, label: at, given } = data!;
   return (
-    <BaseEdge id={id} path={curve(points) ?? ""} label={label} labelX={at.x} labelY={at.y} style={style}
-      markerEnd={markerEnd} />
+    <BaseEdge id={id} path={(given ? exact : smooth)(points) ?? ""} label={label} labelX={at.x} labelY={at.y} style={style}
+      markerStart={markerStart} markerEnd={markerEnd} />
   );
 }
 
@@ -33,7 +35,7 @@ export function follow(route: Route, from: [Box, Box], to: [Box, Box]): Route {
     const off = dy * was.ux - dx * was.uy;
     return { x: c.x + along * now.len * now.ux - off * now.uy, y: c.y + along * now.len * now.uy + off * now.ux };
   };
-  return { points: route.points.map(move), label: move(route.label) };
+  return { ...route, points: route.points.map(move), label: move(route.label) };
 }
 
 

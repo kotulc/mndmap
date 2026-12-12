@@ -41,8 +41,13 @@ export default function Deck({ source }) {
 | `start` | 1 | the slide it opens at |
 | `hash` | `false` | keep the slide in the address's hash (`#3`), as the standalone app does |
 | `focus` | `false` | take the keyboard's focus on mount, as the standalone app does |
+| `slide`, `step`, `playing` | none | held by the host (slide and build from 0): each change moves the player there; the player still moves itself and reports it through `onMove`, so either side drives. A host keeping them should set them from `onMove` |
+| `bar` | `true` | show the bar (title, place, views); a host with its own controls hides it |
+| `onMove` | none | called on every move with `{ slide, step, full, playing }` (slide and build from 0), so a host can follow along |
 | `view` | `"full"` | the view it opens in: `"full"` (full screen), `"overview"` (laid out by the player's own shape), `"grid"` or `"stack"`; a slide in the hash opens full screen |
 
+- **Swapping decks**: a new `deck` keeps the place, kept within the new deck; give `slide` and
+  `step` with it to move.
 - **Size**: it fills its container; the page sets the height.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
   Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts

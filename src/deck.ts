@@ -4,10 +4,22 @@
 import { load } from "js-yaml";
 
 
-export type Kind = "box" | "file" | "actor" | "note";
-/** `body`: Markdown under the label, making the node a card of text. */
-export type Node = { id: string; label: string; body: string; kind: Kind; at?: [number, number] };
-export type Edge = { id: string; from: string; to: string; label: string };
+/** `role`: its key in mndflow's vocabulary (`@mnd/glyphs`), giving its shape and default icon; `kind`:
+ *  the word it shows; `icon`: a vocabulary icon in place of the role's; `hue`: its colour's hue (0–360);
+ *  `parent`: the node holding it; `body`: Markdown under the label, making it a card of text; `w`,
+ *  `h`: its size, given (as a generated deck gives it) in place of the one estimated from its text. */
+export type Node = {
+  id: string; label: string; body: string; role: string; kind: string; icon?: string; hue?: number; parent?: string;
+  at?: [number, number]; w?: number; h?: number;
+};
+/** `type`: its relation's name; `heads`: the shapes at its start and end (vocabulary names, `none`);
+ *  `dash`: dashed or dotted; `points`: its line, given end to end (with its nodes' `at`), and
+ *  `label_at` its label's place. */
+export type Edge = {
+  id: string; from: string; to: string; label: string; type: string; heads: [string, string]; dash?: Dash; hue?: number;
+  points?: [number, number][]; label_at?: [number, number];
+};
+export type Dash = "dashed" | "dotted";
 export type Build = { show: string[]; mark: string[]; focus: string[]; text: string };
 export type Layout = "right" | "down";
 
@@ -19,7 +31,11 @@ export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
 export type Slide = Sketch & { title: string; text: string; body: string; use: boolean; builds: Build[] };
 export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[] };
 
-const KINDS: Kind[] = ["box", "file", "actor", "note"];
+// The shapes decks named before the vocabulary (`kind`), as a role and icon
+const SHAPES: Record<string, { role: string; icon?: string }> = {
+  box: { role: "block" }, file: { role: "block", icon: "content_text" }, actor: { role: "actor" }, note: { role: "note" },
+};
+const HEADS: [string, string] = ["none", "arrow"];
 
 // What a file holds before it is checked
 type Raw = Record<string, unknown>;
@@ -36,13 +52,20 @@ export class DeckError extends Error {
 
 /** The deck a YAML text describes; throws a DeckError listing every problem found. */
 export function read(text: string): Deck {
-  const problems: string[] = [];
   let parsed: unknown;
   try {
     parsed = load(text);
   } catch (e) {
     throw new DeckError([`yaml: ${(e as Error).message.split("\n")[0]}`]);
   }
+  return check(parsed);
+}
+
+
+/** The deck a parsed value describes (a YAML deck's, or the one a page gives: `src/page.ts`);
+ *  throws a DeckError listing every problem found. */
+export function check(parsed: unknown): Deck {
+  const problems: string[] = [];
   const raw = object(parsed);
   const drawing = sketch(raw, "drawing", problems);
   const deck: Deck = {
@@ -95,14 +118,35 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
   const nodes = list(raw.nodes).map((n, i) => {
     const node = object(n);
     const id = string(node.id, `${at}.nodes[${i}].id`, problems, true);
-    const kind = (KINDS.includes(node.kind as Kind) ? node.kind : "box") as Kind;
-    const place = Array.isArray(node.at) && node.at.length === 2 ? node.at.map(Number) as [number, number] : undefined;
-    return { id, label: string(node.label, "", problems) || id, body: string(node.body, "", problems), kind, ...(place && { at: place }) };
+    // A role, else an older deck's shape (`kind: file`) as one; `kind` is then only a word to show
+    const shape = node.role === undefined ? SHAPES[String(node.kind)] : undefined;
+    const role = string(node.role, "", problems) || shape?.role || "block";
+    const kind = shape ? "" : string(node.kind, "", problems);
+    const icon = string(node.icon, "", problems) || shape?.icon;
+    const parent = string(node.parent, "", problems);
+    const place = pair(node.at);
+    const size = (k: "w" | "h") => typeof node[k] === "number" && node[k] > 0 ? { [k]: node[k] as number } : {};
+    return {
+      id, label: node.label === undefined ? id : string(node.label, "", problems), body: string(node.body, "", problems), role, kind,
+      ...(icon && { icon }), ...hue(node.hue), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
+    };
   });
+  const pairs = new Set<string>();
   const edges = list(raw.edges).map((e, i) => {
     const edge = object(e);
     const [from, to] = ["from", "to"].map((k) => string(edge[k], `${at}.edges[${i}].${k}`, problems, true)) as [string, string];
-    return { id: `${from}->${to}`, from, to, label: string(edge.label, "", problems) };
+    const label = string(edge.label, "", problems);
+    // Its id: as given, else its ends, else (a pair drawn again) its ends and label
+    const id = string(edge.id, "", problems) || (pairs.has(`${from}->${to}`) && label ? `${from}->${to}: ${label}` : `${from}->${to}`);
+    pairs.add(`${from}->${to}`);
+    const points = list(edge.points).map(pair).filter((p): p is [number, number] => !!p);
+    const place = pair(edge.label_at);
+    const heads = Array.isArray(edge.heads) && edge.heads.length === 2 ? edge.heads.map(String) as [string, string] : HEADS;
+    const dash = edge.dash === "dashed" || edge.dash === "dotted" ? { dash: edge.dash as Dash } : {};
+    return {
+      id, from, to, label, type: string(edge.type, "", problems), heads, ...dash, ...hue(edge.hue),
+      ...(points.length > 1 && { points }), ...(place && { label_at: place }),
+    };
   });
 
   // Every id names one item
@@ -112,6 +156,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     items.add(item.id);
   }
   const all = [...beside ?? [], ...nodes];
+  for (const n of nodes) if (n.parent && !all.some((m) => m.id === n.parent)) problems.push(`${at}: node "${n.id}" names no parent "${n.parent}"`);
   for (const edge of edges) {
     for (const end of [edge.from, edge.to]) if (!all.some((n) => n.id === end)) problems.push(`${at}: edge ${edge.id} names no node "${end}"`);
   }
@@ -125,6 +170,16 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
 /** A value as an object; anything else as an empty one. */
 function object(value: unknown): Raw {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
+}
+
+/** A hue (0–360) as a key to spread; anything else as none. */
+function hue(value: unknown): { hue?: number } {
+  return typeof value === "number" && value >= 0 && value <= 360 ? { hue: value } : {};
+}
+
+/** A value as a point (`[x, y]`); anything else as none. */
+function pair(value: unknown): [number, number] | undefined {
+  return Array.isArray(value) && value.length === 2 && value.every((v) => typeof v === "number") ? value as [number, number] : undefined;
 }
 
 /** A value as a list; anything else as an empty one. */

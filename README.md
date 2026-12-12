@@ -1,29 +1,35 @@
 # mndmap
 
-**Presentations that move: slide decks of drawings, written as YAML, played with motion.** A node
-kept across slides moves to its new place, builds reveal one thing at a time, and the camera eases
-to what matters. A React library on React Flow, and a static app that plays any deck file.
+**Presentations that move, written as Markdown pages.** A page's sections are its slides and a
+fenced `mndmap` block in one is its drawing: read, it is a page with figures; played, a node kept
+across slides moves to its new place, builds reveal one thing at a time, and the camera eases to
+what matters. A React library on React Flow, a static app that plays any deck, and a CLI.
 
 [VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) what exists and what is next;
 [docs/format.md](docs/format.md) is the deck format, [docs/embedding.md](docs/embedding.md) how a
 page plays one, [docs/pages.md](docs/pages.md) how a deck becomes pages a site builds.
 
-```yaml
-title: How mndsite builds
-slides:
-  - title: Markdown in, a static site out
-    nodes: [{ id: content, label: Markdown folder, kind: file }, { id: site, label: Static site }]
-    edges: [{ from: content, to: site }]
-    builds:
-      - show: [site, content->site]
-        text: Any static host can serve what it makes.
+````markdown
+# How mndsite builds
+
+## Markdown in, a static site out
+
+One build turns a folder into pages.
+
+```mndmap
+nodes: [{ id: content, label: Markdown folder, kind: file }, { id: site, label: Static site }]
+edges: [{ from: content, to: site }]
+builds:
+  - show: [site, content->site]
+    text: Any static host can serve what it makes.
 ```
+````
 
 ## Running it
 
 ```
 npm install          # also builds the library (prepare)
-npm run dev          # the app: http://localhost:5173/?deck=<url of a .deck.yaml>
+npm run dev          # the app: http://localhost:5173/?deck=<url of a .md page or .deck.yaml>
 npm run build        # the library in dist/lib/
 npm run build:app    # the static app in dist/app/
 ```
@@ -31,8 +37,9 @@ npm run build:app    # the static app in dist/app/
 The command (after `npm run build`; `mndmap` once installed):
 
 ```
-node dist/lib/cli.js check samples/model-arlu.deck.yaml        # every problem, by its place
-node dist/lib/cli.js pages samples/model-arlu.deck.yaml out/   # pages and stills for mndsite
+node dist/lib/cli.js check samples/mndsite.md                  # every problem, by its section
+node dist/lib/cli.js page samples/mndsite.md out/              # the page with its figures drawn
+node dist/lib/cli.js pages samples/model-arlu.deck.yaml out/   # a page per slide, for mndsite
 ```
 
 In a page:
@@ -63,6 +70,8 @@ slide 3 full screen.
 | Path | Holds |
 |---|---|
 | `src/deck.ts` | the format: read and checked |
+| `src/glyphs.ts` | mndflow's vocabulary (`@mnd/glyphs`) as drawn: icons, shapes, hues, heads |
+| `src/page.ts` | a Markdown page read as a deck |
 | `src/frame.ts` | a place in a deck, and what it shows |
 | `src/layout.ts` | drawings laid out or given, edges routed |
 | `src/markdown.ts` | a card's Markdown as safe HTML |

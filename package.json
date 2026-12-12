@@ -44,6 +44,7 @@
     "marked": "^15.0.12"
   },
   "devDependencies": {
+    "@mnd/glyphs": "file:vendor/mnd-glyphs-0.1.0.tgz",
     "@types/d3-shape": "^3.2.0",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.20.7",

@@ -2,7 +2,14 @@
  *  slide and a page per slide, its body then a section per frame, each frame shown by its still. With a
  *  `player`, pages are MDX and each also plays the deck full screen through that site component. */
 import type { Deck, Slide } from "./deck";
+import { opens, readPage, split } from "./page";
 import { still } from "./still";
+
+
+// The width a site's article column reads a still at (mndsite's, about 760px), and a wide figure's
+// frame (mndsite's `"inline wide"`: the article less its padding, about 820px)
+const COLUMN = 760;
+const FRAME = 820;
 
 
 /** `route`: the folder's address in the site (`/shop`), for links between its pages; `player`: the
@@ -54,6 +61,55 @@ export function pages(deck: Deck, name: string, { route = "", player }: PageOpti
     i + 1 < deck.slides.length ? `[Next: ${deck.slides[i + 1]!.title}](${link(i + 1)})` : `[Back to the overview](${link()})`,
   ].join("\n\n") + "\n"));
 
+  return even(files);
+}
+
+
+/** A Markdown page as a site reads it, its drawings drawn: each ```mndmap block in its place
+ *  becomes its section's still at the last frame, the deck's drawing (before any section) a still
+ *  of the whole; the rest of the page is kept as written. Files by path, as `pages` gives them. */
+export function drawn(text: string, name: string): Map<string, string> {
+  const deck = readPage(text);
+  const { front, opening, parts, drawing, tokens } = split(text);
+  const files = new Map<string, string>();
+  const shift = opens(opening) ? 1 : 0;
+
+  // Each block's still, by its token
+  const stills = new Map<unknown, string>();
+  const figure = (key: unknown, slide: Slide, at: string) => {
+    const path = `_assets/${name}/${at}.svg`;
+    files.set(path, still(slide, slide.builds.length, `${name}-${at}`, deck.drawing));
+    stills.set(key, image(slide.title, path));
+  };
+  if (drawing) figure(drawing, { ...deck.drawing, title: deck.title, text: "", body: "", use: false, builds: [] }, "drawing");
+  parts.forEach((p, i) => { if (p.block) figure(p.block, deck.slides[i + shift]!, `${String(i + 1).padStart(2, "0")}-${slug(p.title)}`); });
+
+  files.set(`${name}.md`, front + tokens.map((t) => stills.has(t) ? `${stills.get(t)}\n` : t.raw).join(""));
+  return even(files);
+}
+
+
+/** `files` with their stills sized as one: all drawn at the scale that fits the widest in a wide
+ *  frame (none grown past their own size), each a share of the column; a still too wide for the
+ *  column is marked wide and fills the frame. Text then reads at one size on a page, within the
+ *  frame's 12% over the column. */
+function even(files: Map<string, string>): Map<string, string> {
+  const SIZE = /^(<svg[^>]*?) width="(\d+)" height="\d+"/;
+  const svgs = [...files].filter(([path]) => path.endsWith(".svg"));
+  const widest = Math.max(...svgs.map(([, svg]) => Number(SIZE.exec(svg)?.[2] ?? 0)));
+  const scale = Math.min(1, FRAME / widest);
+  const wide: string[] = [];
+  for (const [path, svg] of svgs) {
+    const w = Number(SIZE.exec(svg)?.[2] ?? 0) * scale;
+    if (w > COLUMN) wide.push(path);
+    files.set(path, svg.replace(SIZE, (_, head) => `${head} width="${(Math.min(w, COLUMN) / COLUMN * 100).toFixed(1)}%"`));
+  }
+
+  // The pages' links to wide stills ask for the frame
+  for (const [path, text] of files) {
+    if (!/\.mdx?$/.test(path)) continue;
+    files.set(path, wide.reduce((t, still) => t.replaceAll(`(/${still} "inline")`, `(/${still} "inline wide")`), text));
+  }
   return files;
 }
 

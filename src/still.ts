@@ -1,10 +1,11 @@
 /** A frame drawn as a still: one SVG of a slide at one step, without React or React Flow, for pages,
  *  previews and the CLI. Colours come from the player's tokens when the page sets them, else from an
  *  mndsite page's, else from the text colour, so an inlined still follows the page's theme. */
-import { curveBasis, line } from "d3-shape";
+import { curveBasis, curveLinear, line } from "d3-shape";
 import type { Node, Sketch, Slide } from "./deck";
 import { frame } from "./frame";
-import { place, SMALL, type Box, type Point } from "./layout";
+import { dashes, GRID, head, icon, marker, shape, tint, WEIGHT } from "./glyphs";
+import { depthwise, LETTER, place, SMALL, type Box, type Point } from "./layout";
 import { escape, markdown } from "./markdown";
 
 
@@ -17,7 +18,9 @@ const ACCENT = "var(--mm-accent, var(--site-primary-600, #2563eb))";
 const FILL = "var(--mm-node, color-mix(in oklab, currentColor 8%, transparent))";
 const STROKE = "var(--mm-stroke, color-mix(in oklab, currentColor 55%, transparent))";
 
-const curve = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
+// A laid-out route is smoothed; a given one is drawn as written
+const smooth = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
+const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
 
 
 /** `slide` at `step` as SVG text, its ids prefixed with `name`; framed on the whole slide, so its
@@ -25,7 +28,6 @@ const curve = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
 export function still(slide: Slide, step: number, name: string, drawing?: Sketch): string {
   const { boxes, routes } = place(slide, drawing && place(drawing));
   const { shown, marked } = frame(slide, step);
-  const arrow = `${name}-arrow`;
   const gaps = `${name}-gaps`;
 
   // Framed on every node and route, so a bending line is never cut
@@ -40,42 +42,68 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
   const labelled = slide.edges.filter((e) => shown.has(e.id) && e.label).map((e) => ({ ...routes.get(e.id)!.label, text: e.label }));
   const half = (text: string) => text.length * SMALL / 2 + 6;
   const cuts = labelled.map((l) => `<rect x="${l.x - half(l.text)}" y="${l.y - 11}" width="${half(l.text) * 2}" height="22" fill="black"/>`);
-  const edges = slide.edges.filter((e) => shown.has(e.id)).map((e) => {
+  const lines = slide.edges.filter((e) => shown.has(e.id));
+  const ends = new Set(lines.flatMap((e) => e.heads));
+  const markers = [...ends].map((h) => head(h)).filter((h) => !!h).map((h) => marker(`${name}-${h.name}`, h, LINE));
+  const edges = lines.map((e) => {
     const route = routes.get(e.id)!;
-    const stroke = marked.has(e.id) ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${LINE};stroke-opacity:.55;stroke-width:1.5`;
-    return `<path d="${curve(route.points)}" style="fill:none;${stroke}" marker-end="url(#${arrow})"/>`;
+    const colour = marked.has(e.id) ? ACCENT : e.hue === undefined ? LINE : tint(e.hue).stroke;
+    const stroke = `stroke:${colour};stroke-width:${marked.has(e.id) ? 2.5 : 1.5}${e.hue === undefined && !marked.has(e.id) ? ";stroke-opacity:.55" : ""}`;
+    const dash = dashes(e.dash) ? `;stroke-dasharray:${dashes(e.dash)}` : "";
+    const at = (h: string, side: string) => head(h) ? ` marker-${side}="url(#${name}-${h})"` : "";
+    return `<path d="${(route.given ? exact : smooth)(route.points)}" style="fill:none;${stroke}${dash}"`
+      + `${at(e.heads[0], "start")}${at(e.heads[1], "end")}/>`;
   });
   const labels = labelled.map((l) => `<text x="${l.x}" y="${l.y}" style="fill:${INK};fill-opacity:.7;font-size:16px" `
     + `text-anchor="middle" dominant-baseline="central">${escape(l.text)}</text>`);
-  const nodes = slide.nodes.filter((n) => shown.has(n.id)).map((n) => card(boxes.get(n.id)!, n, marked.has(n.id)));
+  // Holders under the edges, the rest over them
+  const holders = new Set(slide.nodes.map((n) => n.parent));
+  const drawn = (held: boolean) => depthwise(slide.nodes)
+    .filter((n) => shown.has(n.id) && holders.has(n.id) === held && shape(n) !== "point")
+    .map((n) => card(boxes.get(n.id)!, n, marked.has(n.id), held));
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" `
       + `role="img" style="font-family:var(--mm-font, system-ui, sans-serif)">`,
     `<title>${escape(slide.title)}</title>`,
-    `<defs><marker id="${arrow}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">`
-      + `<path d="M0,0 L10,5 L0,10 z" style="fill:${LINE};fill-opacity:.7"/></marker>`
-      + `<mask id="${gaps}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">`
+    `<defs>${markers.join("")}<mask id="${gaps}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">`
       + `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="white"/>${cuts.join("")}</mask></defs>`,
-    `<g mask="url(#${gaps})">`, ...edges, "</g>", ...nodes, ...labels, "</svg>",
+    ...drawn(true), `<g mask="url(#${gaps})">`, ...edges, "</g>", ...drawn(false), ...labels, "</svg>",
   ].join("\n");
 }
 
 
-/** A node's card: its box shaped by its kind, ringed when marked, its label in the middle; or, with
- *  a body, its label at the top and the body's Markdown under it, as HTML in the SVG. */
-function card(b: Box, { label, body, kind }: Node, mark: boolean): string {
-  const radius = kind === "actor" ? b.h / 2 : kind === "file" ? 2 : 8;
-  const dash = kind === "note" ? "stroke-dasharray:5 4;" : "";
-  const ring = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${STROKE};stroke-width:1.5`;
-  const weight = kind === "note" ? 400 : 600;
-  const box = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:${FILL};${dash}${ring}"/>`;
-  const text = (y: number) => `<text x="${b.x + b.w / 2}" y="${y}" style="fill:${INK};font-size:20px;font-weight:${weight}" `
-    + `text-anchor="middle" dominant-baseline="central">${escape(label)}</text>`;
-  if (!body) return box + text(b.y + b.h / 2);
-  return box + text(b.y + 28) + `<foreignObject x="${b.x + 22}" y="${b.y + 48}" width="${b.w - 44}" height="${b.h - 60}">`
+/** A node's card: its box shaped by its role and tinted by its hue, ringed when marked; its icon and
+ *  label in the middle, its kind's word over them; a holder's at its top left, and a card of text's
+ *  at its top, its body's Markdown under it as HTML in the SVG. */
+function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
+  const form = shape(n);
+  const radius = form === "actor" ? Math.min(b.h / 2, 32) : 8;
+  const dash = form === "note" ? "stroke-dasharray:5 4;" : "";
+  const hued = n.hue === undefined ? undefined : tint(n.hue);
+  const ring = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${hued?.stroke ?? STROKE};stroke-width:1.5`;
+  const fill = form === "note" ? "none" : hued?.fill ?? FILL;
+  const box = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:${fill};${dash}${ring}"/>`;
+
+  // The icon and label as one line, centred or from the left; a given size (a generated deck's)
+  // and a holder's head draw smaller, to fit
+  const font = holder || n.w && n.h ? 13 : 20;
+  const line = (y: number, left?: number) => {
+    const gap = font * 1.4;
+    const width = gap + n.label.length * LETTER * font / 20;
+    const x = left ?? b.x + b.w / 2 - width / 2;
+    return `<path d="${icon(n)}" transform="translate(${x} ${y - font / 2}) scale(${font / GRID})" `
+      + `style="fill:none;stroke:${hued?.stroke ?? INK};stroke-opacity:.8;stroke-width:${WEIGHT};stroke-linecap:round;stroke-linejoin:round"/>`
+      + `<text x="${x + gap}" y="${y}" style="fill:${INK};font-size:${font}px;font-weight:${form === "note" ? 400 : 600}" `
+      + `dominant-baseline="central">${escape(n.label)}</text>`;
+  };
+  const word = (y: number) => n.kind ? `<text x="${b.x + b.w / 2}" y="${y}" style="fill:${INK};fill-opacity:.6;`
+    + `font-size:${font * .65}px;letter-spacing:.04em" text-anchor="middle" dominant-baseline="central">${escape(n.kind)}</text>` : "";
+  if (holder) return box + line(b.y + 4 + font / 2 + 2, b.x + 10);
+  if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind ? font * .4 : 0));
+  return box + line(b.y + 28) + `<foreignObject x="${b.x + 22}" y="${b.y + 48}" width="${b.w - 44}" height="${b.h - 60}">`
     + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};opacity:.75;font-size:16px;line-height:22px">`
-    + `${xhtml(body)}</div></foreignObject>`;
+    + `${xhtml(n.body)}</div></foreignObject>`;
 }
 
 

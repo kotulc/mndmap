@@ -8,14 +8,15 @@ import type { Edge, Node, Sketch } from "./deck";
 export type Box = { x: number; y: number; w: number; h: number };
 export type Point = { x: number; y: number };
 
-/** An edge's line at rest: the points it passes through, end to end, and where its label sits. */
-export type Route = { points: Point[]; label: Point };
+/** An edge's line at rest: the points it passes through, end to end, and where its label sits;
+ *  `given` when drawn as written (straight between its points), not smoothed. */
+export type Route = { points: Point[]; label: Point; given?: boolean };
 
 export type Drawing = { boxes: Map<string, Box>; routes: Map<string, Route> };
 
 // A letter's width (labels at 20px) and a node's padding, height and least width, in pixels; an edge
 // label's letter (at 16px). Sized so a still read at article width keeps its text legible
-const LETTER = 11.4;
+export const LETTER = 11.4;
 const PAD = 44;
 const HEIGHT = 64;
 const LEAST = 140;
@@ -61,13 +62,23 @@ export function place(slide: Sketch & { use?: boolean }, shared?: Drawing): Draw
 }
 
 
-/** A node's size, from its label, and its body's lines when it has one (estimated, unrendered). */
+/** A node's size: as given, else from its label, and its body's lines when it has one (estimated,
+ *  unrendered). */
 function size(n: Node) {
-  const w = Math.max(n.body ? WIDE : LEAST, Math.round(n.label.length * LETTER + PAD));
-  if (!n.body) return { w, h: HEIGHT };
+  if (n.w && n.h) return { w: n.w, h: n.h };
+  const w = n.w ?? Math.max(n.body ? WIDE : LEAST, Math.round(n.label.length * LETTER + PAD));
+  if (!n.body) return { w, h: n.h ?? HEIGHT };
   const fit = Math.floor((w - PAD) / BODY_LETTER);
   const lines = n.body.trim().split("\n").reduce((sum, line) => sum + (line.trim() ? Math.ceil(line.length / fit) : 0.5), 0);
-  return { w, h: Math.round(HEIGHT - 16 + lines * BODY_LINE + BODY_PAD) };
+  return { w, h: n.h ?? Math.round(HEIGHT - 16 + lines * BODY_LINE + BODY_PAD) };
+}
+
+
+/** Nodes with each holder before what it holds, so it is drawn under them. */
+export function depthwise(nodes: Node[]): Node[] {
+  const by = new Map(nodes.map((n) => [n.id, n]));
+  const depth = (n: Node, seen = 0): number => n.parent && by.has(n.parent) && seen < nodes.length ? 1 + depth(by.get(n.parent)!, seen + 1) : 0;
+  return [...nodes].sort((a, b) => depth(a) - depth(b));
 }
 
 
@@ -83,8 +94,13 @@ function middle(points: Point[]): Point {
 }
 
 
-/** A given drawing's edge: straight from node to node, between their borders. */
+/** A given drawing's edge: along its given points, else straight from node to node, between their
+ *  borders; its label at its given place, else halfway. */
 function straight(boxes: Map<string, Box>, e: Edge): Route {
+  if (e.points) {
+    const points = e.points.map(([x, y]) => ({ x, y }));
+    return { points, label: e.label_at ? { x: e.label_at[0], y: e.label_at[1] } : middle(points), given: true };
+  }
   const from = boxes.get(e.from)!;
   const to = boxes.get(e.to)!;
   const a = border(from, centre(to));

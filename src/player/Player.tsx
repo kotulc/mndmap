@@ -1,4 +1,4 @@
-/** A deck played, in two views: full screen (the stage, the slide's title and words under it, and
+/** A deck played, in two views: full screen (the stage, the slide's title and line under it, and
  *  where the reader is) and the overview (every slide a tile, the picked one told: a `grid` over
  *  its panel, or a `stack` beside it, by the player's shape until the reader picks one in the bar);
  *  the slide picked in one is the slide open in the other, and full screen zooms out of it. It fills its container and renders on a
@@ -34,6 +34,15 @@ export type PlayerProps = {
   /** The view it opens in: full screen (the default), the overview laid out by the player's
    *  shape, or as a grid or a stack; a slide in the hash opens full screen. */
   view?: View;
+  /** Held by the host: the slide and build shown (from 0) and whether it plays; each moves the
+   *  player when it changes, and the player still moves itself, reporting through `onMove`. */
+  slide?: number;
+  step?: number;
+  playing?: boolean;
+  /** Show the bar (title, place, views); a host with its own controls hides it. */
+  bar?: boolean;
+  /** Called on every move: the slide and build shown (from 0), full screen or not, playing or not. */
+  onMove?: (at: Place & { full: boolean; playing: boolean }) => void;
 };
 
 export type View = "full" | "overview" | Layout;
@@ -42,18 +51,21 @@ export type View = "full" | "overview" | Layout;
 const NARROW = 980;
 
 
-export function Player({ deck, start, hash = false, focus = false, view: first = "full" }: PlayerProps) {
+export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, onMove,
+}: PlayerProps) {
   // The opening slide: `start`, else the hash's (read only in a browser), else the first
-  const named = hash && start === undefined && typeof location !== "undefined" && location.hash.length > 1
+  const named = held !== undefined ? held + 1 : hash && start === undefined && typeof location !== "undefined" && location.hash.length > 1
     ? Number(location.hash.slice(1)) : start;
-  const [at, setAt] = useState<Place>(() => ({ slide: clamp(deck, (named ?? 1) - 1), step: 0 }));
+  const [place, setPlace] = useState<Place>(() => ({ slide: (named ?? 1) - 1, step: build ?? 0 }));
+  const at = fit(deck, place);
+  const setAt = (to: Place | ((a: Place) => Place)) => setPlace((a) => typeof to === "function" ? to(fit(deck, a)) : to);
   const [full, setFull] = useState(() => named !== undefined && hash || first === "full");
   const [layout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
   const chosen = useRef(first === "grid" || first === "stack");
   const name = `mm${useId().replace(/[^\w-]/g, "")}`;
   const tiles = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(!!run);
   const [still, setStill] = useState(false);
   const slide = deck.slides[at.slide]!;
   const now = frame(slide, at.step);
@@ -79,11 +91,18 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     if (hash) history.replaceState(null, "", full ? `#${at.slide + 1}` : location.pathname + location.search);
   }, [hash, at.slide, full]);
 
+  // A host moves the player, and follows along
+  useEffect(() => { if (held !== undefined) setPlace({ slide: held, step: build ?? 0 }); }, [held, build]);
+  useEffect(() => { if (run !== undefined) setPlaying(run); }, [run]);
+  const moved = useRef(onMove);
+  moved.current = onMove;
+  useEffect(() => { moved.current?.({ ...at, full, playing }); }, [at.slide, at.step, full, playing]);
+
   // Playing steps on at the deck's pace, and stops at the end
   useEffect(() => {
     if (!playing || !deck.pace) return;
-    const timer = setInterval(() => setAt((a) => {
-      const next = step(deck, a, 1);
+    const timer = setInterval(() => setPlace((a) => {
+      const next = step(deck, fit(deck, a), 1);
       if (next === a) setPlaying(false);
       return next;
     }), deck.pace * 1000);
@@ -136,10 +155,12 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     show(to === "full", at.slide);
   }
 
-  // Full screen: the stage, its body beside it, the caption under it
+  // Full screen: the stage (the drawing alone, kept clean; a slide that draws nothing shows its
+  // body instead), the caption under it
+  const told = !slide.nodes.length && !!slide.body;
   const stage = <div className="mm-full">
-    <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${slide.body ? " mm-with-body" : ""}${slide.nodes.length ? "" : " mm-only-body"}`}>
-      {slide.body && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
+    <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
+      {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
       {slide.nodes.length > 0 && <div className="mm-flow">
         <ReactFlowProvider>
           <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} />
@@ -156,14 +177,22 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   </div>;
 
   return (
-    <div className={`mm-player mm-view-${full ? "full" : layout}`} tabIndex={0} onKeyDown={press} ref={root}
+    <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}`} tabIndex={0} onKeyDown={press} ref={root}
       aria-roledescription="presentation" aria-label={deck.title}>
-      <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slides`}
-        seen={full ? "full" : layout} onSee={see} />
+      {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slides`}
+        seen={full ? "full" : layout} onSee={see} />}
       {full ? stage
         : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)} />}
     </div>
   );
+}
+
+
+/** A place kept within the deck (a host may swap decks under it): its slide, else the first; its
+ *  step within the slide's builds. */
+function fit(deck: Deck, at: Place): Place {
+  const slide = clamp(deck, at.slide);
+  return { slide, step: Math.max(0, Math.min(deck.slides[slide]!.builds.length, at.step | 0)) };
 }
 
 
