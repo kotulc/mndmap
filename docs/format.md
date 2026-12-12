@@ -80,7 +80,7 @@ slides:
 | `text` | slide, build | no | one line: under the slide's title as it opens, then each build's |
 | `body` | slide | no | Markdown: the slide's content, in the overview's panel and its page; on full screen only when it draws nothing |
 | `layout` | slide | no | `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
-| `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `hue` (0–360, tints it), `parent` (the node holding it, drawn under it), `at: [x, y]`, `w`, `h` (its size, else estimated from its text); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
+| `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `hue` (0–360, tints it), `parent` (the node holding it, drawn under it), `at: [x, y]`, `w`, `h` (its size, else estimated from its text), `size` (its label in px), `well` (tiles drawn inside it, below); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
 | `edges` | slide | no | `from`, `to`, `label`, `type` (its relation's name), `heads: [start, end]` (vocabulary head shapes or `none`; default `[none, arrow]`), `dash` (`dashed`, `dotted`), `hue`, `flow: true` (a dataflow: a datum travels it when its build plays), `points: [[x, y], …]` (its line, end to end), `label_at: [x, y]`; its id is `id` when given, else `from->to`, or `from->to: label` for a pair drawn again |
 | `builds` | slide | no | in order; each names items by id |
 | `show` | build | no | items revealed from this build on; until then they are hidden |
@@ -111,6 +111,11 @@ slides:
   gives every node `at`, `w`, `h` and every edge `points` and `label_at`; mndmap draws it as given,
   its cards' text at mndflow's sizes (13px, kind 11px). An unlabelled node a pixel or two wide is a point (a
   port, a lifeline's end): only an edge's anchor.
+- **Wells** (mndflow's map chips): `well: { top, tiles }` draws tiles inside a node, in the room
+  from `top` px to its foot, inset 8px a side. A tile has `id`, `label`, `x`, `y`, `w`, `h` (shares,
+  0–1, of that room), and may have `role`/`icon`, `hue`, `grade` (lighter by steps), `size` (px),
+  `more: true` (a "+N more" tile) or `swatch: { dash, hue }` (a relation's stroke for an icon).
+  Tiles are drawn, not items: builds cannot show or mark them (`samples/wells.deck.yaml`).
 - **Vocabulary**: roles, icons and heads are mndflow's (`@mnd/glyphs`, vendored in `vendor/` and
   bundled); mndmap keeps none of its own. Shapes: `actor` rounded, `note` dashed, every other role a
   block. An older deck's `kind: box | file | actor | note` reads as a role (`file`: a block with a

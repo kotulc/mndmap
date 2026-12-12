@@ -265,6 +265,39 @@
 .mm-holder .mm-kind { display: none; }
 .mm-holder .mm-icon { width: 14px; height: 14px; }
 
+/* A node with a well (mndflow's map chip): its head at the top left, its tiles in the room below */
+.mm-card.mm-welled { position: relative; place-items: start; padding: 6px 8px; }
+.mm-welled .mm-head { justify-items: start; }
+.mm-well { position: absolute; left: 8px; right: 8px; bottom: 8px; }
+
+.mm-tile-cell {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 3px 5px;
+  overflow: hidden;
+  border: 1px solid var(--mm-line);
+  border-radius: 3px;
+  background: var(--mm-fill);
+  color: var(--mm-ink);
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mm-tile-cell span { overflow: hidden; text-overflow: ellipsis; }
+.mm-tile-cell .mm-icon { width: 1.1em; height: 1.1em; }
+.mm-tile-cell.mm-hued {
+  border-color: oklch(.62 .12 var(--mm-hue));
+  background: color-mix(in oklch, color-mix(in oklch, oklch(.62 .12 var(--mm-hue)) 22%, var(--mm-node)), white var(--mm-grade, 0%));
+}
+.mm-tile-cell.mm-more { justify-content: center; align-items: center; border-style: dashed; color: var(--mm-dim); }
+.mm-swatch { flex: none; width: 2em; height: .8em; }
+.mm-swatch line { stroke: var(--mm-stroke); stroke-width: 1.5; }
+
 /* A card of text: its label above, its body's Markdown under it */
 
 .mm-card.mm-text-card {

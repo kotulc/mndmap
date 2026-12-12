@@ -64,7 +64,7 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
       ...(holders.has(id) && { zIndex: -1 }),
       data: {
         label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), hue: n.hue, holder: holders.has(id),
-        given: !!(n.w && n.h), down: direction(slide, upright) === "down",
+        given: !!(n.w && n.h), down: direction(slide, upright) === "down", size: n.size, well: n.well,
       },
     };
   };
