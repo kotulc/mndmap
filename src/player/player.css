@@ -128,6 +128,8 @@
 }
 
 .mm-slide-body {
+  /* A body long enough to scroll is its own scroller: it keeps sideways swipes for the player */
+  touch-action: pan-y;
   align-self: center;
   max-width: 60ch;
   max-height: 100%;
