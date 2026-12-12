@@ -1,66 +1,86 @@
-#!/usr/bin/env node
-/** mndmap's command line.
+/** The mndmap command: check a deck (a YAML deck, or a Markdown page), or write it out for a site.
  *
- *    mndmap build <content> [--out build] [--mode static|interactive] [--base /site] [--strict]
- *    mndmap check <content>      read and report, writing nothing; fails on a broken link
- *
- *  Other flags: --urls directory|html, --assets <dir>, --title <name>, --dark retro|modern,
- *  --exclude <path> (repeatable), --cards (the site as one deck),
- *  --view (what a host's cards view loads), --config <mndmap.yaml>. Settings in mndmap.yaml are read first;
- *  flags win. */
-
-import { relative } from "node:path";
+ *    mndmap check <deck>               every problem, by its place; exits 1 when there are any
+ *    mndmap page <page.md> <out> [--assets <dir>]
+ *        the page as a site reads it, each ```mndmap block drawn as its still
+ *    mndmap pages <deck> <out> [--route /path] [--assets <dir>] [--player <Component>]
+ *        the deck's pages into <out>, and its stills and the deck itself into <dir> (default
+ *        <out>/_assets; a site copies only its content root's); --route is <out>'s address in the
+ *        site, for links; --player writes MDX pages that also play it through `@site/<Component>`
+ */
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { build, inspect, type Report } from "./build.js";
-import { config } from "./config.js";
+import { DeckError, read } from "./deck";
+import { readPage } from "./page";
+import { drawn, pages } from "./pages";
 
 
-const USAGE = `usage: mndmap build <content> [--out build] [--mode static|interactive] [--base /site]
-                    [--urls directory|html] [--assets _assets/mndmap] [--title name]
-                    [--dark retro|modern] [--exclude path]... [--strict] [--cards] [--view]
-                    [--config mndmap.yaml]
-       mndmap check <content> [same options]`;
+const USAGE = "usage: mndmap check <deck>\n"
+  + "       mndmap page <page.md> <out> [--assets <dir>]\n"
+  + "       mndmap pages <deck> <out> [--route /path] [--assets <dir>] [--player <Component>]";
 
 
-/** A report as lines: each diagram, then fences left as written, then broken links. */
-function print(report: Report, out?: string) {
-  const at = (path: string, line: number) => `${path}:${line}`;
-  for (const d of report.found) {
-    const links = `  ${d.links.length} link${d.links.length === 1 ? "" : "s"}`;
-    console.log(`  ${d.kind.padEnd(4)} ${d.mode.padEnd(11)} ${at(d.page.path, d.fence.line).padEnd(40)} ${d.id}${links}`);
-  }
-  for (const s of report.skipped) console.log(`  skip ${at(s.page.path, s.fence.line)}: ${s.reason}`);
-  for (const b of report.broken) {
-    console.warn(`  ! ${at(b.diagram.page.path, b.diagram.fence.line)} node ${b.node}: ${b.link.reason}`);
-  }
-  const many = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
-  const counts = [many(report.site.pages.length, "page"), many(report.found.length, "diagram"),
-    many(report.broken.length, "broken link")].join(", ");
-  console.log(out ? `${counts} → ${relative(process.cwd(), out) || "."}` : counts);
+/** A deck's name, from its file's. */
+function named(path: string): string {
+  return basename(path).replace(/(\.deck)?\.(ya?ml|md)$/, "");
 }
 
-async function main() {
-  const { positionals, values } = parseArgs({
-    allowPositionals: true,
-    options: {
-      out: { type: "string" }, mode: { type: "string" }, urls: { type: "string" }, base: { type: "string" },
-      assets: { type: "string" }, title: { type: "string" }, dark: { type: "string" },
-      strict: { type: "boolean" }, cards: { type: "boolean" }, view: { type: "boolean" }, config: { type: "string" }, help: { type: "boolean", short: "h" },
-      exclude: { type: "string", multiple: true },
-    },
-  });
-  const [command, content] = positionals;
-  if (values.help || !command || !["build", "check"].includes(command)) {
-    console.log(USAGE);
-    process.exit(values.help ? 0 : 1);
+
+/** The deck at `path` (a Markdown page by its `.md`), or its problems printed and the command ended. */
+function load(path: string) {
+  try {
+    const text = readFileSync(path, "utf8");
+    return path.endsWith(".md") ? readPage(text) : read(text);
+  } catch (e) {
+    if (!(e instanceof DeckError)) throw e;
+    for (const problem of e.problems) console.error(`${path}: ${problem}`);
+    process.exit(1);
   }
-  const settings = config({ ...values, ...(content ? { content } : {}) });
-  const report = command === "build" ? await build(settings) : await inspect(settings);
-  print(report, command === "build" ? settings.out : undefined);
-  if (report.broken.length && (settings.strict || command === "check")) process.exit(1);
 }
 
-main().catch((e: Error) => {
-  console.error(`mndmap: ${e.message}`);
-  process.exit(1);
+
+/** Write the page at `path` as a site reads it into `out`, its stills into `assets`. */
+function draw(path: string, out: string, assets?: string) {
+  load(path);
+  save(drawn(readFileSync(path, "utf8"), named(path)), out, assets);
+}
+
+
+/** Write `deck`'s pages into `out`, and its stills with the deck file (for full-screen play) into
+ *  `assets`. */
+function write(path: string, out: string, options: { route?: string; assets?: string; player?: string }) {
+  const name = named(path);
+  const files = pages(load(path), name, options);
+  files.set(`_assets/${name}${path.endsWith(".md") ? ".md" : ".deck.yaml"}`, readFileSync(path, "utf8"));
+  save(files, out, options.assets);
+}
+
+
+/** Write `files` into `out`, those under `_assets/` into `assets` (default `<out>/_assets`). */
+function save(files: Map<string, string>, out: string, assets?: string) {
+  for (const [file, text] of files) {
+    const to = file.startsWith("_assets/") ? join(assets ?? join(out, "_assets"), file.slice(8)) : join(out, file);
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, text);
+  }
+  console.log(`${out}: ${files.size} files`);
+}
+
+
+const { positionals: [command, path, out], values } = parseArgs({
+  allowPositionals: true, strict: false,
+  options: { route: { type: "string" }, assets: { type: "string" }, player: { type: "string" } },
 });
+const option = (key: string) => typeof values[key] === "string" ? values[key] as string : undefined;
+if (command === "check" && path) {
+  const deck = load(path);
+  console.log(`${path}: ${deck.slides.length} slides, no problems`);
+} else if (command === "page" && path?.endsWith(".md") && out) {
+  draw(path, out, option("assets"));
+} else if (command === "pages" && path && out) {
+  write(path, out, { route: option("route"), assets: option("assets"), player: option("player") });
+} else {
+  console.error(USAGE);
+  process.exit(2);
+}

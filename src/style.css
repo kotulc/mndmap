@@ -1,0 +1,4 @@
+/* mndmap/style.css: everything the Player needs, imported once by a page that plays decks. React
+   Flow's own rules are scoped under .react-flow, the player's under .mm-player. */
+@import "@xyflow/react/dist/style.css";
+@import "./player/player.css";

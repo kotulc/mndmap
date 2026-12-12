@@ -1,0 +1,114 @@
+/** A frame drawn as a still: one SVG of a slide at one step, without React or React Flow, for pages,
+ *  previews and the CLI. Colours come from the player's tokens when the page sets them, else from an
+ *  mndsite page's, else from the text colour, so an inlined still follows the page's theme. */
+import { curveBasis, curveLinear, line } from "d3-shape";
+import type { Node, Sketch, Slide } from "./deck";
+import { frame } from "./frame";
+import { dashes, GRID, head, icon, marker, shape, tint, WEIGHT } from "./glyphs";
+import { depthwise, LETTER, place, SMALL, type Box, type Point } from "./layout";
+import { escape, markdown } from "./markdown";
+
+
+// Room round the drawing, and the colours a still draws with
+const MARGIN = 24;
+const INK = "var(--mm-ink, var(--site-gray-900, currentColor))";
+const LINE = "var(--mm-line, currentColor)";
+const ACCENT = "var(--mm-accent, var(--site-primary-600, #2563eb))";
+// A node is raised off the ground: filled and outlined a shade stronger than the lines
+const FILL = "var(--mm-node, color-mix(in oklab, currentColor 8%, transparent))";
+const STROKE = "var(--mm-stroke, color-mix(in oklab, currentColor 55%, transparent))";
+
+// A laid-out route is smoothed; a given one is drawn as written
+const smooth = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
+const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
+
+
+/** `slide` at `step` as SVG text, its ids prefixed with `name`; framed on the whole slide, so its
+ *  stills line up when flipped through. `drawing` is the deck's, for a slide that uses it. */
+export function still(slide: Slide, step: number, name: string, drawing?: Sketch): string {
+  const { boxes, routes } = place(slide, drawing && place(drawing));
+  const { shown, marked } = frame(slide, step);
+  const gaps = `${name}-gaps`;
+
+  // Framed on every node and route, so a bending line is never cut
+  const points = [...boxes.values()].flatMap((b) => [{ x: b.x, y: b.y }, { x: b.x + b.w, y: b.y + b.h }])
+    .concat([...routes.values()].flatMap((r) => r.points));
+  const x = Math.min(...points.map((p) => p.x)) - MARGIN;
+  const y = Math.min(...points.map((p) => p.y)) - MARGIN;
+  const w = Math.max(...points.map((p) => p.x)) + MARGIN - x;
+  const h = Math.max(...points.map((p) => p.y)) + MARGIN - y;
+
+  // Edges under nodes, each label in a gap cut from the lines; hidden items are left out
+  const labelled = slide.edges.filter((e) => shown.has(e.id) && e.label).map((e) => ({ ...routes.get(e.id)!.label, text: e.label }));
+  const half = (text: string) => text.length * SMALL / 2 + 6;
+  const cuts = labelled.map((l) => `<rect x="${l.x - half(l.text)}" y="${l.y - 11}" width="${half(l.text) * 2}" height="22" fill="black"/>`);
+  const lines = slide.edges.filter((e) => shown.has(e.id));
+  const ends = new Set(lines.flatMap((e) => e.heads));
+  const markers = [...ends].map((h) => head(h)).filter((h) => !!h).map((h) => marker(`${name}-${h.name}`, h, LINE));
+  const edges = lines.map((e) => {
+    const route = routes.get(e.id)!;
+    const colour = marked.has(e.id) ? ACCENT : e.hue === undefined ? LINE : tint(e.hue).stroke;
+    const stroke = `stroke:${colour};stroke-width:${marked.has(e.id) ? 2.5 : 1.5}${e.hue === undefined && !marked.has(e.id) ? ";stroke-opacity:.55" : ""}`;
+    const dash = dashes(e.dash) ? `;stroke-dasharray:${dashes(e.dash)}` : "";
+    const at = (h: string, side: string) => head(h) ? ` marker-${side}="url(#${name}-${h})"` : "";
+    return `<path d="${(route.given ? exact : smooth)(route.points)}" style="fill:none;${stroke}${dash}"`
+      + `${at(e.heads[0], "start")}${at(e.heads[1], "end")}/>`;
+  });
+  const labels = labelled.map((l) => `<text x="${l.x}" y="${l.y}" style="fill:${INK};fill-opacity:.7;font-size:16px" `
+    + `text-anchor="middle" dominant-baseline="central">${escape(l.text)}</text>`);
+  // Holders under the edges, the rest over them
+  const holders = new Set(slide.nodes.map((n) => n.parent));
+  const drawn = (held: boolean) => depthwise(slide.nodes)
+    .filter((n) => shown.has(n.id) && holders.has(n.id) === held && shape(n) !== "point")
+    .map((n) => card(boxes.get(n.id)!, n, marked.has(n.id), held));
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" `
+      + `role="img" style="font-family:var(--mm-font, system-ui, sans-serif)">`,
+    `<title>${escape(slide.title)}</title>`,
+    `<defs>${markers.join("")}<mask id="${gaps}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">`
+      + `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="white"/>${cuts.join("")}</mask></defs>`,
+    ...drawn(true), `<g mask="url(#${gaps})">`, ...edges, "</g>", ...drawn(false), ...labels, "</svg>",
+  ].join("\n");
+}
+
+
+/** A node's card: its box shaped by its role and tinted by its hue, ringed when marked; its icon and
+ *  label in the middle, its kind's word over them; a holder's at its top left, and a card of text's
+ *  at its top, its body's Markdown under it as HTML in the SVG. */
+function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
+  const form = shape(n);
+  const radius = form === "actor" ? Math.min(b.h / 2, 32) : 8;
+  const dash = form === "note" ? "stroke-dasharray:5 4;" : "";
+  const hued = n.hue === undefined ? undefined : tint(n.hue);
+  const ring = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${hued?.stroke ?? STROKE};stroke-width:1.5`;
+  const fill = form === "note" ? "none" : hued?.fill ?? FILL;
+  const box = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:${fill};${dash}${ring}"/>`;
+
+  // The icon and label as one line, centred or from the left; a given size (a generated deck's)
+  // and a holder's head draw smaller, to fit
+  const font = holder || n.w && n.h ? 13 : 20;
+  const line = (y: number, left?: number) => {
+    const gap = font * 1.4;
+    const width = gap + n.label.length * LETTER * font / 20;
+    const x = left ?? b.x + b.w / 2 - width / 2;
+    return `<path d="${icon(n)}" transform="translate(${x} ${y - font / 2}) scale(${font / GRID})" `
+      + `style="fill:none;stroke:${hued?.stroke ?? INK};stroke-opacity:.8;stroke-width:${WEIGHT};stroke-linecap:round;stroke-linejoin:round"/>`
+      + `<text x="${x + gap}" y="${y}" style="fill:${INK};font-size:${font}px;font-weight:${form === "note" ? 400 : 600}" `
+      + `dominant-baseline="central">${escape(n.label)}</text>`;
+  };
+  const word = (y: number) => n.kind ? `<text x="${b.x + b.w / 2}" y="${y}" style="fill:${INK};fill-opacity:.6;`
+    + `font-size:${font * .65}px;letter-spacing:.04em" text-anchor="middle" dominant-baseline="central">${escape(n.kind)}</text>` : "";
+  if (holder) return box + line(b.y + 4 + font / 2 + 2, b.x + 10);
+  if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind ? font * .4 : 0));
+  return box + line(b.y + 28) + `<foreignObject x="${b.x + 22}" y="${b.y + 48}" width="${b.w - 44}" height="${b.h - 60}">`
+    + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};opacity:.75;font-size:16px;line-height:22px">`
+    + `${xhtml(n.body)}</div></foreignObject>`;
+}
+
+
+/** A body's Markdown as XHTML, so the still also reads as XML: void tags closed, blocks spaced. */
+function xhtml(body: string): string {
+  return markdown(body).replace(/<(br|hr|img)([^>]*?)\s*\/?>/g, "<$1$2/>")
+    .replace(/<(ul|ol)>/g, '<$1 style="margin:0;padding-left:1.2em">').replace(/<p>/g, '<p style="margin:0 0 6px">');
+}

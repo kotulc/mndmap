@@ -1,0 +1,76 @@
+# Embedding a deck
+
+**A page plays a deck with the `Player` component, one stylesheet and a deck file's text.** The
+contract below is agreed with mndsite (2026-12-04), which embeds decks in site pages.
+
+```jsx
+import "mndmap/style.css";
+import { DeckError, Player, Problems, read } from "mndmap";
+
+export default function Deck({ source }) {
+  try {
+    return <div style={{ height: 480 }}><Player deck={read(source)} /></div>;
+  } catch (e) {
+    if (e instanceof DeckError) return <Problems problems={e.problems} />;
+    throw e;
+  }
+}
+```
+
+## Install
+
+| | |
+|---|---|
+| from git | `npm i github:kotulc/mndmap#<tag>`: `prepare` builds the library on install |
+| peers | `react` and `react-dom` 18, the page's own |
+| dependencies | `@xyflow/react`, `js-yaml`, `@dagrejs/dagre`, `d3-shape`, `marked`, left external for the page's bundler |
+| module | ESM only |
+
+## The package
+
+| Import | Is |
+|---|---|
+| `mndmap` | `read`, `DeckError`, `Player`, `Problems`, and the pieces they use (`frame`, `step`, `place`) with their types |
+| `mndmap/style.css` | everything the player needs: React Flow's base (under `.react-flow`) and the player's (under `.mm-player`) |
+
+## The Player
+
+| Prop | Default | Means |
+|---|---|---|
+| `deck` | (required) | a deck from `read(text)` |
+| `start` | 1 | the slide it opens at |
+| `hash` | `false` | keep the slide in the address's hash (`#3`), as the standalone app does |
+| `focus` | `false` | take the keyboard's focus on mount, as the standalone app does |
+| `slide`, `step`, `playing` | none | held by the host (slide and build from 0): each change moves the player there; the player still moves itself and reports it through `onMove`, so either side drives. A host keeping them should set them from `onMove` |
+| `bar` | `true` | show the bar (title, place, views); a host with its own controls hides it |
+| `onMove` | none | called on every move with `{ slide, step, full, playing }` (slide and build from 0), so a host can follow along |
+| `view` | `"full"` | the view it opens in: `"full"` (full screen), `"overview"` (laid out by the player's own shape), `"grid"` or `"stack"`; a slide in the hash opens full screen |
+
+- **Swapping decks**: a new `deck` keeps the place, kept within the new deck; give `slide` and
+  `step` with it to move.
+- **Size**: it fills its container; the page sets the height.
+- **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
+  Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
+  (which skip handled events) never fire for them; unfocused, it takes no key.
+- **Views**: full screen and the overview share the slide: the one picked in the overview opens
+  full screen (Enter, a double click, Play from here, the bar's icon), and Esc goes back to it. The
+  overview, after mndsite's cards view, is a **stack** (a column of tiles beside the picked slide
+  drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
+  or upright), until the reader picks one of the bar's icons.
+- **Zoom**: full screen grows out of the picked slide's art and shrinks back into it, through a
+  view transition (`document.startViewTransition`); without one, or for a reader who asks for less
+  motion, it cuts. It adds `mm-zooming` to `<html>` while it runs.
+- **Attribution**: React Flow's corner mark is hidden (`hideAttribution`); React Flow is MIT. A
+  development build warns about it in the console once; production builds don't.
+- **Server rendering**: renders on a server (`renderToString`) without touching `window` or
+  `document`; motion, the camera and the reader's motion setting start when it mounts.
+- **Colours**: tokens under `.mm-player`, which a page may set: `--mm-ground`, `--mm-fill`
+  (panels, tiles), `--mm-node` (a node's card, raised off the ground), `--mm-line`, `--mm-stroke`
+  (a node's border), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`. Stills take `--mm-node`
+  and `--mm-stroke` too, else a tint of the text colour.
+
+## A deck that does not read
+
+`read` throws a `DeckError` whose `problems` list each problem by its place
+(`slides[0]: edge a->b names no node "b"`, `yaml: …` for a syntax error). Show them with
+`Problems` instead of letting the page fail.

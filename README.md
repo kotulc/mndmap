@@ -1,65 +1,83 @@
 # mndmap
 
-**Cards and diagrams for static documentation, drawn from the markdown it is published from.** mndmap is the test bed for micro-documentation: a page read as a deck of bite-sized cards that open to show their sections and list what is related, with mndflow's look and motion, portable to any static site. Flowcharts are drawn the same way. The output is markdown again, for any static site builder (mndsite, or another) to publish unchanged.
+**Presentations that move, written as Markdown pages.** A page's sections are its slides and a
+fenced `mndmap` block in one is its drawing: read, it is a page with figures; played, a node kept
+across slides moves to its new place, builds reveal one thing at a time, and the camera eases to
+what matters. A React library on React Flow, a static app that plays any deck, and a CLI.
 
-[VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) says what comes next.
+[VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) what exists and what is next;
+[docs/format.md](docs/format.md) is the deck format, [docs/embedding.md](docs/embedding.md) how a
+page plays one, [docs/pages.md](docs/pages.md) how a deck becomes pages a site builds.
 
+````markdown
+# How mndsite builds
+
+## Markdown in, a static site out
+
+One build turns a folder into pages.
+
+```mndmap
+nodes: [{ id: content, label: Markdown folder, kind: file }, { id: site, label: Static site }]
+edges: [{ from: content, to: site }]
+builds:
+  - show: [site, content->site]
+    text: Any static host can serve what it makes.
 ```
-markdown → mndmap build → markdown with diagrams + diagram pages → site builder → site
-```
-
-| Fence | Draws |
-|---|---|
-| ```` ```mermaid ```` (a flowchart) | the flow; `click Node "page/path"` links a node to a page |
-
-Each is placed **static** (inline SVG, no script) or **interactive** (a frame on its own page), and every one also gets a self-contained page of its own plus a gallery, for inspecting them one by one. The full guide is in [`docs/`](docs/index.md), itself drawn by mndmap.
-
+````
 
 ## Running it
 
 ```
-npm install
-npm run build
-node dist/cli.js build <content> --out build
-node dist/cli.js check <content>          # broken links, for CI
+npm install          # also builds the library (prepare)
+npm run dev          # the app: http://localhost:5173/?deck=<url of a .md page or .deck.yaml>
+npm run build        # the library in dist/lib/
+npm run build:app    # the static app in dist/app/
 ```
 
-`npm run demo` builds `docs/` into `dist/demo`; open `dist/demo/_assets/mndmap/index.html` for the gallery.
+The command (after `npm run build`; `mndmap` once installed):
 
-`npm run try` builds mndsite's own docs (from the copy in `mndsite/docs`) with `samples/mndsite/` laid over them into `dist/try/build`, the site deck included.
+```
+node dist/lib/cli.js check samples/mndsite.md                  # every problem, by its section
+node dist/lib/cli.js page samples/mndsite.md out/              # the page with its figures drawn
+node dist/lib/cli.js pages samples/model-arlu.deck.yaml out/   # a page per slide, for mndsite
+```
 
-`npm run dev` does the same on every edit in `src/`, `samples/` or those docs, and serves the result in mndmap's copy of mndsite (`mndsite/`) at http://localhost:7350.
+In a page:
 
-`--cards` also writes the whole site as one deck, `<assets>/site.html`; `--view`, what a host needs to show it in place (mndsite: its Browse Pages button).
+```jsx
+import "mndmap/style.css";
+import { Player, read } from "mndmap";
 
+<div style={{ height: 480 }}><Player deck={read(text)} /></div>
+```
 
-## Layout
+Keys work while the player has the focus (a click gives it):
 
-| Path | What |
+| Key | Does |
 |---|---|
-| `src/cli.ts` | `mndmap build` / `check`: flags, report, exit codes |
-| `src/config.ts` | settings: defaults, `mndmap.yaml`, flags |
-| `src/build.ts` | copies content to `out`, swaps fences for drawings, writes diagram pages |
-| `src/site.ts` | the content folder as a site: pages, urls, titles, words, sections |
-| `src/fences.ts` | finding diagram fences in a page and swapping them out |
-| `src/diagrams.ts` | each fence as a diagram, drawable from wherever it lands |
-| `src/cards.ts` | a page as a deck: headings as cards, links and mentions as relationships |
-| `src/code.ts` | code blocks highlighted, coloured by the host |
-| `src/site-deck.ts` | the whole site as one deck: folders, pages, and each page's cards |
-| `src/mermaid.ts` | flowcharts read with Mermaid's own parser (in a jsdom window) |
-| `src/links.ts` | references to pages: lookup, checking, relative hrefs |
-| `src/flow.ts` | a flow laid out by dagre, drawn as SVG |
-| `src/pages.ts`, `src/deck-style.ts` | each diagram's own page (a deck's stage and panel), and the gallery |
-| `src/render/` | shared by build and page script: tile layout, the theme, text, icons |
-| `src/runtime/` | the script inside each diagram page: the deck (scenes, zoom, panel), theme, map, flow |
-| `samples/mndsite/` | pages laid over mndsite's docs by `npm run try`: About as written (the target) and rewritten |
-| `scripts/try.mjs`, `scripts/dev.mjs`, `scripts/shell.mjs` | build mndsite's docs with the samples; and that, served and rebuilt on edit; running the `mndsite/` copy (install, ingest, `next dev`) |
-| `docs/` | the guide, and the demo content |
+| → Space | next build, else next slide |
+| ← | back |
+| Home End | first slide, last |
+| P | play at the deck's pace, or pause |
+| Esc | the overview: every slide as a tile; arrows pick, Enter zooms into full screen there |
 
+The app opens on the overview: a stack beside the picked slide when the player is wide, a grid over it
+when narrow or upright; the bar's icons switch between grid, stack and full screen. `#3` opens
+slide 3 full screen.
 
-## Relationships
+## Code
 
-| Project | Role |
+| Path | Holds |
 |---|---|
-| **mndflow** | the look: colour ramp, monospace type, chips, cards and boxes follow its design language |
-| **mndsite/** | a copy of mndsite, decoupled from its repo: publishes mndmap's output, and holds the cards view's adapter |
+| `src/deck.ts` | the format: read and checked |
+| `src/glyphs.ts` | mndflow's vocabulary (`@mnd/glyphs`) as drawn: icons, shapes, hues, heads |
+| `src/page.ts` | a Markdown page read as a deck |
+| `src/frame.ts` | a place in a deck, and what it shows |
+| `src/layout.ts` | drawings laid out or given, edges routed |
+| `src/markdown.ts` | a card's Markdown as safe HTML |
+| `src/still.ts`, `src/pages.ts` | a frame as SVG; a deck as pages |
+| `src/cli.ts` | the `mndmap` command |
+| `src/player/` | the `Player`: stage, motion, cards, problems, styles |
+| `src/index.ts`, `src/lib.ts`, `src/style.css` | the library's exports, its build entry and its stylesheet |
+| `src/app/` | the static app |
+| `samples/` | example decks |

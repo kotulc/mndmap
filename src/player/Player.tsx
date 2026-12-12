@@ -1,0 +1,202 @@
+/** A deck played, in two views: full screen (the stage, the slide's title and line under it, and
+ *  where the reader is) and the overview (every slide a tile, the picked one told: a `grid` over
+ *  its panel, or a `stack` beside it, by the player's shape until the reader picks one in the bar);
+ *  the slide picked in one is the slide open in the other, and full screen zooms out of it. It fills its container and renders on a
+ *  server (nothing reads the window until it mounts). Keys work while it has the focus (a click
+ *  gives it). With `hash`, the address's hash names the open slide (`#3`), none the overview.
+ *
+ *  | Key | Full screen | Overview |
+ *  |---|---|---|
+ *  | → Space PageDown | the next build, else the next slide | → the next slide, ↓ the one below |
+ *  | ← PageUp Backspace | back the same way | ← the one before, ↑ the one above |
+ *  | Home End | the first slide, the last | the same |
+ *  | P | play from here at the deck's pace, or pause | |
+ *  | Esc, Enter | Esc: the overview, at this slide | Enter: full screen at the picked slide | */
+import { ReactFlowProvider } from "@xyflow/react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
+import type { Deck } from "../deck";
+import { frame, step, type Place } from "../frame";
+import { markdown } from "../markdown";
+import { Bar, type Seen } from "./Bar";
+import { Overview, type Layout } from "./Overview";
+import { Stage } from "./Stage";
+
+
+export type PlayerProps = {
+  deck: Deck;
+  /** The slide it opens at, from 1; else the hash's (with `hash`), else the first. */
+  start?: number;
+  /** Keep the slide in the address's hash, as the standalone app does. */
+  hash?: boolean;
+  /** Take the keyboard's focus on mount, as the standalone app does. */
+  focus?: boolean;
+  /** The view it opens in: full screen (the default), the overview laid out by the player's
+   *  shape, or as a grid or a stack; a slide in the hash opens full screen. */
+  view?: View;
+  /** Held by the host: the slide and build shown (from 0) and whether it plays; each moves the
+   *  player when it changes, and the player still moves itself, reporting through `onMove`. */
+  slide?: number;
+  step?: number;
+  playing?: boolean;
+  /** Show the bar (title, place, views); a host with its own controls hides it. */
+  bar?: boolean;
+  /** Called on every move: the slide and build shown (from 0), full screen or not, playing or not. */
+  onMove?: (at: Place & { full: boolean; playing: boolean }) => void;
+};
+
+export type View = "full" | "overview" | Layout;
+
+// A player narrower than this, or upright, lays the overview out as a grid; a wide one as a stack
+const NARROW = 980;
+
+
+export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, onMove,
+}: PlayerProps) {
+  // The opening slide: `start`, else the hash's (read only in a browser), else the first
+  const named = held !== undefined ? held + 1 : hash && start === undefined && typeof location !== "undefined" && location.hash.length > 1
+    ? Number(location.hash.slice(1)) : start;
+  const [place, setPlace] = useState<Place>(() => ({ slide: (named ?? 1) - 1, step: build ?? 0 }));
+  const at = fit(deck, place);
+  const setAt = (to: Place | ((a: Place) => Place)) => setPlace((a) => typeof to === "function" ? to(fit(deck, a)) : to);
+  const [full, setFull] = useState(() => named !== undefined && hash || first === "full");
+  const [layout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
+  const chosen = useRef(first === "grid" || first === "stack");
+  const name = `mm${useId().replace(/[^\w-]/g, "")}`;
+  const tiles = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(!!run);
+  const [still, setStill] = useState(false);
+  const slide = deck.slides[at.slide]!;
+  const now = frame(slide, at.step);
+
+  // On mount: the reader's motion setting
+  useEffect(() => { setStill(matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
+
+  // The overview's layout follows the player's own shape (not the window's: it may sit in a
+  // column) until the reader picks one; and the player takes the focus when asked
+  useEffect(() => {
+    const el = root.current!;
+    if (focus) el.focus();
+    const sized = new ResizeObserver(() => {
+      const { width, height } = el.getBoundingClientRect();
+      if (!chosen.current) setLayout(width < NARROW || height > width ? "grid" : "stack");
+    });
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, [focus]);
+
+  // The address names the open slide; none, the overview
+  useEffect(() => {
+    if (hash) history.replaceState(null, "", full ? `#${at.slide + 1}` : location.pathname + location.search);
+  }, [hash, at.slide, full]);
+
+  // A host moves the player, and follows along
+  useEffect(() => { if (held !== undefined) setPlace({ slide: held, step: build ?? 0 }); }, [held, build]);
+  useEffect(() => { if (run !== undefined) setPlaying(run); }, [run]);
+  const moved = useRef(onMove);
+  moved.current = onMove;
+  useEffect(() => { moved.current?.({ ...at, full, playing }); }, [at.slide, at.step, full, playing]);
+
+  // Playing steps on at the deck's pace, and stops at the end
+  useEffect(() => {
+    if (!playing || !deck.pace) return;
+    const timer = setInterval(() => setPlace((a) => {
+      const next = step(deck, fit(deck, a), 1);
+      if (next === a) setPlaying(false);
+      return next;
+    }), deck.pace * 1000);
+    return () => clearInterval(timer);
+  }, [playing, deck]);
+
+  // Keys move through the deck while it has the focus
+  const keys: Record<string, () => void> = {
+    ArrowRight: () => setAt((a) => step(deck, a, 1)), " ": () => setAt((a) => step(deck, a, 1)),
+    PageDown: () => setAt((a) => step(deck, a, 1)), ArrowLeft: () => setAt((a) => step(deck, a, -1)),
+    PageUp: () => setAt((a) => step(deck, a, -1)), Backspace: () => setAt((a) => step(deck, a, -1)),
+    Home: () => setAt({ slide: 0, step: 0 }), End: () => setAt({ slide: deck.slides.length - 1, step: 0 }),
+    p: () => setPlaying((p) => !p), Escape: () => show(false, at.slide),
+  };
+
+  // In the overview: a pick moves by one, or by a row of tiles
+  const pick = (slide: number) => setAt({ slide: Math.max(0, Math.min(deck.slides.length - 1, slide)), step: 0 });
+  const row = () => tiles.current ? getComputedStyle(tiles.current).gridTemplateColumns.split(" ").length : 1;
+  const picks: Record<string, () => void> = {
+    ArrowRight: () => pick(at.slide + 1), ArrowLeft: () => pick(at.slide - 1),
+    ArrowDown: () => pick(at.slide + row()), ArrowUp: () => pick(at.slide - row()),
+    Home: () => pick(0), End: () => pick(deck.slides.length - 1), Enter: () => show(true, at.slide),
+  };
+  const press = (e: KeyboardEvent) => {
+    const map = full ? keys : picks;
+    if (e.altKey || e.ctrlKey || e.metaKey || !map[e.key]) return;
+    e.preventDefault();
+    map[e.key]!();
+  };
+
+  // Full screen or the overview opened at a slide, zooming between the picked slide's art and the
+  // stage where the browser can (a view transition); playing stops
+  function show(open: boolean, slide: number) {
+    setPlaying(false);
+    flushSync(() => pick(slide));
+    const swap = () => flushSync(() => setFull(open));
+    const doc = document as Document & { startViewTransition?: (swap: () => void) => { finished: Promise<void> } };
+    if (still || open === full || !doc.startViewTransition) return swap();
+    const root = document.documentElement;
+    root.classList.add("mm-zooming");
+    doc.startViewTransition(swap).finished.finally(() => root.classList.remove("mm-zooming"));
+  }
+
+  // A view picked in the bar: full screen, or the overview laid out as asked
+  function see(to: Seen) {
+    if (to !== "full") {
+      chosen.current = true;
+      setLayout(to);
+    }
+    show(to === "full", at.slide);
+  }
+
+  // Full screen: the stage (the drawing alone, kept clean; a slide that draws nothing shows its
+  // body instead), the caption under it
+  const told = !slide.nodes.length && !!slide.body;
+  const stage = <div className="mm-full">
+    <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
+      {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
+      {slide.nodes.length > 0 && <div className="mm-flow">
+        <ReactFlowProvider>
+          <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} />
+        </ReactFlowProvider>
+      </div>}
+    </div>
+    <div className="mm-caption">
+      <h2 className="mm-title">{slide.title}</h2>
+      <p className="mm-text" key={`${at.slide}.${at.step}`} aria-live="polite">{now.text}</p>
+      <div className="mm-steps" aria-hidden>
+        {Array.from({ length: slide.builds.length + 1 }, (_, i) => <i key={i} className={i <= at.step ? "mm-done" : ""} />)}
+      </div>
+    </div>
+  </div>;
+
+  return (
+    <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}`} tabIndex={0} onKeyDown={press} ref={root}
+      aria-roledescription="presentation" aria-label={deck.title}>
+      {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slides`}
+        seen={full ? "full" : layout} onSee={see} />}
+      {full ? stage
+        : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)} />}
+    </div>
+  );
+}
+
+
+/** A place kept within the deck (a host may swap decks under it): its slide, else the first; its
+ *  step within the slide's builds. */
+function fit(deck: Deck, at: Place): Place {
+  const slide = clamp(deck, at.slide);
+  return { slide, step: Math.max(0, Math.min(deck.slides[slide]!.builds.length, at.step | 0)) };
+}
+
+
+/** A slide's index kept within the deck; the first for anything else. */
+function clamp(deck: Deck, n: number): number {
+  return Number.isInteger(n) && n >= 0 && n < deck.slides.length ? n : 0;
+}

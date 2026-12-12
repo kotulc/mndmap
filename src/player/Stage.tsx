@@ -1,0 +1,112 @@
+/** A slide drawn on React Flow at one frame: its nodes moved into place from the last slide, items
+ *  not yet built hidden, marks ringed, edges along their routes, and the camera eased to the frame's
+ *  focus. The reader only
+ *  watches: nothing is dragged, panned or picked. */
+import { getViewportForBounds, Position, ReactFlow, useReactFlow, useStore, type NodeHandle } from "@xyflow/react";
+import { useEffect, useId, useMemo, useRef } from "react";
+import type { Edge, Node as Item, Sketch, Slide } from "../deck";
+import type { Frame } from "../frame";
+import { dashes, head, icon, marker, shape, tint } from "../glyphs";
+import { depthwise, place, type Box } from "../layout";
+import { Card, type CardNode } from "./Card";
+import { follow, Line, type LineEdge } from "./Line";
+import { useMorph } from "./motion";
+
+
+// How long a slide's move and the camera's take, and the room kept round what it fits
+const MOVE = 900;
+const PADDING = 0.18;
+
+const NODES = { card: Card };
+const EDGES = { line: Line };
+// A node's size and handles given, not measured: a node remade each frame of a move keeps its edges
+const HANDLES = [
+  { type: "source", position: Position.Right, x: 0, y: 0 },
+  { type: "target", position: Position.Left, x: 0, y: 0 },
+] satisfies NodeHandle[];
+// React Flow is MIT licensed; its corner mark is hidden (the user, 2026-12-05)
+const PRO = { hideAttribution: true };
+
+
+export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
+  const shared = useMemo(() => place(drawing), [drawing]);
+  const { boxes: target, routes } = useMemo(() => place(slide, shared), [slide, shared]);
+  const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
+  const items = useRef(new Map<string, Item>());
+  for (const n of slide.nodes) items.current.set(n.id, n);
+  const holders = new Set(slide.nodes.map((n) => n.parent));
+  const ids = `mm${useId().replace(/[^\w-]/g, "")}`;
+
+  // Nodes: those of the slide, then those leaving it, each wearing its state
+  const state = (id: string) => [frame.shown.has(id) ? "" : "mm-hidden", frame.marked.has(id) ? "mm-marked" : ""].join(" ");
+  const card = (id: string, box: Box, className: string): CardNode => {
+    const n = items.current.get(id)!;
+    return {
+      id, type: "card", position: { x: box.x, y: box.y }, className, width: box.w, height: box.h, handles: HANDLES,
+      // A holder sits under the edges, so the lines between what it holds show
+      ...(holders.has(id) && { zIndex: -1 }),
+      data: {
+        label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), hue: n.hue, holder: holders.has(id),
+        given: !!(n.w && n.h), down: slide.layout === "down",
+      },
+    };
+  };
+  // Holders first, so drawn under what they hold
+  const order = new Map(depthwise(slide.nodes).map((n, i) => [n.id, i]));
+  const placed = [...drawn].sort(([a], [b]) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+  const nodes = [...placed.map(([id, box]) => card(id, box, state(id))),
+    ...[...leaving].map(([id, box]) => card(id, box, "mm-leaving"))];
+  // Edges: each along its route, bent to where its ends are drawn now
+  const ends = (e: Edge, boxes: Map<string, Box>): [Box, Box] => [boxes.get(e.from)!, boxes.get(e.to)!];
+  const edges: LineEdge[] = slide.edges.map((e) => ({
+    id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id),
+    markerStart: head(e.heads[0]) && `${ids}-${e.heads[0]}`, markerEnd: head(e.heads[1]) && `${ids}-${e.heads[1]}`,
+    style: { strokeDasharray: dashes(e.dash), ...(e.hue !== undefined && { stroke: tint(e.hue).stroke, strokeOpacity: 1 }) },
+    data: drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!,
+  }));
+
+  // Each head the slide's edges draw, as a marker
+  const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
+  const markers = used.map((h) => marker(`${ids}-${h.name}`, h, "var(--mm-line)")).join("");
+
+  useCamera(target, frame, still ? 0 : MOVE);
+  return (<>
+    <svg className="mm-markers" aria-hidden><defs dangerouslySetInnerHTML={{ __html: markers }} /></svg>
+    <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
+      elementsSelectable={false} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}
+      preventScrolling={false} minZoom={0.1} proOptions={PRO} />
+  </>);
+}
+
+
+/** Ease the camera to fit the frame's focus, at its place in `target`, when either changes or the
+ *  stage resizes; hold it instead while every node the frame needs is already in view. */
+function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number) {
+  const { getViewport, setViewport } = useReactFlow();
+  const width = useStore((s) => s.width);
+  const height = useStore((s) => s.height);
+  const key = `${focus.join(" ")}|${need.join(" ")}`;
+  const last = useRef(target);
+  const fitted = useRef(false);
+  useEffect(() => {
+    // Only within one drawing: a new one is always fitted
+    const same = last.current === target;
+    last.current = target;
+    const boxes = (ids: string[]) => ids.map((id) => target.get(id)).filter((b): b is Box => !!b);
+    const fit = boxes(focus);
+    if (!fit.length || !width || !height) return;
+    const { x: vx, y: vy, zoom } = getViewport();
+    const seen = (b: Box) => b.x * zoom + vx >= 0 && b.y * zoom + vy >= 0
+      && (b.x + b.w) * zoom + vx <= width && (b.y + b.h) * zoom + vy <= height;
+    const held = boxes(need);
+    if (same && held.length && held.every(seen)) return;
+    const x = Math.min(...fit.map((b) => b.x));
+    const y = Math.min(...fit.map((b) => b.y));
+    const bounds = { x, y, width: Math.max(...fit.map((b) => b.x + b.w)) - x, height: Math.max(...fit.map((b) => b.y + b.h)) - y };
+    // The first fit is at once: the stage opens (or zooms in) already framed
+    setViewport(getViewportForBounds(bounds, width, height, 0.1, 1.6, PADDING), { duration: fitted.current ? ms : 0 });
+    fitted.current = true;
+    // `focus` and `need` are compared by their ids
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, key, width, height, ms, setViewport, getViewport]);
+}

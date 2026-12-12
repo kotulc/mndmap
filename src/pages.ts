@@ -1,142 +1,140 @@
-/** Every diagram's own page, and a gallery of them all: self-contained HTML (styles, data and
- *  script inline) in mndflow's look, dark unless the reader chose otherwise, with mndsite's
- *  three-way theme toggle sharing its stored choice. With `?embed` a page is the diagram alone,
- *  for a frame in a host page, following that page's theme. */
-
-import { readFileSync } from "node:fs";
-import type { Config } from "./config.js";
-import { DECK_CSS } from "./deck-style.js";
-import type { Diagram, Drawing } from "./diagrams.js";
-import { href, published } from "./links.js";
-import { stage, type Deck } from "./render/blocks.js";
-import { theme } from "./render/theme.js";
-import { esc } from "./render/text.js";
+/** A deck as pages (docs/pages.md): a Markdown folder a site builds, an overview with a section per
+ *  slide and a page per slide, its body then a section per frame, each frame shown by its still. With a
+ *  `player`, pages are MDX and each also plays the deck full screen through that site component. */
+import type { Deck, Slide } from "./deck";
+import { opens, readPage, split } from "./page";
+import { still } from "./still";
 
 
-/** The page script, bundled beside this module. */
-const RUNTIME = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
+// The width a site's article column reads a still at (mndsite's, about 760px), and a wide figure's
+// frame (mndsite's `"inline wide"`: the article less its padding, about 820px)
+const COLUMN = 760;
+const FRAME = 820;
 
-/** Sets the theme before the first paint: the stored choice, else dark; in a frame, the host's. */
-const BOOT = `(function(){var d=document.documentElement,e=new URLSearchParams(location.search).has("embed"),t,k;
-try{t=localStorage.getItem("theme")}catch(x){}
-k=t==="light"?0:t==="system"?!matchMedia("(prefers-color-scheme: light)").matches:1;
-if(e){d.classList.add("mm-embedded");try{var p=parent.document.documentElement;
-if(p.classList.contains("dark"))k=1;else if(p.classList.contains("light"))k=0}catch(x){}}
-d.classList.toggle("dark",!!k);d.classList.toggle("light",!k)})()`.replace(/\n/g, "");
 
-/** The page's own layout, read from the same colours as the drawings. */
-const CSS = `
-html.mm{background:var(--mm-ground);color:var(--mm-ink);font:13px/1.6 var(--mm-font)}
-body{margin:0}
-a{color:var(--mm-accent);text-decoration:none}a:hover{text-decoration:underline}
-.mm-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:10px 24px;
-border-bottom:1px solid var(--mm-line);background:var(--mm-ground)}
-.mm-brand{font-weight:700;letter-spacing:.06em}
-.mm-path{color:var(--mm-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mm-grow{flex:1}
-.mm-icon-button{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;
-background:none;color:var(--mm-dim);cursor:pointer}
-.mm-icon-button:hover{background:var(--mm-raised);color:var(--mm-ink)}
-.mm-icon-button:focus-visible{outline:2px solid var(--mm-accent)}
-main{max-width:1240px;margin:0 auto;padding:28px 24px 72px}
-.mm-eyebrow{color:var(--mm-dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
-h1{margin:6px 0 4px;font-size:22px;letter-spacing:.01em}
-h2{margin:40px 0 10px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mm-dim)}
-.mm-sub{margin:0;color:var(--mm-dim)}
-.mm-tools{display:flex;align-items:center;gap:10px;margin:22px 0 8px;min-height:30px}
-.mm-chip-button{padding:4px 10px;border:1px solid var(--mm-line);border-radius:4px;background:none;
-color:var(--mm-dim);font:inherit;cursor:pointer}
-.mm-chip-button:hover,.mm-chip-button[aria-pressed=true]{border-color:var(--mm-accent);color:var(--mm-ink)}
-.mm-stage svg{display:block;max-width:100%;height:auto;margin:0 auto}
-.mm-stage.mm-actual{overflow:auto}.mm-stage.mm-actual svg{max-width:none}
-table{width:100%;border-collapse:collapse}
-th{padding:6px 10px;text-align:left;font-weight:400;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-color:var(--mm-dim);border-bottom:1px solid var(--mm-line)}
-td{padding:7px 10px;border-bottom:1px solid var(--mm-raised);vertical-align:top}
-.mm-status{display:inline-block;padding:0 7px;border:1px solid var(--mm-line);border-radius:3px;font-size:11px;color:var(--mm-dim)}
-.mm-status.mm-bad{border-color:var(--mm-warn);color:var(--mm-warn)}
-pre{margin:0;padding:14px 16px;overflow:auto;border:1px solid var(--mm-line);border-radius:4px;
-background:var(--mm-fill);font:12px/1.6 var(--mm-font)}
-.mm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:24px}
-.mm-tile{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--mm-line);border-radius:4px;
-background:var(--mm-fill);color:inherit}
-.mm-tile:hover{border-color:var(--mm-accent);text-decoration:none}
-.mm-thumb{display:grid;place-items:center;height:180px;overflow:hidden;pointer-events:none}
-.mm-thumb svg{max-width:100%;max-height:180px;height:auto}
-.mm-meta{display:flex;flex-wrap:wrap;gap:6px;color:var(--mm-dim)}
-html.mm-embedded,html.mm-embedded body{background:transparent}
-html.mm-embedded .mm-bar,html.mm-embedded .mm-head,html.mm-embedded .mm-detail{display:none}
-html.mm-embedded main{max-width:none;padding:0}
-html.mm-embedded .mm-tools{margin:0 0 6px}`.replace(/\n/g, "");
+/** `route`: the folder's address in the site (`/shop`), for links between its pages; `player`: the
+ *  site component that plays a deck. */
+export type PageOptions = { route?: string; player?: string };
 
-/** A diagram's own page: its drawing, then what it links to and the source it was drawn from. */
-export function page(d: Diagram, config: Config): string {
-  const at = `/${config.assets}/${d.id}.html`;
-  const drawing = d.draw(at);
-  const source = href(at, published(d.page.url, config.urls), config.urls);
-  const tools = '<div class="mm-tools mm-detail"><span class="mm-grow"></span><button class="mm-chip-button" data-actual aria-pressed="false">Actual size</button></div>';
-  const body = `<div class="mm-head"><div class="mm-eyebrow">Flow · ${esc(d.page.path)}</div>`
-    + `<h1>${esc(d.title)}</h1><p class="mm-sub">Drawn on <a href="${source}">${esc(d.page.title)}</a></p></div>`
-    + tools + `<div class="mm-stage" data-kind="${d.kind}">${drawing.svg}</div>`
-    + `<div class="mm-detail">${table(d, at, config)}<h2>Source</h2><pre>${esc(d.fence.body)}</pre></div>`;
-  return shell(`${d.title} · mndmap`, config, `<a href="index.html">gallery</a>`, body, { kind: "flow" });
-}
 
-/** The site deck's page: the stage and panel, drawn by the script alone (a picture of every card in
- *  the site would be too large to help). */
-export function site_page(deck: Deck, config: Config): string {
-  const body = stage();
-  const nav = `<a href="index.html">gallery</a>` + (deck.source ? ` · <a href="${deck.source}">read the site</a>` : "");
-  return shell(`${deck.title} · mndmap`, config, nav, body, { kind: "deck", deck }, "mm-deck-page");
-}
+/** The files of `deck`'s pages, by path in the folder: pages and `_assets/<name>/` stills. `name`
+ *  names the deck in asset paths and ids; the deck file itself belongs at `_assets/<name>.deck.yaml`. */
+export function pages(deck: Deck, name: string, { route = "", player }: PageOptions = {}): Map<string, string> {
+  const files = new Map<string, string>();
+  const page = (i: number) => `${String(i + 1).padStart(2, "0")}-${slug(deck.slides[i]!.title)}`;
+  const link = (i?: number) => `${route.replace(/\/$/, "")}/${i === undefined ? "" : page(i)}`;
+  const asset = (i: number, step: number) => `_assets/${name}/${page(i)}-${step}.svg`;
+  const ext = player ? "mdx" : "md";
+  const play = (start: number) => player ? [`<${player} src="/_assets/${name}.deck.yaml" start={${start}} />`] : [];
+  const head = (title: string, description: string, folder?: string) => [
+    front(title, description, folder), ...(player ? [`import ${player} from '@site/${player}'`] : []), `# ${title}`,
+  ];
 
-/** The gallery: every diagram as a thumbnail, with where it lives and how its links stand. */
-export function gallery(found: Diagram[], config: Config, site: string): string {
-  const tiles = found.map((d) => {
-    const broken = d.links.filter((l) => l.link.kind === "broken").length;
-    const links = `${d.links.length} links`;
-    return `<a class="mm-tile" href="${d.id}.html"><div class="mm-thumb">${d.draw(`/${config.assets}/${d.id}.html`).svg}</div>`
-      + `<b>${esc(d.title)}</b><div class="mm-meta"><span class="mm-status">${d.kind}</span>`
-      + `<span class="mm-status">${d.mode}</span><span class="mm-status">${links}</span>`
-      + (broken ? `<span class="mm-status mm-bad">${broken} broken</span>` : "")
-      + `<span>${esc(d.page.path)}</span></div></a>`;
-  }).join("");
-  const body = `<div class="mm-head"><div class="mm-eyebrow">Gallery</div><h1>${esc(site)}</h1>`
-    + `<p class="mm-sub">${found.length} diagram${found.length === 1 ? "" : "s"}, drawn from the site's markdown</p></div>`
-    + `<div class="mm-grid">${tiles}</div>`;
-  return shell(`${site} diagrams · mndmap`, config, "", body, { kind: "gallery" });
-}
-
-/** A flow's links, each with where it goes or why it goes nowhere. */
-function table(d: Diagram, at: string, config: Config): string {
-  if (!d.links.length) return "<h2>Links</h2><p class=\"mm-sub\">No node links to a page. Add <code>click Node \"page/path\"</code> lines to link them.</p>";
-  const rows = d.links.map(({ node, link }) => {
-    const target = link.kind === "broken" ? `<span class="mm-status mm-bad">broken</span> ${esc(link.reason)}`
-      : link.kind === "external" ? `<a href="${esc(link.ref)}">${esc(link.ref)}</a>`
-      : link.kind === "folder" ? `<a href="${esc(href(at, published(link.url, config.urls), config.urls))}">${esc(link.title)}</a>`
-        : `<a href="${esc(href(at, published(link.page.url, config.urls), config.urls) + (link.hash ? `#${link.hash}` : ""))}">`
-          + `${esc(link.page.title)}${link.hash ? ` › ${esc(link.page.sections.find((s) => s.id === link.hash)?.name ?? link.hash)}` : ""}</a>`;
-    return `<tr><td>${esc(node)}</td><td>${esc(link.ref)}</td><td>${target}</td></tr>`;
+  // Every frame's still, for slides that draw
+  deck.slides.forEach((slide, i) => {
+    if (slide.nodes.length) for (let step = 0; step <= slide.builds.length; step++) {
+      files.set(asset(i, step), still(slide, step, `${name}-${i + 1}-${step}`, deck.drawing));
+    }
   });
-  return `<h2>Links</h2><table><tr><th>Node</th><th>Reference</th><th>Goes to</th></tr>${rows.join("")}</table>`;
+
+  // The overview: a section per slide, at its last frame; the folder is named by the deck
+  files.set(`index.${ext}`, [
+    ...head("Overview", `${deck.slides.length} slides`, deck.title),
+    ...play(1),
+    ...deck.slides.map((slide, i) => [
+      `## ${slide.title} [#${page(i)}]`,
+      ...(slide.nodes.length ? [image(slide.title, asset(i, slide.builds.length))] : []),
+      ...(slide.text ? [slide.text] : []),
+      `[Open the slide](${link(i)})`,
+    ].join("\n\n")),
+  ].join("\n\n") + "\n");
+
+  // A page per slide: its body, a section per frame of its drawing, its line under its still (the
+  // opening's is the page's description), then the way on
+  deck.slides.forEach((slide, i) => files.set(`${page(i)}.${ext}`, [
+    ...head(slide.title, slide.text),
+    ...play(i + 1),
+    ...(slide.body ? [slide.body.trim()] : []),
+    ...(slide.nodes.length ? frames(slide) : []).map(([title, line], step) => [
+      `## ${title} [#frame-${step}]`, image(line || title, asset(i, step)), ...(line && step ? [line] : []),
+    ].join("\n\n")),
+    i + 1 < deck.slides.length ? `[Next: ${deck.slides[i + 1]!.title}](${link(i + 1)})` : `[Back to the overview](${link()})`,
+  ].join("\n\n") + "\n"));
+
+  return even(files);
 }
 
-/** The page around a body: head, bar with the theme toggle, the data and script. */
-function shell(title: string, config: Config, nav: string, body: string, data: object, kind = ""): string {
-  const json = JSON.stringify(data).replace(/</g, "\\u003c");
-  return `<!doctype html><html lang="en" class="mm dark ${kind}"><head><meta charset="utf-8">`
-    + `<meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>`
-    + `<link rel="icon" href="data:,">`
-    + `<script>${BOOT}</script><style>${theme(config.dark)}${CSS}${kind ? DECK_CSS : ""}</style></head><body>`
-    + `<header class="mm-bar"><span class="mm-brand">mndmap</span><span class="mm-path">${nav}</span>`
-    + `<span class="mm-grow"></span><button class="mm-icon-button" data-theme-toggle aria-label="Theme">`
-    + `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"`
-    + ` stroke-linecap="round" stroke-linejoin="round"></svg></button></header>`
-    + `<main>${body}</main><script type="application/json" id="mm-data">${json}</script>`
-    + `<script>${RUNTIME}</script></body></html>`;
+
+/** A Markdown page as a site reads it, its drawings drawn: each ```mndmap block in its place
+ *  becomes its section's still at the last frame, the deck's drawing (before any section) a still
+ *  of the whole; the rest of the page is kept as written. Files by path, as `pages` gives them. */
+export function drawn(text: string, name: string): Map<string, string> {
+  const deck = readPage(text);
+  const { front, opening, parts, drawing, tokens } = split(text);
+  const files = new Map<string, string>();
+  const shift = opens(opening) ? 1 : 0;
+
+  // Each block's still, by its token
+  const stills = new Map<unknown, string>();
+  const figure = (key: unknown, slide: Slide, at: string) => {
+    const path = `_assets/${name}/${at}.svg`;
+    files.set(path, still(slide, slide.builds.length, `${name}-${at}`, deck.drawing));
+    stills.set(key, image(slide.title, path));
+  };
+  if (drawing) figure(drawing, { ...deck.drawing, title: deck.title, text: "", body: "", use: false, builds: [] }, "drawing");
+  parts.forEach((p, i) => { if (p.block) figure(p.block, deck.slides[i + shift]!, `${String(i + 1).padStart(2, "0")}-${slug(p.title)}`); });
+
+  files.set(`${name}.md`, front + tokens.map((t) => stills.has(t) ? `${stills.get(t)}\n` : t.raw).join(""));
+  return even(files);
 }
 
-/** The drawing inline in its page, its styles with it. */
-export function inline(drawing: Drawing, config: Config): string {
-  return drawing.svg.replace(/^(<svg[^>]*>)/, `$1<style>${theme(config.dark)}</style>`);
+
+/** `files` with their stills sized as one: all drawn at the scale that fits the widest in a wide
+ *  frame (none grown past their own size), each a share of the column; a still too wide for the
+ *  column is marked wide and fills the frame. Text then reads at one size on a page, within the
+ *  frame's 12% over the column. */
+function even(files: Map<string, string>): Map<string, string> {
+  const SIZE = /^(<svg[^>]*?) width="(\d+)" height="\d+"/;
+  const svgs = [...files].filter(([path]) => path.endsWith(".svg"));
+  const widest = Math.max(...svgs.map(([, svg]) => Number(SIZE.exec(svg)?.[2] ?? 0)));
+  const scale = Math.min(1, FRAME / widest);
+  const wide: string[] = [];
+  for (const [path, svg] of svgs) {
+    const w = Number(SIZE.exec(svg)?.[2] ?? 0) * scale;
+    if (w > COLUMN) wide.push(path);
+    files.set(path, svg.replace(SIZE, (_, head) => `${head} width="${(Math.min(w, COLUMN) / COLUMN * 100).toFixed(1)}%"`));
+  }
+
+  // The pages' links to wide stills ask for the frame
+  for (const [path, text] of files) {
+    if (!/\.mdx?$/.test(path)) continue;
+    files.set(path, wide.reduce((t, still) => t.replaceAll(`(/${still} "inline")`, `(/${still} "inline wide")`), text));
+  }
+  return files;
+}
+
+
+/** Each frame of `slide`: a short heading and its line. */
+function frames(slide: Slide): [string, string][] {
+  return [["Opening", slide.text], ...slide.builds.map((b, i): [string, string] => [`Step ${i + 1}`, b.text])];
+}
+
+
+/** A page's frontmatter; `folder` names the folder an index page heads. */
+function front(title: string, description: string, folder?: string): string {
+  const quote = (s: string) => JSON.stringify(s);
+  return ["---", `title: ${quote(title)}`, ...(description ? [`description: ${quote(description)}`] : []),
+    ...(folder ? [`folder_title: ${quote(folder)}`] : []), "---"].join("\n");
+}
+
+
+/** A still, inlined so it follows the page's theme. */
+function image(alt: string, path: string): string {
+  return `![${alt.replace(/[[\]]/g, "")}](/${path} "inline")`;
+}
+
+
+/** A title as a file name: lower case, words joined by hyphens. */
+function slug(text: string): string {
+  return text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "slide";
 }
