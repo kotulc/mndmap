@@ -19,6 +19,7 @@
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
+  container: mm-player / inline-size;
   background: var(--mm-ground);
   color: var(--mm-ink);
   font: 15px/1.5 var(--mm-font);
@@ -91,6 +92,8 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
+  /* Sideways swipes are the player's; up and down still scroll the page */
+  touch-action: pan-y;
 }
 
 .mm-stage {
@@ -152,9 +155,28 @@
 .mm-steps {
   display: flex;
   justify-content: center;
-  gap: 6px;
-  margin-top: 14px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
 }
+
+.mm-steps span { display: flex; gap: 6px; }
+
+/* Back and next: a thumb's size, quiet until pointed at */
+.mm-steps button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--mm-dim);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mm-steps button:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); }
 
 .mm-steps i {
   width: 6px;
@@ -517,6 +539,15 @@
   padding-left: 1.2em;
   color: var(--mm-dim);
   font: 13px/1.6 ui-monospace, monospace;
+}
+
+/* A narrow player (a phone, or a column): less room kept round the text */
+
+@container mm-player (max-width: 520px) {
+  .mm-caption { padding: 4px 16px 14px; }
+  .mm-title { font-size: 22px; }
+  .mm-text { font-size: 15px; }
+  .mm-slide-body { padding: 0 20px; font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

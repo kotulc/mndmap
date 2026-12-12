@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
 import { dashes, head, icon, marker, shape, tint } from "../glyphs";
-import { depthwise, place, type Box } from "../layout";
+import { depthwise, direction, place, type Box } from "../layout";
 import { Card, type CardNode } from "./Card";
 import { follow, Line, type LineEdge } from "./Line";
 import { useMorph } from "./motion";
@@ -29,8 +29,10 @@ const PRO = { hideAttribution: true };
 
 
 export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
-  const shared = useMemo(() => place(drawing), [drawing]);
-  const { boxes: target, routes } = useMemo(() => place(slide, shared), [slide, shared]);
+  // A laid-out drawing runs down an upright stage (a phone held up), else right
+  const upright = useStore((s) => s.height > s.width);
+  const shared = useMemo(() => place(drawing, undefined, upright), [drawing, upright]);
+  const { boxes: target, routes } = useMemo(() => place(slide, shared, upright), [slide, shared, upright]);
   const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
   const items = useRef(new Map<string, Item>());
   for (const n of slide.nodes) items.current.set(n.id, n);
@@ -47,7 +49,7 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
       ...(holders.has(id) && { zIndex: -1 }),
       data: {
         label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), hue: n.hue, holder: holders.has(id),
-        given: !!(n.w && n.h), down: slide.layout === "down",
+        given: !!(n.w && n.h), down: direction(slide, upright) === "down",
       },
     };
   };

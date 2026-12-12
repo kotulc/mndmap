@@ -21,7 +21,8 @@ export type Edge = {
 };
 export type Dash = "dashed" | "dotted";
 export type Build = { show: string[]; mark: string[]; focus: string[]; text: string };
-export type Layout = "right" | "down";
+/** A drawing's direction: `auto` runs right on a wide stage and down on an upright one. */
+export type Layout = "right" | "down" | "auto";
 
 /** Nodes and edges, and how they are laid out when not given. */
 export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
@@ -163,7 +164,8 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
   const given = nodes.filter((n) => n.at).length;
   if (!beside && given && given < nodes.length) problems.push(`${at}: give \`at\` on every node or on none`);
 
-  return { layout: raw.layout === "down" ? "down" : "right", nodes, edges };
+  const layout = raw.layout === "down" || raw.layout === "right" ? raw.layout : "auto";
+  return { layout, nodes, edges };
 }
 
 

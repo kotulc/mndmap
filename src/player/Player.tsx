@@ -13,7 +13,7 @@
  *  | P | play from here at the deck's pace, or pause | |
  *  | Esc, Enter | Esc: the overview, at this slide | Enter: full screen at the picked slide | */
 import { ReactFlowProvider } from "@xyflow/react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import type { Deck } from "../deck";
 import { frame, step, type Place } from "../frame";
@@ -49,6 +49,8 @@ export type View = "full" | "overview" | Layout;
 
 // A player narrower than this, or upright, lays the overview out as a grid; a wide one as a stack
 const NARROW = 980;
+// A sideways swipe at least this long, in pixels, steps through the slides
+const SWIPE = 48;
 
 
 export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, onMove,
@@ -126,6 +128,15 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     ArrowDown: () => pick(at.slide + row()), ArrowUp: () => pick(at.slide - row()),
     Home: () => pick(0), End: () => pick(deck.slides.length - 1), Enter: () => show(true, at.slide),
   };
+  // A sideways swipe on the stage steps on or back
+  const touched = useRef<{ x: number; y: number }>();
+  const swiped = (e: PointerEvent) => {
+    const from = touched.current;
+    touched.current = undefined;
+    if (!from) return;
+    const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
+    if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) setAt((a) => step(deck, a, dx < 0 ? 1 : -1));
+  };
   const press = (e: KeyboardEvent) => {
     const map = full ? keys : picks;
     if (e.altKey || e.ctrlKey || e.metaKey || !map[e.key]) return;
@@ -158,7 +169,8 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // Full screen: the stage (the drawing alone, kept clean; a slide that draws nothing shows its
   // body instead), the caption under it
   const told = !slide.nodes.length && !!slide.body;
-  const stage = <div className="mm-full">
+  const stage = <div className="mm-full" onPointerDown={(e) => { touched.current = { x: e.clientX, y: e.clientY }; }}
+    onPointerUp={swiped} onPointerCancel={() => { touched.current = undefined; }}>
     <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
       {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
       {slide.nodes.length > 0 && <div className="mm-flow">
@@ -170,8 +182,12 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     <div className="mm-caption">
       <h2 className="mm-title">{slide.title}</h2>
       <p className="mm-text" key={`${at.slide}.${at.step}`} aria-live="polite">{now.text}</p>
-      <div className="mm-steps" aria-hidden>
-        {Array.from({ length: slide.builds.length + 1 }, (_, i) => <i key={i} className={i <= at.step ? "mm-done" : ""} />)}
+      <div className="mm-steps">
+        <button type="button" aria-label="Back" onClick={() => setAt((a) => step(deck, a, -1))}>‹</button>
+        <span aria-hidden>
+          {Array.from({ length: slide.builds.length + 1 }, (_, i) => <i key={i} className={i <= at.step ? "mm-done" : ""} />)}
+        </span>
+        <button type="button" aria-label="Next" onClick={() => setAt((a) => step(deck, a, 1))}>›</button>
       </div>
     </div>
   </div>;
