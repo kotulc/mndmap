@@ -49,6 +49,8 @@ export type View = "full" | "overview" | Layout;
 
 // A player narrower than this, or upright, lays the overview out as a grid; a wide one as a stack
 const NARROW = 980;
+// A player narrower than this has no room for a stack's column of tiles: always a grid
+const TIGHT = 640;
 // A sideways swipe at least this long, in pixels, steps through the slides
 const SWIPE = 48;
 
@@ -62,7 +64,9 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const at = fit(deck, place);
   const setAt = (to: Place | ((a: Place) => Place)) => setPlace((a) => typeof to === "function" ? to(fit(deck, a)) : to);
   const [full, setFull] = useState(() => named !== undefined && hash || first === "full");
-  const [layout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
+  const [chosenLayout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
+  const [tight, setTight] = useState(false);
+  const layout = tight ? "grid" : chosenLayout;
   const chosen = useRef(first === "grid" || first === "stack");
   const name = `mm${useId().replace(/[^\w-]/g, "")}`;
   const tiles = useRef<HTMLDivElement>(null);
@@ -82,6 +86,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     if (focus) el.focus();
     const sized = new ResizeObserver(() => {
       const { width, height } = el.getBoundingClientRect();
+      setTight(width < TIGHT);
       if (!chosen.current) setLayout(width < NARROW || height > width ? "grid" : "stack");
     });
     sized.observe(el);

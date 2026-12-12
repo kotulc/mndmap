@@ -48,7 +48,13 @@ export default function Deck({ source }) {
 
 - **Swapping decks**: a new `deck` keeps the place, kept within the new deck; give `slide` and
   `step` with it to move.
-- **Size**: it fills its container; the page sets the height.
+- **Size**: it fills its container; the page sets the height. Give it the reader's shape rather
+  than a fixed height: `aspect-ratio: 16 / 10` on a wide page, `3 / 4` under 640px wide
+  (`max-height: 85vh` on both), so a phone held up gets an upright stage, where a laid-out drawing
+  runs down.
+- **Touch**: a sideways swipe on the stage steps (it sets `touch-action: pan-y`, so the page still
+  scrolls); back and next buttons sit by the steps; the bar's buttons grow to 40px under a coarse
+  pointer.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
   Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.
@@ -56,7 +62,7 @@ export default function Deck({ source }) {
   full screen (Enter, a double click, Play from here, the bar's icon), and Esc goes back to it. The
   overview, after mndsite's cards view, is a **stack** (a column of tiles beside the picked slide
   drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
-  or upright), until the reader picks one of the bar's icons.
+  or upright), until the reader picks one of the bar's icons; under 640px always a grid.
 - **Zoom**: full screen grows out of the picked slide's art and shrinks back into it, through a
   view transition (`document.startViewTransition`); without one, or for a reader who asks for less
   motion, it cuts. It adds `mm-zooming` to `<html>` while it runs.
@@ -65,8 +71,8 @@ export default function Deck({ source }) {
 - **Server rendering**: renders on a server (`renderToString`) without touching `window` or
   `document`; motion, the camera and the reader's motion setting start when it mounts.
 - **Colours**: tokens under `.mm-player`, which a page may set: `--mm-ground`, `--mm-fill`
-  (panels, tiles), `--mm-node` (a node's card, raised off the ground), `--mm-line`, `--mm-stroke`
-  (a node's border), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`. Stills take `--mm-node`
+  (panels, tiles), `--mm-node` (a node's card: the ink at 8% over the ground unless set), `--mm-line`, `--mm-stroke`
+  (a node's border: the ink at 32%), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`. Stills take `--mm-node`
   and `--mm-stroke` too, else a tint of the text colour.
 
 ## A deck that does not read
