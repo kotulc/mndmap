@@ -72,12 +72,12 @@ The app opens on the overview: a stack beside the picked slide when the player i
 when narrow or upright; the bar's icons switch between grid, stack and full screen. `#3` opens
 slide 3 full screen.
 
-The app's bar, in two lines:
+The app's header, and the row under its divider:
 
 | | Left | Right |
 |---|---|---|
-| top | the deck's title: click to rename it (Enter keeps, Esc drops) | **Open** a `.md` or `.deck.yaml` file; **Save** the deck as its text file |
-| below | the trail: Overview / slide / card, each a way back | where you are, and the views |
+| header | the deck's title: click to rename it (Enter keeps, Esc drops) | **Open** a `.md` or `.deck.yaml` file; **Save** the deck as its text file |
+| body's first row | the trail: Overview / slide / card, each a way back | where you are, and the views |
 
 Save downloads the file as it was written, only the title changed; a renamed deck's file is named
 after its title. Nothing is kept in the browser: a reload drops an opened file and an unsaved name.

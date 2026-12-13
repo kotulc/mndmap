@@ -8,7 +8,7 @@ import type { Box } from "../layout";
 
 // The room kept round what it fits, and the most it zooms in, so a small focus never fills the
 // stage with one card
-const PADDING = 0.18;
+export const PADDING = 0.18;
 const ZOOM = 1.5;
 // The most it zooms in on one card the reader picks
 const NEAR = 2.5;

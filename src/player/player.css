@@ -73,13 +73,18 @@
   letter-spacing: .04em;
 }
 
-/* With a host's tools, two lines: the deck and its tools over the trail, the place and the views */
+/* With a host's tools, a header (the deck and its tools) and, under a line across, the body's first
+   row: the trail, the place and the views */
 .mm-bar.mm-two {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 2px 16px;
+  gap: 8px 16px;
+  padding-bottom: 0;
 }
 .mm-two .mm-tools { grid-column: 2 / -1; }
+.mm-two::after { content: ""; grid-area: 2 / 1 / 3 / -1; height: 1px; margin: 0 -16px 0 -24px; background: color-mix(in oklch, var(--mm-line) 60%, transparent); }
+.mm-two > :is(.mm-trail, .mm-place, .mm-views) { grid-row: 3; }
+.mm-two + .mm-overview { border-top: none; }
 
 .mm-deck-title { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--mm-ink); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .mm-two .mm-deck-title { font-size: 17px; letter-spacing: 0; }
@@ -780,6 +785,7 @@ li.mm-ghost { color: transparent; }
   padding: 24px 32px 8px;
   border: none;
   background: none;
+  text-align: left;
   cursor: zoom-in;
   animation: mm-fade-in .3s ease;
 }
@@ -878,7 +884,7 @@ li.mm-ghost { color: transparent; }
 
 @container mm-player (max-width: 520px) {
   .mm-bar { gap: 8px; padding: 6px 8px 6px 16px; }
-  .mm-bar.mm-two { gap: 0 8px; }
+  .mm-bar.mm-two { gap: 4px 8px; }
   .mm-trail > :nth-last-child(n+3) { display: none; }
   .mm-cards { margin: 4px 12px; }
   .mm-read { padding: 4px 14px 14px; }
@@ -895,6 +901,8 @@ li.mm-ghost { color: transparent; }
   .mm-two .mm-deck-title { flex: 1; font-size: 15px; }
   .mm-two .mm-trail { display: none; }
   .mm-two .mm-tools { order: 1; }
+  .mm-two::after { display: none; }
+  .mm-two + .mm-overview { border-top: 1px solid color-mix(in oklch, var(--mm-line) 60%, transparent); }
   .mm-full > .mm-caption { padding-block: 4px; }
   .mm-full .mm-title { margin-bottom: 0; font-size: 20px; }
   .mm-full .mm-text { font-size: 15px; }

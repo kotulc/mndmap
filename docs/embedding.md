@@ -43,7 +43,7 @@ export default function Deck({ source }) {
 | `focus` | `false` | take the keyboard's focus on mount, as the standalone app does |
 | `slide`, `step`, `playing` | none | held by the host (slide and build from 0): each change moves the player there; the player still moves itself and reports it through `onMove`, so either side drives. A host keeping them should set them from `onMove` |
 | `bar` | `true` | show the bar (title, trail, place, views); a host with its own controls hides it |
-| `tools` | none | the host's own buttons, at the bar's top right; the trail, place and views then take a second line |
+| `tools` | none | the host's own buttons, at the bar's top right; the trail, place and views then sit under a line, in the body (on a window under 500px high, all on one line) |
 | `onTitle` | none | makes the title editable, called with the new one; the host gives back a `deck` titled so |
 | `onMove` | none | called on every move with `{ slide, step, full, playing }` (slide and build from 0), so a host can follow along |
 | `view` | `"full"` | the view it opens in: `"full"` (full screen), `"overview"` (laid out by the player's own shape), `"grid"` or `"stack"`; a slide in the hash opens full screen |
@@ -58,7 +58,8 @@ export default function Deck({ source }) {
   scrolls); a pinch, a double tap or a double click zooms the drawing (up to 4x; on the ground, a card takes its own tap) (a drawing given wide stays readable on a
   phone; the next step frames it again); back and next buttons sit by the steps; the bar's buttons
   are `--mnd-target`. A laid-out drawing runs whichever way draws it larger (down on a phone held up); a given one (`at`) is drawn as
-  given.
+  given, and on a stage under 520px wide where its labels would fall under 12px the camera starts closer in: on
+  its first nodes, then on what each step shows or marks (a pinch out shows the whole).
 - **Cards**: as in mndsite's cards view, a click or a tap on a card flies the camera to it (and
   pauses playing); again, the ground, Esc or Backspace goes back, and the next step frames as usual. Tab
   and ↓ ↑ reach the cards, Enter picks one. On a slide of cards (docs/format.md) a click opens the

@@ -46,7 +46,8 @@ export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen }: Ov
     const top = tile.offsetTop - 20;
     const bottom = tile.offsetTop + tile.offsetHeight + 20 - box.clientHeight;
     if (top < box.scrollTop) box.scrollTo({ top, behavior });
-    else if (bottom > box.scrollTop) box.scrollTo({ top: bottom, behavior });
+    // A tile taller than the box shows from its top
+    else if (bottom > box.scrollTop) box.scrollTo({ top: Math.min(top, bottom), behavior });
   }, [tiles, pick, layout]);
 
   return (

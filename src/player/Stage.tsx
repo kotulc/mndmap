@@ -1,6 +1,6 @@
 /** A slide drawn on React Flow at one frame: its nodes moved into place from the last slide, items
  *  not yet built hidden, marks ringed, edges along their routes, and the camera eased to the frame's
- *  focus. Cards are targets, as mndsite's are: a click (or Enter) flies the camera to one, again or
+ *  focus (closer in on a phone: `close.ts`). Cards are targets, as mndsite's are: a click (or Enter) flies the camera to one, again or
  *  on the ground back out. Nothing is dragged; a pinch or a double tap on the ground zooms in (a
  *  drawing given wide stays readable on a phone), and the next step frames it again. */
 import { Position, ReactFlow, useStore, type NodeHandle } from "@xyflow/react";
@@ -12,6 +12,7 @@ import { depthwise, direction, place, type Box } from "../layout";
 import { lights } from "../lights";
 import { useCamera } from "./camera";
 import { Card, type CardNode } from "./Card";
+import { close } from "./close";
 import { follow, Line, type LineEdge } from "./Line";
 import { useMorph } from "./motion";
 import { useTouch } from "./touch";
@@ -105,7 +106,7 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
   const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
   const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");
 
-  useCamera(target, frame, still ? 0 : MOVE, near);
+  useCamera(target, close(slide, frame, target, width, height), still ? 0 : MOVE, near);
   const touch = useTouch(".react-flow__node");
   return (<div className={`mm-touch${near ? " mm-close" : ""}`} {...touch}>
     <svg className="mm-markers" aria-hidden><defs dangerouslySetInnerHTML={{ __html: markers }} /></svg>
