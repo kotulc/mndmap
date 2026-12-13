@@ -105,7 +105,7 @@
   letter-spacing: inherit;
   text-overflow: ellipsis;
 }
-.mm-title-edit:hover input { border-color: var(--mm-line); }
+@media (hover: hover) { .mm-title-edit:hover input { border-color: var(--mm-line); } }
 .mm-title-edit input:focus { outline: none; border-color: var(--mm-accent); background: var(--mm-fill); }
 .mm-title-edit svg { flex: none; fill: none; stroke: var(--mm-dim); stroke-width: 1.3; stroke-linejoin: round; opacity: .6; }
 
@@ -123,7 +123,7 @@
   font: inherit;
   cursor: pointer;
 }
-.mm-tools button:hover { border-color: var(--mm-accent); color: var(--mm-accent); }
+@media (hover: hover) { .mm-tools button:hover { border-color: var(--mm-accent); color: var(--mm-accent); } }
 .mm-tools svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* The trail: each step back a button, where the reader is last */
@@ -133,7 +133,7 @@
 .mm-trail > * + *::before { content: "/"; margin-right: 8px; color: var(--mm-line); }
 .mm-trail > * + * { margin-left: 6px; }
 .mm-trail button { border: none; border-radius: 4px; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
-.mm-trail button:hover { color: var(--mm-accent); }
+@media (hover: hover) { .mm-trail button:hover { color: var(--mm-accent); } }
 .mm-trail button:focus-visible { outline-offset: -2px; }
 .mm-place { flex: none; align-self: center; font-variant-numeric: tabular-nums; }
 
@@ -160,7 +160,7 @@
 }
 
 .mm-views svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
-.mm-views button:hover { color: var(--mm-ink); }
+@media (hover: hover) { .mm-views button:hover { color: var(--mm-ink); } }
 
 .mm-views button[aria-pressed="true"] {
   background: color-mix(in oklch, var(--mm-accent) 16%, transparent);
@@ -274,7 +274,7 @@
   cursor: pointer;
 }
 
-.mm-steps button:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); }
+@media (hover: hover) { .mm-steps button:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); } }
 
 .mm-steps i {
   flex: 0 1 auto;
@@ -546,7 +546,7 @@
   cursor: pointer;
 }
 
-.mm-out:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); }
+@media (hover: hover) { .mm-out:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); } }
 @media (pointer: coarse) { .mm-out { width: 40px; height: 40px; } }
 
 .mm-card-name { display: flex; align-items: baseline; gap: .5em; min-width: 0; padding: 12px 14px 4px; font-size: 15px; line-height: 1.25; }
@@ -703,7 +703,7 @@ li.mm-ghost { color: transparent; }
   transition: border-color .2s, background .2s;
 }
 
-.mm-tile:hover { border-color: var(--mm-accent); }
+@media (hover: hover) { .mm-tile:hover { border-color: var(--mm-accent); } }
 
 .mm-tile.mm-picked {
   border-color: var(--mm-accent);
