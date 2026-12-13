@@ -110,7 +110,7 @@ Models a system as blocks and relations.         <- what it says
 | | |
 |---|---|
 | what it draws | its cards tiled to fill the stage, in reading order, larger where they say more; a card holding others shows them as tiles where their text fits, else names them in chips |
-| opening one | a click, a tap, or ↓ ↑ and Enter: the stage zooms into it; a card holding none shows its words large; the ground, × or Esc goes back out, one level at a time |
+| opening one | a click, a tap, or ↓ ↑ and Enter: the stage zooms into it; a card holding none shows its words large; the ground, ×, Esc or Backspace goes back out, one level at a time |
 | → and ← | still step the deck, from any depth |
 | colour | each top-level card takes the next identity hue, and what it holds wears it; `hue` overrides |
 | ids | a heading's `[#id]`, else its words (`The look` is `the-look`, a repeat `the-look-2`); a `nodes` entry by that id adds to the card (`{ id: the-look, hue: 290 }`) |

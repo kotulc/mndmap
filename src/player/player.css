@@ -15,6 +15,7 @@
   --mm-node: color-mix(in oklch, var(--mm-ink) 8%, var(--mm-ground));
   --mm-stroke: color-mix(in oklch, var(--mm-ink) 32%, var(--mm-ground));
   --mm-wash: var(--mnd-wash, color-mix(in oklch, var(--mm-accent) 14%, var(--mm-ground)));
+  --mm-tray: 25%;
   --mm-font: var(--mnd-font, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
 
@@ -72,7 +73,64 @@
   letter-spacing: .04em;
 }
 
-.mm-deck-title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* With a host's tools, two lines: the deck and its tools over the trail, the place and the views */
+.mm-bar.mm-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 2px 16px;
+}
+.mm-two .mm-tools { grid-column: 2 / -1; }
+
+.mm-deck-title { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--mm-ink); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.mm-two .mm-deck-title { font-size: 17px; letter-spacing: 0; }
+
+/* The title edited in place: text until pointed at, then a field as wide as what it holds */
+.mm-title-edit { display: flex; align-items: center; gap: 4px; margin-left: -9px; cursor: text; }
+.mm-title-edit input {
+  field-sizing: content;
+  min-width: 6ch;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+}
+.mm-title-edit:hover input { border-color: var(--mm-line); }
+.mm-title-edit input:focus { outline: none; border-color: var(--mm-accent); background: var(--mm-fill); }
+.mm-title-edit svg { flex: none; fill: none; stroke: var(--mm-dim); stroke-width: 1.3; stroke-linejoin: round; opacity: .6; }
+
+.mm-tools { display: flex; justify-content: flex-end; gap: 6px; }
+.mm-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--mnd-target, 32px);
+  padding: 0 10px;
+  border: 1px solid var(--mm-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--mm-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mm-tools button:hover { border-color: var(--mm-accent); color: var(--mm-accent); }
+.mm-tools svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The trail: each step back a button, where the reader is last */
+.mm-trail { display: flex; flex: 1; align-items: center; min-width: 0; margin-left: -2px; overflow: hidden; }
+.mm-trail > * { flex: 0 1 auto; min-width: 2ch; overflow: hidden; padding: 4px 2px; white-space: nowrap; text-overflow: ellipsis; }
+.mm-trail > :last-child { flex-shrink: .3; color: var(--mm-ink); }
+.mm-trail > * + *::before { content: "/"; margin-right: 8px; color: var(--mm-line); }
+.mm-trail > * + * { margin-left: 6px; }
+.mm-trail button { border: none; border-radius: 4px; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.mm-trail button:hover { color: var(--mm-accent); }
+.mm-trail button:focus-visible { outline-offset: -2px; }
+.mm-place { flex: none; align-self: center; font-variant-numeric: tabular-nums; }
 
 .mm-views { display: flex; gap: 2px; }
 
@@ -92,6 +150,8 @@
 /* A finger's size where the pointer is one, with or without the suite's tokens */
 @media (pointer: coarse) {
   .mm-views button { width: max(var(--mnd-target, 40px), 40px); height: max(var(--mnd-target, 40px), 40px); }
+  .mm-tools button { min-height: max(var(--mnd-target, 40px), 40px); }
+  .mm-trail button { min-height: 40px; }
 }
 
 .mm-views svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
@@ -102,11 +162,12 @@
   color: var(--mm-accent);
 }
 
-/* Full screen: the stage over the caption */
+/* Full screen: the stage over the caption, a tray of at least a quarter of the height (as the
+   overview's panel is) */
 
 .mm-full {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) minmax(var(--mm-tray), auto);
   min-height: 0;
   /* Sideways swipes are the player's; up and down still scroll the page */
   touch-action: pan-y;
@@ -180,6 +241,8 @@
   font-size: 17px;
   animation: mm-rise .45s ease-out;
 }
+
+.mm-full > .mm-caption { display: grid; align-content: center; padding-block: 12px; }
 
 .mm-steps {
   display: flex;
@@ -597,7 +660,8 @@ li.mm-ghost { color: transparent; }
   border-top: 1px solid color-mix(in oklch, var(--mm-line) 60%, transparent);
 }
 
-.mm-grid { grid-template-rows: minmax(0, 1fr) fit-content(38%); }
+.mm-grid { display: flex; flex-direction: column; }
+.mm-grid .mm-tiles { flex: 1 1 0; min-height: 0; }
 .mm-stack { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
 
 .mm-tiles {
@@ -695,6 +759,9 @@ li.mm-ghost { color: transparent; }
 }
 
 .mm-grid .mm-panel {
+  flex: none;
+  min-height: var(--mm-tray);
+  max-height: 40%;
   border-top: 1px solid var(--mm-line);
 }
 
@@ -702,7 +769,7 @@ li.mm-ghost { color: transparent; }
 
 .mm-stack .mm-panel {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) minmax(var(--mm-tray), auto);
   overflow: hidden;
   background: var(--mm-ground);
 }
@@ -730,6 +797,7 @@ li.mm-ghost { color: transparent; }
   padding: 8px 40px 20px;
 }
 
+.mm-stack .mm-panel:has(> .mm-told:only-child) { grid-template-rows: minmax(0, 1fr); }
 .mm-stack .mm-panel > .mm-told:only-child { max-height: none; align-self: center; }
 
 .mm-crumbs { color: var(--mm-dim); font-size: 13px; letter-spacing: .04em; }
@@ -790,6 +858,8 @@ li.mm-ghost { color: transparent; }
   font-size: 18px;
 }
 
+.mm-problems .mm-tools { justify-content: flex-start; margin-top: 16px; font-size: 13px; }
+
 .mm-problems ul {
   margin: 8px 0 0;
   padding-left: 1.2em;
@@ -800,12 +870,30 @@ li.mm-ghost { color: transparent; }
 /* A narrow player (a phone, or a column): less room kept round the text */
 
 @container mm-player (max-width: 520px) {
+  .mm-bar { gap: 8px; padding: 6px 8px 6px 16px; }
+  .mm-bar.mm-two { gap: 0 8px; }
+  .mm-bar:not(.mm-two) .mm-deck-title { flex: 1; }
+  .mm-bar:not(.mm-two) .mm-trail { display: none; }
+  .mm-trail > :nth-last-child(n+3) { display: none; }
   .mm-cards { margin: 4px 12px; }
   .mm-read { padding: 4px 14px 14px; }
   .mm-caption { padding: 4px 16px 14px; }
   .mm-title { font-size: 22px; }
   .mm-text { font-size: 15px; }
   .mm-slide-body { padding: 0 20px; font-size: 18px; }
+}
+
+/* A short window (a phone on its side): the bar on one line without its trail, a smaller caption */
+
+@media (max-height: 500px) {
+  .mm-bar.mm-two { display: flex; padding-block: 4px; }
+  .mm-two .mm-deck-title { flex: 1; font-size: 15px; }
+  .mm-two .mm-trail { display: none; }
+  .mm-two .mm-tools { order: 1; }
+  .mm-full > .mm-caption { padding-block: 4px; }
+  .mm-full .mm-title { margin-bottom: 0; font-size: 20px; }
+  .mm-full .mm-text { font-size: 15px; }
+  .mm-full .mm-steps { margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

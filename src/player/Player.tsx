@@ -8,20 +8,20 @@
  *  | Key | Full screen | Overview |
  *  |---|---|---|
  *  | → Space PageDown | the next build, else the next slide | → the next slide, ↓ the one below |
- *  | ← PageUp Backspace | back the same way | ← the one before, ↑ the one above |
+ *  | ← PageUp | back the same way | ← the one before, ↑ the one above |
  *  | Home End | the first slide, the last | the same |
  *  | P | play from here at the deck's pace, or pause | |
  *  | ↓ ↑ | the next card on the stage, the one before | by a row |
  *  | Enter | on a card: closer (opened, on a slide of cards), or back | full screen at the picked slide |
- *  | Esc | back from a card, else the overview, at this slide | | */
+ *  | Esc Backspace | out one level: back from a card, else the overview, at this slide | | */
 import { ReactFlowProvider } from "@xyflow/react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { opened, ROOT, tree } from "../cards/tree";
+import { line, opened, ROOT, tree } from "../cards/tree";
 import type { Deck } from "../deck";
 import { frame, step, type Place } from "../frame";
 import { markdown } from "../markdown";
-import { Bar, type Seen } from "./Bar";
+import { Bar, type Crumb, type Seen } from "./Bar";
 import { Caption } from "./Caption";
 import { Cards } from "./Cards";
 import { Overview, type Layout } from "./Overview";
@@ -44,8 +44,12 @@ export type PlayerProps = {
   slide?: number;
   step?: number;
   playing?: boolean;
-  /** Show the bar (title, place, views); a host with its own controls hides it. */
+  /** Show the bar (title, trail, place, views); a host with its own controls hides it. */
   bar?: boolean;
+  /** A host's own buttons, at the bar's top right; the rest of the bar then takes a second line. */
+  tools?: ReactNode;
+  /** Called with the title the reader gives the deck in the bar; without it the title is only shown. */
+  onTitle?: (title: string) => void;
   /** Called on every move: the slide and build shown (from 0), full screen or not, playing or not. */
   onMove?: (at: Place & { full: boolean; playing: boolean }) => void;
 };
@@ -62,7 +66,7 @@ const SWIPE = 48;
 const CARDS = ".react-flow__node, .mm-cards [data-card]";
 
 
-export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, onMove,
+export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, tools, onTitle, onMove,
 }: PlayerProps) {
   // The opening slide: `start`, else the hash's (read only in a browser), else the first
   const named = held !== undefined ? held + 1 : hash && start === undefined && typeof location !== "undefined" && location.hash.length > 1
@@ -161,9 +165,10 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const keys: Record<string, () => void> = {
     ArrowRight: () => setAt((a) => step(deck, a, 1)), " ": () => setAt((a) => step(deck, a, 1)),
     PageDown: () => setAt((a) => step(deck, a, 1)), ArrowLeft: () => setAt((a) => step(deck, a, -1)),
-    PageUp: () => setAt((a) => step(deck, a, -1)), Backspace: () => setAt((a) => step(deck, a, -1)),
+    PageUp: () => setAt((a) => step(deck, a, -1)),
     Home: () => setAt({ slide: 0, step: 0 }), End: () => setAt({ slide: deck.slides.length - 1, step: 0 }),
-    p: () => setPlaying((p) => !p), Escape: back, ArrowDown: () => beside(1), ArrowUp: () => beside(-1),
+    p: () => setPlaying((p) => !p), Escape: back, Backspace: back,
+    ArrowDown: () => beside(1), ArrowUp: () => beside(-1),
   };
 
   // In the overview: a pick moves by one, or by a row of tiles
@@ -220,6 +225,15 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     show(to === "full", at.slide);
   }
 
+  // The way to where the reader is: the overview, the slide, then the cards opened on it
+  const trail: Crumb[] = [{ label: "Overview", go: () => show(false, at.slide) }];
+  if (full) {
+    trail.push({ label: slide.title, go: () => of ? enter(ROOT) : onNear() });
+    if (of) for (const id of line(of, open).reverse().slice(1)) trail.push({ label: of.entries.get(id)!.title, go: () => enter(id) });
+    else if (near) trail.push({ label: slide.nodes.find((n) => n.id === near)?.label ?? near });
+  }
+  delete trail.at(-1)!.go;
+
   // Full screen: the stage (the drawing alone, kept clean; a slide that draws nothing shows its
   // body instead), the caption under it
   const told = !slide.nodes.length && !!slide.body;
@@ -247,8 +261,8 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   return (
     <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}`} tabIndex={0} onKeyDown={press} ref={root}
       aria-roledescription="presentation" aria-label={deck.title}>
-      {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slides`}
-        seen={full ? "full" : layout} onSee={see} />}
+      {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slide${deck.slides.length > 1 ? "s" : ""}`}
+        trail={trail} seen={full ? "full" : layout} tools={tools} onSee={see} onTitle={onTitle} onDone={keep} />}
       {full ? stage
         : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)} />}
     </div>

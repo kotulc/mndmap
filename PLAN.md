@@ -22,12 +22,12 @@ The old site-cards build is in git history (`c61f170`); its cards view lives in 
 | **pages** | `pages()` (`src/pages.ts`): the overview, a page per slide with a section per frame, the stills; `.mdx` with a full-screen player on `--player` (docs/pages.md) |
 | **CLI** | `mndmap check`, `mndmap pages` (`src/cli.ts`, built to `dist/lib/cli.js`, the package's `bin`) |
 | **library** | `npm run build`: `dist/lib/mndmap.js` and `cli.js` sharing a chunk (ESM; React a peer; React Flow, js-yaml, dagre, d3-shape, marked external), `index.d.ts`, `style.css` (19 KB); `prepare` builds it on a git install |
-| **app** | `npm run build:app` → `dist/app/`: `?deck=<url>` opens any deck file, else the sample; the slide in the hash |
+| **app** | `npm run build:app` → `dist/app/`: `?deck=<url>` opens any deck file, else the sample; the slide in the hash; its bar renames the deck, opens a file and saves the text (`src/app/Tools.tsx`, `src/source.ts`), 2026-12-13 |
 | **source pages** | a Markdown page read as a deck (`src/page.ts`, `readPage`): sections are slides, ```` ```mndmap ```` blocks their drawings, the opening a title slide, problems named by section; `drawn()` and `mndmap page` give the page as a site reads it, each block its still; the app and CLI take `.md`; full screen shows the drawing alone (prose in the panel and the page) |
 | samples | `samples/mndsite.md` (a source page: prose, drawings, Markdown cards), `samples/model-arlu.deck.yaml` (model v1 and its baseline, 5 slides), `samples/mndflow-shop.deck.yaml` (mndflow's "Tour the shop", given positions) |
 | **cards** | a node's or slide's `body`: Markdown (`marked`, `src/markdown.ts`, raw HTML as text, unsafe links dropped) under a node's label, or as a slide's content beside its drawing (or alone); in the player, the stills (`foreignObject`) and the pages |
 | **overview** | the `Player`'s second view (`src/player/Overview.tsx`), after mndsite's cards view: a tile per slide (its last frame's still, or its body) and the picked one told (line, body, steps, Play from here); a **stack** (tiles in a column beside the picked slide drawn large; a wide player) or a **grid** (tiles over the panel; a narrow or upright player), switched by the bar's icons (`src/player/Bar.tsx`); full screen zooms out of the picked slide's art and back (a view transition); arrows pick, Enter opens, Esc returns; the app opens on it; nodes raised off the ground (`--mm-node`, `--mm-stroke`); React Flow's mark hidden |
-| not yet | on-screen controls beyond the overview; tests (the design is still moving) |
+| not yet | editing beyond the title; the card code shared with mndsite (agreed, once the look is settled); tests (the design is still moving) |
 
 
 ## Picking it up

@@ -42,7 +42,9 @@ export default function Deck({ source }) {
 | `hash` | `false` | keep the slide in the address's hash (`#3`), as the standalone app does |
 | `focus` | `false` | take the keyboard's focus on mount, as the standalone app does |
 | `slide`, `step`, `playing` | none | held by the host (slide and build from 0): each change moves the player there; the player still moves itself and reports it through `onMove`, so either side drives. A host keeping them should set them from `onMove` |
-| `bar` | `true` | show the bar (title, place, views); a host with its own controls hides it |
+| `bar` | `true` | show the bar (title, trail, place, views); a host with its own controls hides it |
+| `tools` | none | the host's own buttons, at the bar's top right; the trail, place and views then take a second line |
+| `onTitle` | none | makes the title editable, called with the new one; the host gives back a `deck` titled so |
 | `onMove` | none | called on every move with `{ slide, step, full, playing }` (slide and build from 0), so a host can follow along |
 | `view` | `"full"` | the view it opens in: `"full"` (full screen), `"overview"` (laid out by the player's own shape), `"grid"` or `"stack"`; a slide in the hash opens full screen |
 
@@ -58,14 +60,14 @@ export default function Deck({ source }) {
   are `--mnd-target`. A laid-out drawing runs whichever way draws it larger (down on a phone held up); a given one (`at`) is drawn as
   given.
 - **Cards**: as in mndsite's cards view, a click or a tap on a card flies the camera to it (and
-  pauses playing); again, the ground or Esc goes back, and the next step frames as usual. Tab
+  pauses playing); again, the ground, Esc or Backspace goes back, and the next step frames as usual. Tab
   and ↓ ↑ reach the cards, Enter picks one. On a slide of cards (docs/format.md) a click opens the
   card, and goes out a level at a time.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
   ↓, ↑, Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.
 - **Views**: full screen and the overview share the slide: the one picked in the overview opens
-  full screen (Enter, a double click, Play from here, the bar's icon), and Esc goes back to it. The
+  full screen (Enter, a double click, Play from here, the bar's icon), and Esc or Backspace goes back to it; the bar's trail (Overview / slide / card) goes back to any level. The
   overview, after mndsite's cards view, is a **stack** (a column of tiles beside the picked slide
   drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
   or upright), until the reader picks one of the bar's icons; under 640px always a grid.
