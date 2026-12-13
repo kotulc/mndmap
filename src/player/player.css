@@ -867,13 +867,18 @@ li.mm-ghost { color: transparent; }
   font: 13px/1.6 ui-monospace, monospace;
 }
 
+/* One line holds the title and the trail only when there is room for both */
+
+@container mm-player (max-width: 600px) {
+  .mm-bar:not(.mm-two) .mm-deck-title { flex: 1; }
+  .mm-bar:not(.mm-two) .mm-trail { display: none; }
+}
+
 /* A narrow player (a phone, or a column): less room kept round the text */
 
 @container mm-player (max-width: 520px) {
   .mm-bar { gap: 8px; padding: 6px 8px 6px 16px; }
   .mm-bar.mm-two { gap: 0 8px; }
-  .mm-bar:not(.mm-two) .mm-deck-title { flex: 1; }
-  .mm-bar:not(.mm-two) .mm-trail { display: none; }
   .mm-trail > :nth-last-child(n+3) { display: none; }
   .mm-cards { margin: 4px 12px; }
   .mm-read { padding: 4px 14px 14px; }
