@@ -358,6 +358,13 @@
 :is(.mm-player, .mm-motion) .react-flow__edge.mm-unlit { opacity: var(--mm-unlit, .5); }
 
 .mm-player .react-flow__node.mm-past .mm-card { border-color: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-stroke)); }
+/* A host's edge labels and end words, drawn in React Flow's label layer apart from their edge,
+   take the edge's look with `mm-edge-label` beside its className */
+:is(.mm-player, .mm-motion) .mm-edge-label { transition: opacity .45s ease; }
+:is(.mm-player, .mm-motion) .mm-edge-label.mm-hidden { opacity: 0; }
+:is(.mm-player, .mm-motion) .mm-edge-label.mm-unlit { opacity: var(--mm-unlit, .5); }
+:is(.mm-player, .mm-motion) .mm-edge-label.mm-marked { color: var(--mm-accent); }
+
 /* On a host's own cards (`.mm-motion`): marked ringed, earlier builds' softly */
 .mm-motion .react-flow__node.mm-marked > * { box-shadow: 0 0 0 3px color-mix(in oklch, var(--mm-accent) 45%, transparent); }
 .mm-motion .react-flow__node.mm-past > * { box-shadow: 0 0 0 2px color-mix(in oklch, var(--mm-accent) 22%, transparent); }

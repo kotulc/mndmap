@@ -32,7 +32,8 @@ export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
 
 /** A slide's sketch holds what it draws; `use` when part of it is drawn from the deck's drawing;
  *  `body`, Markdown, is its content beside the drawing, or in place of one. */
-export type Slide = Sketch & { title: string; text: string; body: string; use: boolean; builds: Build[] };
+/** `focus`: what the camera fits as the slide opens, and for builds naming no focus of their own. */
+export type Slide = Sketch & { title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[] };
 export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[] };
 
 // The shapes decks named before the vocabulary (`kind`), as a role and icon
@@ -104,6 +105,8 @@ function slide(raw: Raw, deck: Sketch, at: string, problems: string[]): Slide {
     const ids = (k: string) => list(build[k]).map(String);
     return { show: ids("show"), mark: ids("mark"), focus: ids("focus"), text: string(build.text, "", problems) };
   });
+  const focus = list(raw.focus).map(String);
+  for (const id of focus) if (!items.has(id)) problems.push(`${at}.focus: no item "${id}"`);
   builds.forEach((b, i) => {
     for (const id of [...b.show, ...b.mark, ...b.focus]) if (!items.has(id)) problems.push(`${at}.builds[${i}]: no item "${id}"`);
   });
@@ -111,7 +114,7 @@ function slide(raw: Raw, deck: Sketch, at: string, problems: string[]): Slide {
   return {
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
     body: string(raw.body, "", problems),
-    layout: own.layout, use, nodes, edges, builds,
+    layout: own.layout, use, nodes, edges, builds, focus,
   };
 }
 

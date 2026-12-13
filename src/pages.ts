@@ -81,7 +81,7 @@ export function drawn(text: string, name: string): Map<string, string> {
     files.set(path, still(slide, slide.builds.length, `${name}-${at}`, deck.drawing));
     stills.set(key, image(slide.title, path));
   };
-  if (drawing) figure(drawing, { ...deck.drawing, title: deck.title, text: "", body: "", use: false, builds: [] }, "drawing");
+  if (drawing) figure(drawing, { ...deck.drawing, title: deck.title, text: "", body: "", use: false, builds: [], focus: [] }, "drawing");
   parts.forEach((p, i) => { if (p.block) figure(p.block, deck.slides[i + shift]!, `${String(i + 1).padStart(2, "0")}-${slug(p.title)}`); });
 
   files.set(`${name}.md`, front + tokens.map((t) => stills.has(t) ? `${stills.get(t)}\n` : t.raw).join(""));

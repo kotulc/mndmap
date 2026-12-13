@@ -42,7 +42,7 @@ builds:
 | `## Section` (an mndsite `[#id]` dropped) | a slide titled by it |
 | its first paragraph | the slide's line |
 | the rest of its prose (lists, `###` headings, code) | the slide's body |
-| a ```` ```mndmap ```` block in it, YAML | the slide's `nodes`, `edges`, `layout`, `use`, `builds` (below) |
+| a ```` ```mndmap ```` block in it, YAML | the slide's `nodes`, `edges`, `layout`, `use`, `focus`, `builds` (below) |
 | a ```` ```mndmap ```` block before the first section | the deck's drawing |
 
 Full screen shows a slide's drawing and its line, kept clean; its body shows in the overview's
@@ -82,6 +82,7 @@ slides:
 | `layout` | slide | no | `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
 | `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `hue` (0–360, tints it), `parent` (the node holding it, drawn under it), `at: [x, y]`, `w`, `h` (its size, else estimated from its text), `size` (its label in px); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
 | `edges` | slide | no | `from`, `to`, `label`, `type` (its relation's name), `heads: [start, end]` (vocabulary head shapes or `none`; default `[none, arrow]`), `dash` (`dashed`, `dotted`), `hue`, `flow: true` (a dataflow: a datum travels it when its build plays), `points: [[x, y], …]` (its line, end to end), `label_at: [x, y]`; its id is `id` when given, else `from->to`, or `from->to: label` for a pair drawn again |
+| `focus` | slide | no | items the camera fits as the slide opens and for builds naming no focus; default: every shown node |
 | `builds` | slide | no | in order; each names items by id |
 | `show` | build | no | items revealed from this build on; until then they are hidden |
 | `mark` | build | no | items ringed while this build is current |

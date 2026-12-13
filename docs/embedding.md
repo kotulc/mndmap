@@ -92,14 +92,17 @@ own; mndmap supplies what moves and how it looks.
 
 | Export | Does | Where |
 |---|---|---|
-| `frame(slide, step)`, `step(deck, at, by)` | what a place shows, marks and lights; the next place | anywhere |
+| `frame(slide, step)`, `step(deck, at, by)` | what a place shows, marks and lights; the next place. `slide` is any `Steps`: ids (an edge's ends), builds, text, `focus` | anywhere |
 | `lights(frame, items)` | each node's and edge's class (`mm-hidden`, `mm-marked`, `mm-unlit`, `mm-past`) and whether a line is lit `now` | put `className` on the host's nodes and edges |
-| `useMorph(target, ms)` | boxes moving from the last drawing to `target` (shared ids glide), and those leaving | positions for the host's nodes |
+| `useMorph(target, ms)` | boxes moving from the last drawing to `target` (shared ids glide), and those leaving (to draw fading: only a host that still has their items, as the `Player` does) | positions for the host's nodes |
+| `follow(route, from, to)` | an edge's route carried along as its ends move | the host's edge points while nodes morph |
 | `useCamera(target, frame, ms)` | eases to each frame's focus, holds while a build's items are in view, caps at 1.5x | inside the host's React Flow provider |
 | `LitLine({ path, flow })` | a lit line drawn in, a datum travelling a dataflow | inside the host's edge, when `now` |
 | `useTouch()` | pinch, double tap and double click zoom | spread on the element round `<ReactFlow>` |
 
-- **Styles**: put `mm-motion` on the element round the host's `<ReactFlow>`; `mndmap/style.css`
+- **Styles**: put `mm-motion` on an ancestor of React Flow's nodes (the element round the host's
+  `<ReactFlow>`, or `<ReactFlow className>` itself); an edge's label or end words, rendered in
+  React Flow's label layer, take the edge's look with `mm-edge-label` beside its className; `mndmap/style.css`
   styles the classes there (fades, dimming by `--mm-unlit`, marks ringed on the host's own
   cards, past builds' soft accent, the draw-in). Its colours follow `--mnd-*`.
 - **Items**: `lights` takes `{ id, parent?, from?, to? }`: a node with its holder, an edge with
