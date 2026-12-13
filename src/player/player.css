@@ -134,6 +134,8 @@
 .mm-slide-body {
   /* A body long enough to scroll is its own scroller: it keeps sideways swipes for the player */
   touch-action: pan-y;
+  /* Clear of the player's focus ring at its sides */
+  margin: 0 4px;
   align-self: center;
   max-width: 60ch;
   max-height: 100%;
@@ -143,6 +145,13 @@
   font-size: 22px;
   line-height: 1.55;
   animation: mm-rise .45s ease-out;
+  /* More to scroll to shows as a shade at that edge: the covers scroll with the text, the shades stay */
+  --mm-shade: color-mix(in oklch, var(--mm-ink) 22%, transparent);
+  background:
+    linear-gradient(var(--mm-ground) 50%, transparent) top / 100% 48px no-repeat local,
+    linear-gradient(transparent, var(--mm-ground) 50%) bottom / 100% 48px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--mm-shade), transparent) top / 100% 14px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--mm-shade), transparent) bottom / 100% 14px no-repeat scroll;
 }
 
 .mm-slide-body :first-child { margin-top: 0; }
