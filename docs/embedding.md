@@ -93,9 +93,10 @@ export default function Deck({ source }) {
 
 ## Motion on a host's own stage
 
-A host that draws its own diagrams on React Flow (mndflow) plays them with mndmap's motion
-instead of the `Player`, so a presentation is the host's diagram, animated. Its stage stays its
-own; mndmap supplies what moves and how it looks.
+A host that draws its own diagrams on React Flow can play them with mndmap's motion instead of the
+`Player`, so a presentation is the host's diagram, animated. Its stage stays its own; mndmap
+supplies what moves and how it looks. mndflow takes `frame`, `lights` and `LitLine`, so its tours
+leave the editor still, and opens the `Player` for a deck.
 
 | Export | Does | Where |
 |---|---|---|

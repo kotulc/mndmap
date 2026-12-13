@@ -3,8 +3,8 @@
 **mndmap plays presentations that move: decks of drawings, written as text, that explain a system
 by moving its parts.** A Markdown page is the source: read, it is a page with figures; played, its
 sections are slides. It is a React library on React Flow, a small static app that plays a deck
-anywhere, and a CLI that checks decks and draws them for a site. mndflow hands its presentations
-to it for their motion, and its diagrams as given drawings.
+anywhere, and a CLI that checks decks and draws them for a site. mndflow opens its presentations
+in it as decks, its diagrams given drawings, for a focused telling away from the editor.
 
 | Part | Is |
 |---|---|

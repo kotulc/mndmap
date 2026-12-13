@@ -10,7 +10,7 @@ on the `unify-presentation` branches. mndmap's session leads it.
 | Project | Role | Ships |
 |---|---|---|
 | **mndmap** | the common visual platform: tokens, shell, cards, the deck format, the motion (for any React Flow stage), the player and overview for hand-written decks, stills | `mndmap` (packed), `mndmap/style.css`, `mndmap/theme.css` |
-| **mndflow** | the modelling editor and the vocabulary; its presentations play on its own stage, its own treemaps and diagrams animated by mndmap's motion (the user, 2026-12-12) | `@mnd/glyphs` (packed, vendored by mndmap) |
+| **mndflow** | the modelling editor and the vocabulary; a tour plays in the editor, which stays still round it (its own camera, mndmap's lights); **open as a deck** plays the same presentation in mndmap's `Player`, full screen (the user, 2026-12-13) | `@mnd/glyphs` (packed, vendored by mndmap) |
 | **mndsite** | an agnostic static site publisher: page navigation plus the suite's cards, decks and overview | `npx github:kotulc/mndsite` |
 
 
@@ -62,4 +62,4 @@ on the `unify-presentation` branches. mndmap's session leads it.
 | 1 | mndmap writes the token set and the shell from mndsite's look, and the one card: done 2026-12-12 (CSS only: mndsite's chrome is Nextra's and its cards view vanilla JS) | `mndmap/theme.css` exported, seen in all three screens and four themes |
 | 2 | mndsite and mndflow take the tokens, shell and card; their own duplicates go: done 2026-12-12 | one look across the three, side by side |
 | 3 | phones and touch in the player, overview and published sites: done 2026-12-12 (swipe, pinch and double tap checked with real touch events in Edge; a physical phone is left) | the screens table holds everywhere |
-| 4 | polish and review: done 2026-12-12, every host on mndmap 0.4.0-unify.18 | ready for the user's review; nothing merged to main |
+| 4 | polish and review: done 2026-12-12, every host on mndmap 0.4.0-unify.19 | ready for the user's review; nothing merged to main |
