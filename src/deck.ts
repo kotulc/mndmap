@@ -24,8 +24,9 @@ export type Edge = {
 };
 export type Dash = "dashed" | "dotted";
 export type Build = { show: string[]; mark: string[]; focus: string[]; text: string };
-/** A drawing's direction: `auto` runs right on a wide stage and down on an upright one. */
-export type Layout = "right" | "down" | "auto";
+/** How a drawing is laid out: in layers, its direction given or (`auto`) right on a wide stage and down
+ *  on an upright one; or `cards`, its nodes tiled to fill the stage, each opening into those it holds. */
+export type Layout = "right" | "down" | "auto" | "cards";
 
 /** Nodes and edges, and how they are laid out when not given. */
 export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
@@ -94,6 +95,8 @@ function slide(raw: Raw, deck: Sketch, at: string, problems: string[]): Slide {
   for (const id of named) if (!deck.nodes.some((n) => n.id === id)) problems.push(`${at}.use: the deck's drawing has no node "${id}"`);
   const own = sketch(raw, at, problems, use ? used : undefined);
   if (use && own.nodes.some((n) => !n.at)) problems.push(`${at}: a node added to the deck's drawing needs \`at\``);
+
+  if (use && own.layout === "cards") problems.push(`${at}: a slide of cards holds its own nodes, not the deck's (\`use\`)`);
 
   // The deck's edges come along between the nodes used
   const kept = new Set(used.map((n) => n.id));
@@ -172,7 +175,8 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
   const given = nodes.filter((n) => n.at).length;
   if (!beside && given && given < nodes.length) problems.push(`${at}: give \`at\` on every node or on none`);
 
-  const layout = raw.layout === "down" || raw.layout === "right" ? raw.layout : "auto";
+  const layout = raw.layout === "down" || raw.layout === "right" || raw.layout === "cards" ? raw.layout : "auto";
+  if (layout === "cards" && edges.length) problems.push(`${at}: a slide of cards draws no edges`);
   return { layout, nodes, edges };
 }
 

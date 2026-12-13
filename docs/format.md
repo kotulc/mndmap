@@ -44,6 +44,7 @@ builds:
 | the rest of its prose (lists, `###` headings, code) | the slide's body |
 | a ```` ```mndmap ```` block in it, YAML | the slide's `nodes`, `edges`, `layout`, `use`, `focus`, `builds` (below) |
 | a ```` ```mndmap ```` block before the first section | the deck's drawing |
+| `###` and deeper headings in a section whose block says `layout: cards` | its cards (below, "A slide of cards") |
 
 Full screen shows a slide's drawing and its line, kept clean; its body shows in the overview's
 panel and on the page, and on full screen only for a slide that draws nothing. Problems are named
@@ -79,7 +80,7 @@ slides:
 | `pace` | deck | no | seconds between builds while playing; default 1.7; `0` only moves on a key |
 | `text` | slide, build | no | one line: under the slide's title as it opens, then each build's |
 | `body` | slide | no | Markdown: the slide's content, in the overview's panel and its page; on full screen only when it draws nothing |
-| `layout` | slide | no | `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
+| `layout` | slide | no | `cards` (below), or `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
 | `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `hue` (0–360, tints it), `parent` (the node holding it, drawn under it), `at: [x, y]`, `w`, `h` (its size, else estimated from its text), `size` (its label in px); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
 | `edges` | slide | no | `from`, `to`, `label`, `type` (its relation's name), `heads: [start, end]` (vocabulary head shapes or `none`; default `[none, arrow]`), `dash` (`dashed`, `dotted`), `hue`, `flow: true` (a dataflow: a datum travels it when its build plays), `points: [[x, y], …]` (its line, end to end), `label_at: [x, y]`; its id is `id` when given, else `from->to`, or `from->to: label` for a pair drawn again |
 | `focus` | slide | no | items the camera fits as the slide opens and for builds naming no focus; default: every shown node |
@@ -87,6 +88,36 @@ slides:
 | `show` | build | no | items revealed from this build on; until then they are hidden |
 | `mark` | build | no | items ringed while this build is current |
 | `focus` | build | no | items the camera fits; without it the camera holds while what the build shows or marks is in view, else fits the slide's shown items |
+
+## A slide of cards
+
+````markdown
+## The suite at a glance
+
+Click a card to open it.
+
+```mndmap
+layout: cards
+```
+
+### mndflow                                      <- a card
+
+Models a system as blocks and relations.         <- what it says
+
+#### Tours                                       <- a card inside it
+````
+
+| | |
+|---|---|
+| what it draws | its cards tiled to fill the stage, in reading order, larger where they say more; a card holding others shows them as tiles where their text fits, else names them in chips |
+| opening one | a click, a tap, or ↓ ↑ and Enter: the stage zooms into it; a card holding none shows its words large; the ground, × or Esc goes back out, one level at a time |
+| → and ← | still step the deck, from any depth |
+| colour | each top-level card takes the next identity hue, and what it holds wears it; `hue` overrides |
+| ids | a heading's `[#id]`, else its words (`The look` is `the-look`, a repeat `the-look-2`); a `nodes` entry by that id adds to the card (`{ id: the-look, hue: 290 }`) |
+| builds | `mark` lights cards and `show` reveals them, each at the level holding them; `focus: [id]` opens that card; a build naming none goes back to the whole |
+| in YAML | `layout: cards` and `nodes` with `label`, `body`, `parent`; no `edges`, no `use` |
+
+`samples/suite.md` is an example.
 
 ## How it plays
 

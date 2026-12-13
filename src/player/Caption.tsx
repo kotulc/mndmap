@@ -1,5 +1,5 @@
-/** What a stop says, under its stage: its title, the line of the step shown, and its steps as dots
- *  between back and next. The player's own, and any host's that plays a deck on its own stage (inside
+/** What a stop says, under its stage: its title, the line of the step shown, and where that is in the
+ *  deck, between back and next: a dot for each slide, the one shown drawn out and filling as it steps. The player's own, and any host's that plays a deck on its own stage (inside
  *  an element marked `.mm-motion`, which gives it its colours). */
 import type { ReactNode } from "react";
 
@@ -7,6 +7,9 @@ import type { ReactNode } from "react";
 export type CaptionProps = {
   title: string;
   text: string;
+  /** The slide shown, from 0, of `slides`. */
+  slide: number;
+  slides: number;
   /** The step shown, from 0, of `steps` (the builds and the opening). */
   step: number;
   steps: number;
@@ -17,15 +20,17 @@ export type CaptionProps = {
 };
 
 
-export function Caption({ title, text, step, steps, onBack, onNext, children }: CaptionProps) {
+export function Caption({ title, text, slide, slides, step, steps, onBack, onNext, children }: CaptionProps) {
   return (
     <div className="mm-caption">
       <h2 className="mm-title">{title}</h2>
-      <p className="mm-text" key={`${title}.${step}`} aria-live="polite">{text}</p>
+      <p className="mm-text" key={`${slide}.${step}`} aria-live="polite">{text}</p>
       <div className="mm-steps">
         <button type="button" aria-label="Back" onClick={onBack}>‹</button>
-        <span aria-hidden>
-          {Array.from({ length: steps }, (_, i) => <i key={i} className={i <= step ? "mm-done" : ""} />)}
+        <span className="mm-dots" role="img" aria-label={`Slide ${slide + 1} of ${slides}, step ${step + 1} of ${steps}`}>
+          {Array.from({ length: slides }, (_, i) => i === slide
+            ? <i key={i} className="mm-here"><b style={{ width: `${(step + 1) / steps * 100}%` }} /></i>
+            : <i key={i} className={i < slide ? "mm-done" : ""} />)}
         </span>
         <button type="button" aria-label="Next" onClick={onNext}>›</button>
         {children}

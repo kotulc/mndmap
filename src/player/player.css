@@ -189,7 +189,8 @@
   margin-top: 8px;
 }
 
-.mm-steps span { display: flex; gap: 6px; }
+/* A dot for each slide; the one shown is drawn out and fills as it steps. Many shrink to fit */
+.mm-dots { display: flex; gap: 6px; min-width: 0; }
 
 /* Back and next: a thumb's size, quiet until pointed at */
 .mm-steps button {
@@ -208,12 +209,18 @@
 .mm-steps button:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); }
 
 .mm-steps i {
+  flex: 0 1 auto;
   width: 6px;
+  min-width: 2px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 3px;
   background: var(--mm-line);
-  transition: background .3s;
+  overflow: hidden;
+  transition: background .3s, width .3s;
 }
+
+.mm-steps i.mm-here { flex: none; width: 28px; }
+.mm-steps b { display: block; height: 100%; border-radius: 3px; background: var(--mm-accent); transition: width .3s; }
 
 .mm-steps i.mm-done {
   background: var(--mm-accent);
@@ -421,6 +428,165 @@
 @keyframes mm-rise {
   from { opacity: 0; transform: translateY(6px); }
 }
+
+/* A slide of cards, after mndsite's cards view: scenes of tiles, one shown at a time (src/cards/) */
+
+.mm-cards {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 24px 4px;
+  overflow: hidden;
+  animation: mm-rise .42s cubic-bezier(.2, .8, .2, 1);
+}
+
+.mm-cards-in { cursor: zoom-out; }
+
+.mm-scene {
+  contain: strict;
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: 0 0;
+  border: 1px solid var(--mm-line);
+  border-top-color: var(--mm-id);
+  border-radius: 6px;
+  background: var(--mm-ground);
+}
+
+.mm-scene-root { border: none; border-radius: 0; }
+.mm-scene-body { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mm-scene-head { position: absolute; left: 0; top: 0; box-sizing: border-box; padding-right: 48px; }
+.mm-scene-head .mm-card-name { transform-origin: 0 0; font-size: 22px; }
+.mm-scene-told { padding: 2px 14px 0; overflow: auto; font-size: 16px; line-height: 1.5; }
+/* A card's own words fill its scene, at the size that fits (src/cards/scene.ts) */
+.mm-read { position: absolute; left: 0; right: 0; bottom: 0; display: grid; place-content: safe center; box-sizing: border-box; padding: 8px 24px 24px; overflow: auto; line-height: 1.5; touch-action: pan-y; }
+.mm-read > * { max-width: 40ch; }
+
+.mm-out {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: max(32px, var(--mnd-target, 32px));
+  height: max(32px, var(--mnd-target, 32px));
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--mm-dim);
+  font: 20px/1 var(--mm-font);
+  cursor: pointer;
+}
+
+.mm-out:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); }
+@media (pointer: coarse) { .mm-out { width: 40px; height: 40px; } }
+
+.mm-card-name { display: flex; align-items: baseline; gap: .5em; min-width: 0; padding: 12px 14px 4px; font-size: 15px; line-height: 1.25; }
+.mm-card-title { min-width: 0; color: var(--mm-ink); font-weight: 700; hyphens: none; }
+.mm-tally { flex: none; color: var(--mm-dim); font-size: 13px; }
+
+.mm-group,
+.mm-cell {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--mm-line);
+  border-radius: 5px;
+  cursor: zoom-in;
+  transition: opacity .45s ease, border-color .2s, background .2s, box-shadow .3s;
+}
+
+.mm-group { border-top: 2px solid var(--mm-id); }
+.mm-group > .mm-card-name { padding-top: 9px; }
+.mm-group-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n); overflow: hidden; margin: 0; padding: 0 14px; color: var(--mm-dim); font-size: 14px; line-height: 21px; }
+.mm-group > .mm-card-name .mm-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mm-cell {
+  --z: 1;
+  contain: strict;
+  display: flex;
+  flex-direction: column;
+  border-left: 3px solid var(--mm-id);
+  background: var(--mm-fill);
+}
+
+.mm-cell > .mm-card-name { flex: none; font-size: calc(15px * var(--z)); }
+
+.mm-said {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 14px;
+  color: var(--mm-dim);
+  font-size: calc(13px * var(--z));
+  line-height: 1.55;
+}
+
+.mm-said a { pointer-events: none; }
+.mm-said :is(pre, table) { overflow: hidden; }
+.mm-none, .mm-chips[hidden], .mm-chips li[hidden] { display: none; }
+.mm-small > .mm-card-name { padding: 7px 9px 3px; }
+.mm-small .mm-said { padding: 0 9px; font-size: 12px; }
+.mm-break > .mm-card-name .mm-card-title { overflow-wrap: anywhere; }
+.mm-fade { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+
+.mm-chips { display: flex; flex: none; flex-wrap: wrap; gap: 4px 5px; margin: 0; padding: 6px 14px 10px; list-style: none; }
+.mm-small .mm-chips { padding: 4px 9px 7px; }
+
+.mm-chips li {
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--mm-line);
+  border-left: 2px solid var(--mm-id);
+  border-radius: 3px;
+  background: var(--mm-ground);
+  color: var(--mm-ink);
+  font-size: calc(12px * max(var(--z), .9));
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  transition: border-color .2s;
+}
+
+.mm-chips li.mm-more { border-color: transparent; background: none; color: var(--mm-dim); }
+
+/* An excerpt, when a tile's text and chips don't both fit whole */
+.mm-excerpt { display: none; }
+.mm-brief > .mm-said { flex: none; }
+.mm-brief > .mm-said > * { display: none; }
+.mm-brief > .mm-said > .mm-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n); overflow: hidden; margin: 0; }
+
+@media (hover: hover) {
+  .mm-group:hover, .mm-cell:hover, .mm-chips li:not(.mm-more):hover { border-color: var(--mm-accent); }
+  .mm-group:has([data-card]:hover), .mm-cell:has(li:not(.mm-more):hover) { border-color: var(--mm-line); border-top-color: var(--mm-id); }
+  .mm-cell:has(li:not(.mm-more):hover) { border-top-color: var(--mm-line); border-left-color: var(--mm-id); }
+}
+
+.mm-cards [data-card]:focus { outline: none; }
+.mm-cards [data-card]:focus-visible { border-color: var(--mm-accent); background: var(--mm-wash); }
+
+/* A frame's looks (src/lights.ts): hidden until shown, marked, stepped back while others are lit */
+.mm-cards .mm-hidden { opacity: 0; pointer-events: none; }
+.mm-cards .mm-unlit { opacity: var(--mm-unlit, .5); }
+.mm-cards :is(.mm-marked, .mm-unlit) .mm-unlit { opacity: 1; }
+.mm-cards .mm-marked { border-color: var(--mm-accent); box-shadow: inset 0 0 0 1px var(--mm-accent); }
+
+.mm-ghost { position: absolute; transform-origin: 0 0; pointer-events: none; }
+.mm-ghost > .mm-card-name { visibility: hidden; }
+li.mm-ghost { color: transparent; }
+
+/* What cards say, as Markdown */
+.mm-words > * { margin: 0 0 .6em; }
+.mm-words > :last-child { margin-bottom: 0; }
+.mm-words ul { padding-left: 1.4em; list-style: disc; }
+.mm-words ol { padding-left: 1.4em; list-style: decimal; }
+.mm-words strong { color: var(--mm-ink); }
+.mm-words a { color: var(--mm-accent); }
+.mm-words code { font: .9em ui-monospace, monospace; }
+.mm-words pre { padding: .6em .8em; overflow: auto; border-radius: 6px; background: color-mix(in oklch, var(--mm-ink) 6%, transparent); line-height: 1.45; }
+.mm-words table { border-collapse: collapse; font-size: .92em; }
+.mm-words :is(th, td) { padding: .3em .7em; border: 1px solid var(--mm-line); text-align: left; }
 
 /* The overview, after mndsite's cards view: a grid of tiles over the panel, or a stack of tiles
    beside the picked slide drawn large and told */
@@ -634,6 +800,8 @@
 /* A narrow player (a phone, or a column): less room kept round the text */
 
 @container mm-player (max-width: 520px) {
+  .mm-cards { margin: 4px 12px; }
+  .mm-read { padding: 4px 14px 14px; }
   .mm-caption { padding: 4px 16px 14px; }
   .mm-title { font-size: 22px; }
   .mm-text { font-size: 15px; }

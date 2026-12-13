@@ -11,16 +11,19 @@
  *  | ← PageUp Backspace | back the same way | ← the one before, ↑ the one above |
  *  | Home End | the first slide, the last | the same |
  *  | P | play from here at the deck's pace, or pause | |
- *  | Enter | on a card (Tab reaches them): closer, or back | full screen at the picked slide |
+ *  | ↓ ↑ | the next card on the stage, the one before | by a row |
+ *  | Enter | on a card: closer (opened, on a slide of cards), or back | full screen at the picked slide |
  *  | Esc | back from a card, else the overview, at this slide | | */
 import { ReactFlowProvider } from "@xyflow/react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
+import { opened, ROOT, tree } from "../cards/tree";
 import type { Deck } from "../deck";
 import { frame, step, type Place } from "../frame";
 import { markdown } from "../markdown";
 import { Bar, type Seen } from "./Bar";
 import { Caption } from "./Caption";
+import { Cards } from "./Cards";
 import { Overview, type Layout } from "./Overview";
 import { Stage } from "./Stage";
 
@@ -55,6 +58,8 @@ const NARROW = 980;
 const TIGHT = 640;
 // A sideways swipe at least this long, in pixels, steps through the slides
 const SWIPE = 48;
+// What the keys reach on the stage: a drawing's cards, or a slide of cards' tiles
+const CARDS = ".react-flow__node, .mm-cards [data-card]";
 
 
 export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, onMove,
@@ -82,11 +87,34 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const [look, setLook] = useState<{ id: string; at: string }>();
   const here = `${at.slide}.${at.step}`;
   const near = look?.at === here ? look.id : undefined;
+  // The player keeps the keys: what had the focus (a card, a button) may leave with its slide or view
+  const keep = () => root.current?.focus({ preventScroll: true });
   const onNear = (id?: string) => {
     if (id) setPlaying(false);
     setLook(id && id !== near ? { id, at: here } : undefined);
-    // The player keeps the keys: a focused card may leave with its slide
-    root.current?.focus({ preventScroll: true });
+    keep();
+  };
+
+  // A slide of cards: the card open on it, the one the reader opened, else its step's
+  const of = useMemo(() => slide.layout === "cards" && slide.nodes.length ? tree(slide) : undefined, [slide]);
+  const open = of ? near ?? opened(of, slide, at.step) : ROOT;
+  const enter = (id: string) => {
+    setPlaying(false);
+    setLook({ id, at: here });
+    keep();
+  };
+  // Back from the card looked at, else out of the full screen
+  const back = () => {
+    if (open !== ROOT) enter(of!.entries.get(open)!.parent!);
+    else if (near && !of) onNear();
+    else show(false, at.slide);
+  };
+
+  // The card on the stage beside the one with the focus, in order; the first, when none has it
+  const beside = (by: number) => {
+    const cards = [...root.current!.querySelectorAll<HTMLElement>(CARDS)].filter((c) => c.tabIndex === 0);
+    const from = cards.indexOf(document.activeElement as HTMLElement);
+    (from < 0 ? cards[0] : cards[from + by])?.focus({ preventScroll: true });
   };
 
   // On mount: the reader's motion setting
@@ -135,7 +163,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     PageDown: () => setAt((a) => step(deck, a, 1)), ArrowLeft: () => setAt((a) => step(deck, a, -1)),
     PageUp: () => setAt((a) => step(deck, a, -1)), Backspace: () => setAt((a) => step(deck, a, -1)),
     Home: () => setAt({ slide: 0, step: 0 }), End: () => setAt({ slide: deck.slides.length - 1, step: 0 }),
-    p: () => setPlaying((p) => !p), Escape: () => near ? onNear() : show(false, at.slide),
+    p: () => setPlaying((p) => !p), Escape: back, ArrowDown: () => beside(1), ArrowUp: () => beside(-1),
   };
 
   // In the overview: a pick moves by one, or by a row of tiles
@@ -156,11 +184,12 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) setAt((a) => step(deck, a, dx < 0 ? 1 : -1));
   };
   const press = (e: KeyboardEvent) => {
-    const card = full ? (e.target as Element).closest<HTMLElement>(".react-flow__node") : null;
-    const map = card ? { ...keys, Enter: () => onNear(card.dataset.id) } : full ? keys : picks;
+    const card = full ? (e.target as Element).closest<HTMLElement>(CARDS) : null;
+    const closer = () => of ? enter(card!.dataset.card!) : onNear(card!.dataset.id);
+    const map = card ? { ...keys, Enter: closer } : full ? keys : picks;
     if (e.altKey || e.ctrlKey || e.metaKey || !map[e.key]) return;
     e.preventDefault();
-    if (card) root.current!.focus({ preventScroll: true });
+    if (card && !e.key.match(/^Arrow(Up|Down)$/)) keep();
     map[e.key]!();
   };
 
@@ -168,6 +197,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // stage where the browser can (a view transition); playing stops
   function show(open: boolean, slide: number) {
     setPlaying(false);
+    keep();
     const doc = document as Document & { startViewTransition?: (swap: () => void) => { finished: Promise<void> } };
     if (still || open === full || !doc.startViewTransition) {
       pick(slide);
@@ -202,13 +232,15 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     onPointerCancel={() => { touched.current = undefined; }}>
     <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
       {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
-      {slide.nodes.length > 0 && <div className="mm-flow">
+      {of && <Cards key={at.slide} slide={slide} of={of} frame={now} still={still} open={open} onOpen={enter}
+        onOut={() => { if (open !== ROOT) back(); }} />}
+      {!of && slide.nodes.length > 0 && <div className="mm-flow">
         <ReactFlowProvider>
           <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} near={near} onNear={onNear} />
         </ReactFlowProvider>
       </div>}
     </div>
-    <Caption title={slide.title} text={now.text} step={at.step} steps={slide.builds.length + 1}
+    <Caption title={slide.title} text={now.text} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
       onBack={() => setAt((a) => step(deck, a, -1))} onNext={() => setAt((a) => step(deck, a, 1))} />
   </div>;
 

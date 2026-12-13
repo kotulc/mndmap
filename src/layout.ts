@@ -31,7 +31,8 @@ const BODY_PAD = 18;
 
 /** The way a drawing runs: its own, else down on an `upright` stage and right on any other. */
 export function direction(sketch: Sketch, upright = false): "right" | "down" {
-  return sketch.layout === "auto" ? (upright ? "down" : "right") : sketch.layout;
+  if (sketch.layout === "down" || sketch.layout === "right") return sketch.layout;
+  return upright ? "down" : "right";
 }
 
 

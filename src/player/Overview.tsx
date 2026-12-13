@@ -1,4 +1,4 @@
-/** The deck's overview, after mndsite's cards view: every slide a tile (its last frame as a still,
+/** The deck's overview, after mndsite's cards view: every slide a tile (drawn whole as a still,
  *  or its body when it draws nothing, over its title and line) and the picked one told in a panel:
  *  its line, its body, its steps, and the way to play it. Laid out as a `grid` of tiles over the
  *  panel, or a `stack`, a column of tiles beside the picked slide drawn large and told. The picked
@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { Deck } from "../deck";
 import { markdown } from "../markdown";
-import { still } from "../still";
+import { whole } from "../still";
 
 
 export type Layout = "grid" | "stack";
@@ -27,7 +27,7 @@ export type OverviewProps = {
 export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen }: OverviewProps) {
   // Each slide's art, drawn once per deck; the picked one's named for the zoom
   const arts = useMemo(() => deck.slides.map((s, i) => s.nodes.length
-    ? still(s, s.builds.length, `${name}-${i}`, deck.drawing) : markdown(s.body)), [deck, name]);
+    ? whole(s, `${name}-${i}`, deck.drawing) : markdown(s.body)), [deck, name]);
   const art = (i: number, zoom: boolean) => (
     <div className={deck.slides[i]!.nodes.length ? "mm-art" : "mm-art mm-art-text"}
       style={zoom ? { viewTransitionName: `${name}-zoom` } : undefined} dangerouslySetInnerHTML={{ __html: arts[i]! }} />

@@ -1,15 +1,16 @@
 /** A Markdown page as a deck (docs/format.md): the page's title is the deck's, each `##` section a
  *  slide (its first paragraph the slide's line, the rest its body, a ```mndmap block its drawing
- *  and builds), and the page's opening, before its first section, a title slide. A ```mndmap block
+ *  and builds; with `layout: cards`, its `###` sections its cards, each holding those under it), and the page's opening, before its first section, a title slide. A ```mndmap block
  *  before any section is the deck's drawing, for sections that `use` it. */
 import { load } from "js-yaml";
 import { Lexer, type Token, type Tokens } from "marked";
 import { check, DeckError, type Deck } from "./deck";
+import { slug } from "./markdown";
 
 
 // A page's frontmatter, and the id mndsite lets a heading carry (`## Name [#id]`)
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
-const ID = /\s*\[#[\w-]+\]\s*$/;
+const ID = /\s*\[#([\w-]+)\]\s*$/;
 
 type Raw = Record<string, unknown>;
 
@@ -48,8 +49,48 @@ export function readPage(text: string): Deck {
     const prose = p.prose.filter((t) => t.type !== "space");
     const first = prose[0]?.type === "paragraph" ? prose.shift() : undefined;
     const drawn = p.block ? yaml(p.block.text, `## ${p.title}`, problems) : {};
-    return { ...drawn, title: p.title, text: first ? plain(first).replace(/\s+/g, " ") : "", body: prose.map((t) => t.raw.trim()).join("\n\n") };
+    const text = first ? plain(first).replace(/\s+/g, " ") : "";
+    const at = drawn.layout === "cards" ? prose.findIndex(headed) : -1;
+    const own = at < 0 ? prose : prose.slice(0, at);
+    const nodes = at < 0 ? {} : { nodes: cards(prose.slice(at), Array.isArray(drawn.nodes) ? drawn.nodes : []) };
+    return { ...drawn, ...nodes, title: p.title, text, body: written(own) };
   }
+}
+
+
+/** The sections in `prose` as a slide's cards: each heading a card, its prose its body, held by the
+ *  nearest heading above it of a lower depth. Its id is the heading's `[#id]`, else its title as one;
+ *  a node `given` in the block by that id adds to it (a `hue`), any other is a card beside them. */
+function cards(prose: Token[], given: Raw[]): Raw[] {
+  const made: { depth: number; node: Raw; prose: Token[] }[] = [];
+  const ids = new Set<string>();
+  for (const t of prose) {
+    if (!headed(t)) { made.at(-1)!.prose.push(t); continue; }
+    const name = plain(t);
+    const label = name.replace(ID, "");
+    const base = ID.exec(name)?.[1] ?? slug(label);
+    let id = base;
+    for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
+    ids.add(id);
+    const holder = made.filter((m) => m.depth < t.depth).at(-1);
+    made.push({ depth: t.depth, node: { id, label, ...(holder && { parent: holder.node.id }) }, prose: [] });
+  }
+  return [
+    ...made.map(({ node, prose: said }) => ({ ...node, body: written(said), ...given.find((g) => g?.id === node.id) })),
+    ...given.filter((g) => !ids.has(String(g?.id))),
+  ];
+}
+
+
+/** Whether a token is a heading. */
+function headed(t: Token): t is Tokens.Heading {
+  return t.type === "heading";
+}
+
+
+/** Tokens as the Markdown they were written in. */
+function written(tokens: Token[]): string {
+  return tokens.map((t) => t.raw.trim()).filter(Boolean).join("\n\n");
 }
 
 

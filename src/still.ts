@@ -6,7 +6,8 @@ import type { Node, Sketch, Slide } from "./deck";
 import { frame } from "./frame";
 import { dashes, GRID, head, icon, marker, shape, tint, WEIGHT } from "./glyphs";
 import { depthwise, place, SMALL, type Box, type Point } from "./layout";
-import { escape, markdown } from "./markdown";
+import { cards } from "./cards/still";
+import { escape, markdown, xhtml } from "./markdown";
 
 
 // Room round the drawing, and the colours a still draws with
@@ -26,6 +27,7 @@ const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
 /** `slide` at `step` as SVG text, its ids prefixed with `name`; framed on the whole slide, so its
  *  stills line up when flipped through. `drawing` is the deck's, for a slide that uses it. */
 export function still(slide: Slide, step: number, name: string, drawing?: Sketch): string {
+  if (slide.layout === "cards") return cards(slide, step);
   const { boxes, routes } = place(slide, drawing && place(drawing));
   const { shown, marked } = frame(slide, step);
   const gaps = `${name}-gaps`;
@@ -73,6 +75,13 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
 }
 
 
+/** `slide` whole, as its overview shows it: its last frame, or every card of a slide of cards (whose
+ *  last build may have opened one). */
+export function whole(slide: Slide, name: string, drawing?: Sketch): string {
+  return slide.layout === "cards" ? cards({ ...slide, builds: [], focus: [] }, 0) : still(slide, slide.builds.length, name, drawing);
+}
+
+
 /** A node's card: its box shaped by its role, an identity edge on its left in its hue, ringed when
  *  marked; its icon and label from the left, its kind's word over them; a holder's at its top, and a card of text's
  *  at its top, its body's Markdown under it as HTML in the SVG. */
@@ -105,7 +114,7 @@ function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
   if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind ? font * .4 : 0));
   return box + line(b.y + 28) + `<foreignObject x="${x}" y="${b.y + 48}" width="${b.w - 36}" height="${b.h - 60}">`
     + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};opacity:.75;font-size:16px;line-height:22px">`
-    + `${xhtml(n.body)}</div></foreignObject>`;
+    + `${xhtml(markdown(n.body))}</div></foreignObject>`;
 }
 
 
@@ -113,11 +122,4 @@ function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
 function edge({ x, y, h }: Box, r: number, colour: string): string {
   return `<path d="M${x + r} ${y}A${r} ${r} 0 0 0 ${x} ${y + r}V${y + h - r}A${r} ${r} 0 0 0 ${x + r} ${y + h}`
     + `A${r - 3} ${r} 0 0 1 ${x + 3} ${y + h - r}V${y + r}A${r - 3} ${r} 0 0 1 ${x + r} ${y}Z" style="fill:${colour};stroke:none"/>`;
-}
-
-
-/** A body's Markdown as XHTML, so the still also reads as XML: void tags closed, blocks spaced. */
-function xhtml(body: string): string {
-  return markdown(body).replace(/<(br|hr|img)([^>]*?)\s*\/?>/g, "<$1$2/>")
-    .replace(/<(ul|ol)>/g, '<$1 style="margin:0;padding-left:1.2em">').replace(/<p>/g, '<p style="margin:0 0 6px">');
 }

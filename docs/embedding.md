@@ -23,7 +23,7 @@ export default function Deck({ source }) {
 |---|---|
 | from git | `npm i github:kotulc/mndmap#<tag>`: `prepare` builds the library on install |
 | peers | `react` and `react-dom` 18, the page's own |
-| dependencies | `@xyflow/react`, `js-yaml`, `@dagrejs/dagre`, `d3-shape`, `marked`, left external for the page's bundler |
+| dependencies | `@xyflow/react`, `js-yaml`, `@dagrejs/dagre`, `d3-hierarchy`, `d3-shape`, `marked`, left external for the page's bundler |
 | module | ESM only |
 
 ## The package
@@ -59,9 +59,10 @@ export default function Deck({ source }) {
   given.
 - **Cards**: as in mndsite's cards view, a click or a tap on a card flies the camera to it (and
   pauses playing); again, the ground or Esc goes back, and the next step frames as usual. Tab
-  reaches the cards, Enter picks one.
+  and ↓ ↑ reach the cards, Enter picks one. On a slide of cards (docs/format.md) a click opens the
+  card, and goes out a level at a time.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
-  Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
+  ↓, ↑, Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.
 - **Views**: full screen and the overview share the slide: the one picked in the overview opens
   full screen (Enter, a double click, Play from here, the bar's icon), and Esc goes back to it. The
@@ -102,7 +103,7 @@ own; mndmap supplies what moves and how it looks.
 | `useCamera(target, frame, ms, near?)` | eases to each frame's focus, holds while a build's items are in view, caps at 1.5x; `near`, an id the reader picked, is fitted instead (up to 2.5x) | inside the host's React Flow provider |
 | `LitLine({ path, flow })` | a lit line drawn in, a datum travelling a dataflow | inside the host's edge, when `now` |
 | `useTouch(taken?)` | pinch, double tap and double click zoom; a second tap on a `taken` selector is left to the host | spread on the element round `<ReactFlow>` |
-| `Caption({ title, text, step, steps, onBack, onNext, children? })` | the player's caption: title, the step's line (read out), dots between back and next; `steps` counts the opening; `children` are the host's controls after next | under the stage, inside `.mm-motion` |
+| `Caption({ title, text, slide, slides, step, steps, onBack, onNext, children? })` | the player's caption: title, the step's line (read out), and between back and next a dot per slide, the one shown drawn out and filling as it steps; `slide` and `step` from 0, `steps` counts the opening; `children` are the host's controls after next | under the stage, inside `.mm-motion` |
 
 - **Styles**: put `mm-motion` on an ancestor of React Flow's nodes (the element round the host's
   `<ReactFlow>`, or `<ReactFlow className>` itself); an edge's label or end words, rendered in

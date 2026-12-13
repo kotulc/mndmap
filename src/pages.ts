@@ -2,8 +2,9 @@
  *  slide and a page per slide, its body then a section per frame, each frame shown by its still. With a
  *  `player`, pages are MDX and each also plays the deck full screen through that site component. */
 import type { Deck, Slide } from "./deck";
+import { slug } from "./markdown";
 import { opens, readPage, split } from "./page";
-import { still } from "./still";
+import { still, whole } from "./still";
 
 
 // The width a site's article column reads a still at (mndsite's, about 760px), and a wide figure's
@@ -78,7 +79,7 @@ export function drawn(text: string, name: string): Map<string, string> {
   const stills = new Map<unknown, string>();
   const figure = (key: unknown, slide: Slide, at: string) => {
     const path = `_assets/${name}/${at}.svg`;
-    files.set(path, still(slide, slide.builds.length, `${name}-${at}`, deck.drawing));
+    files.set(path, whole(slide, `${name}-${at}`, deck.drawing));
     stills.set(key, image(slide.title, path));
   };
   if (drawing) figure(drawing, { ...deck.drawing, title: deck.title, text: "", body: "", use: false, builds: [], focus: [] }, "drawing");
@@ -131,10 +132,4 @@ function front(title: string, description: string, folder?: string): string {
 /** A still, inlined so it follows the page's theme. */
 function image(alt: string, path: string): string {
   return `![${alt.replace(/[[\]]/g, "")}](/${path} "inline")`;
-}
-
-
-/** A title as a file name: lower case, words joined by hyphens. */
-function slug(text: string): string {
-  return text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "slide";
 }
