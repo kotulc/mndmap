@@ -23,8 +23,17 @@ export function Line({ id, data, label, style, markerStart, markerEnd }: EdgePro
   return (<>
     <BaseEdge id={id} path={path} label={label} labelX={at.x} labelY={at.y} style={style}
       markerStart={markerStart} markerEnd={markerEnd} />
-    {now && <path className="mm-now" d={path} pathLength={1} />}
-    {now && flow && <Datum path={path} />}
+    {now && <LitLine path={path} flow={flow} />}
+  </>);
+}
+
+
+/** A line lit by the build playing, for any host's edge: drawn in over itself, a datum travelling
+ *  it once when it is a dataflow (`flow`). Mount it when the line is lit (`Light.now`). */
+export function LitLine({ path, flow }: { path: string; flow?: boolean }) {
+  return (<>
+    <path className="mm-now" d={path} pathLength={1} />
+    {flow && <Datum path={path} />}
   </>);
 }
 

@@ -3,7 +3,7 @@
    each follows the suite's (--mnd-*, mndmap/theme.css) when the page has them, else dark by
    default and light for a reader who prefers it. */
 
-.mm-player {
+:is(.mm-player, .mm-motion) {
   --mm-ground: var(--mnd-ground, oklch(.17 .012 250));
   --mm-fill: var(--mnd-fill, oklch(.21 .014 250));
   --mm-line: var(--mnd-line, oklch(.38 .02 250));
@@ -15,6 +15,9 @@
   --mm-node: color-mix(in oklch, var(--mm-ink) 8%, var(--mm-ground));
   --mm-stroke: color-mix(in oklch, var(--mm-ink) 32%, var(--mm-ground));
   --mm-font: var(--mnd-font, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
+
+.mm-player {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -33,7 +36,7 @@
 
 
 @media (prefers-color-scheme: light) {
-  .mm-player {
+  :is(.mm-player, .mm-motion) {
     --mm-ground: var(--mnd-ground, oklch(.965 .005 250));
     --mm-fill: var(--mnd-fill, oklch(.985 .003 250));
     --mm-line: var(--mnd-line, oklch(.82 .01 250));
@@ -283,39 +286,6 @@
 .mm-holder .mm-kind { display: none; }
 .mm-holder .mm-icon { width: 14px; height: 14px; }
 
-/* A node with a well (mndflow's map chip): its head at the top left, its tiles in the room below */
-.mm-card.mm-welled { position: relative; place-items: stretch; align-content: start; padding: 6px 8px; }
-.mm-welled .mm-head { justify-items: start; }
-.mm-well { position: absolute; left: 8px; right: 8px; bottom: 8px; }
-
-.mm-tile-cell {
-  position: absolute;
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  box-sizing: border-box;
-  padding: 3px 5px;
-  overflow: hidden;
-  border: 1px solid var(--mm-line);
-  border-radius: 3px;
-  background: var(--mm-fill);
-  color: var(--mm-ink);
-  font-size: 10px;
-  line-height: 1.25;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.mm-tile-cell span { overflow: hidden; text-overflow: ellipsis; }
-.mm-tile-cell .mm-icon { width: 1.1em; height: 1.1em; }
-.mm-tile-cell.mm-hued {
-  border-color: oklch(.62 .12 var(--mm-hue));
-  background: color-mix(in oklch, color-mix(in oklch, oklch(.62 .12 var(--mm-hue)) 22%, var(--mm-node)), white var(--mm-grade, 0%));
-}
-.mm-tile-cell.mm-more { justify-content: center; align-items: center; border-style: dashed; color: var(--mm-dim); }
-.mm-swatch { flex: none; width: 2em; height: .8em; }
-.mm-swatch line { stroke: var(--mm-stroke); stroke-width: 1.5; }
-
 /* A card of text: its label above, its body's Markdown under it */
 
 .mm-card.mm-text-card {
@@ -357,18 +327,18 @@
   visibility: hidden;
 }
 
-.mm-player .react-flow__node,
-.mm-player .react-flow__edge {
+:is(.mm-player, .mm-motion) .react-flow__node,
+:is(.mm-player, .mm-motion) .react-flow__edge {
   transition: opacity .45s ease;
   animation: mm-fade-in .5s ease;
 }
 
-.mm-player .react-flow__node.mm-hidden,
-.mm-player .react-flow__edge.mm-hidden {
+:is(.mm-player, .mm-motion) .react-flow__node.mm-hidden,
+:is(.mm-player, .mm-motion) .react-flow__edge.mm-hidden {
   opacity: 0;
 }
 
-.mm-player .react-flow__node.mm-leaving {
+:is(.mm-player, .mm-motion) .react-flow__node.mm-leaving {
   animation: mm-fade-out .5s ease forwards;
 }
 
@@ -382,15 +352,20 @@
   stroke-width: 2.5;
 }
 
-/* While a build lights anything, the rest steps back; what earlier builds lit stays softly accented */
-.mm-player .react-flow__node.mm-unlit,
-.mm-player .react-flow__edge.mm-unlit { opacity: var(--mm-unlit, .5); }
+/* The lights (src/lights.ts), here and on any host's React Flow stage marked `.mm-motion`.
+   While a build lights anything, the rest steps back; what earlier builds lit stays softly accented */
+:is(.mm-player, .mm-motion) .react-flow__node.mm-unlit,
+:is(.mm-player, .mm-motion) .react-flow__edge.mm-unlit { opacity: var(--mm-unlit, .5); }
 
 .mm-player .react-flow__node.mm-past .mm-card { border-color: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-stroke)); }
-.mm-player .react-flow__edge.mm-past path:not(.mm-now) { stroke: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-line)); }
+/* On a host's own cards (`.mm-motion`): marked ringed, earlier builds' softly */
+.mm-motion .react-flow__node.mm-marked > * { box-shadow: 0 0 0 3px color-mix(in oklch, var(--mm-accent) 45%, transparent); }
+.mm-motion .react-flow__node.mm-past > * { box-shadow: 0 0 0 2px color-mix(in oklch, var(--mm-accent) 22%, transparent); }
+.mm-motion .react-flow__edge.mm-marked path:not(.mm-now) { stroke: var(--mm-accent); }
+:is(.mm-player, .mm-motion) .react-flow__edge.mm-past path:not(.mm-now) { stroke: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-line)); }
 
 /* A lit line draws in over itself, a datum travelling a dataflow */
-.mm-player .mm-now {
+:is(.mm-player, .mm-motion) .mm-now {
   fill: none;
   stroke: var(--mm-accent);
   stroke-width: 2.5;
@@ -399,7 +374,7 @@
   pointer-events: none;
 }
 
-.mm-player .mm-datum { fill: var(--mm-accent); }
+:is(.mm-player, .mm-motion) .mm-datum { fill: var(--mm-accent); }
 
 @keyframes mm-draw {
   from { stroke-dashoffset: 1; }

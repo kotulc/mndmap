@@ -8,21 +8,13 @@ import { load } from "js-yaml";
  *  the word it shows; `icon`: a vocabulary icon in place of the role's; `hue`: its colour's hue (0–360);
  *  `parent`: the node holding it; `body`: Markdown under the label, making it a card of text; `w`,
  *  `h`: its size, given (as a generated deck gives it) in place of the one estimated from its text;
- *  `size`: its label's size in px; `well`: the tiles drawn inside it (mndflow's map chips). */
+ *  `size`: its label's size in px. */
 export type Node = {
   id: string; label: string; body: string; role: string; kind: string; icon?: string; hue?: number; parent?: string;
-  at?: [number, number]; w?: number; h?: number; size?: number; well?: Well;
+  at?: [number, number]; w?: number; h?: number; size?: number;
 };
 
-/** A well: the tiles a node holds, in the room from `top` px down to its foot (inset 8px a side);
- *  each tile placed and sized as shares (0–1) of that room. A tile shows its label at `size` px,
- *  its role's icon (or its own), its hue lightened by `grade` steps; `more` is the "+N more" tile;
- *  `swatch` draws a relation's stroke in place of an icon. */
-export type Well = { top: number; tiles: Tile[] };
-export type Tile = {
-  id: string; label: string; x: number; y: number; w: number; h: number; role?: string; icon?: string; hue?: number;
-  grade?: number; size?: number; more?: boolean; swatch?: { dash?: Dash; hue?: number };
-};
+
 /** `type`: its relation's name; `heads`: the shapes at its start and end (vocabulary names, `none`);
  *  `dash`: dashed or dotted; `flow`: a dataflow, a datum travels it when its build plays; `points`: its line, given end to end (with its nodes' `at`), and
  *  `label_at` its label's place. */
@@ -138,11 +130,10 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const parent = string(node.parent, "", problems);
     const place = pair(node.at);
     const size = (k: "w" | "h" | "size") => typeof node[k] === "number" && node[k] > 0 ? { [k]: node[k] as number } : {};
-    const well = node.well === undefined ? undefined : tiles(node.well, `${at}.nodes[${i}].well`, problems);
     return {
       id, label: node.label === undefined ? id : string(node.label, "", problems), body: string(node.body, "", problems), role, kind,
       ...(icon && { icon }), ...hue(node.hue), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
-      ...size("size"), ...(well && { well }),
+      ...size("size"),
     };
   });
   const pairs = new Set<string>();
@@ -180,34 +171,6 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
 
   const layout = raw.layout === "down" || raw.layout === "right" ? raw.layout : "auto";
   return { layout, nodes, edges };
-}
-
-
-/** A node's well, checked: every tile an id, a label and a place within the well. */
-function tiles(value: unknown, at: string, problems: string[]): Well {
-  const raw = object(value);
-  const share = (v: unknown) => typeof v === "number" && v >= 0 && v <= 1;
-  return {
-    top: typeof raw.top === "number" ? raw.top : 0,
-    tiles: list(raw.tiles).map((t, i) => {
-      const tile = object(t);
-      const id = string(tile.id, `${at}.tiles[${i}].id`, problems, true);
-      const [x, y, w, h] = (["x", "y", "w", "h"] as const).map((k) => {
-        if (!share(tile[k])) problems.push(`${at}.tiles[${i}].${k}: a share from 0 to 1`);
-        return share(tile[k]) ? tile[k] as number : 0;
-      }) as [number, number, number, number];
-      const swatch = tile.swatch === undefined ? undefined : object(tile.swatch);
-      const role = string(tile.role, "", problems);
-      const icon = string(tile.icon, "", problems);
-      return {
-        id, label: tile.label === undefined ? id : string(tile.label, "", problems), x, y, w, h,
-        ...(role && { role }), ...(icon && { icon }), ...hue(tile.hue),
-        ...(typeof tile.grade === "number" && { grade: tile.grade }), ...(typeof tile.size === "number" && { size: tile.size }),
-        ...(tile.more === true && { more: true }),
-        ...(swatch && { swatch: { ...(swatch.dash === "dashed" || swatch.dash === "dotted" ? { dash: swatch.dash as Dash } : {}), ...hue(swatch.hue) } }),
-      };
-    }),
-  };
 }
 
 

@@ -9,8 +9,8 @@ on the `unify-presentation` branches. mndmap's session leads it.
 
 | Project | Role | Ships |
 |---|---|---|
-| **mndmap** | the common visual platform: tokens, shell, cards, the deck format, the player and overview, stills | `mndmap` (git install), `mndmap/style.css` |
-| **mndflow** | the modelling editor and the vocabulary; it writes decks and embeds mndmap's player | `@mnd/glyphs` (packed, vendored by mndmap) |
+| **mndmap** | the common visual platform: tokens, shell, cards, the deck format, the motion (for any React Flow stage), the player and overview for hand-written decks, stills | `mndmap` (packed), `mndmap/style.css`, `mndmap/theme.css` |
+| **mndflow** | the modelling editor and the vocabulary; its presentations play on its own stage, its own treemaps and diagrams animated by mndmap's motion (the user, 2026-12-12) | `@mnd/glyphs` (packed, vendored by mndmap) |
 | **mndsite** | an agnostic static site publisher: page navigation plus the suite's cards, decks and overview | `npx github:kotulc/mndsite` |
 
 

@@ -11,7 +11,7 @@ export { GRID, WEIGHT };
 export type Shape = "block" | "actor" | "note" | "point";
 
 
-/** A node's (or a well tile's) icon path: its own, else its role's (an unknown role's is a block's). */
+/** A node's icon path: its own, else its role's (an unknown role's is a block's). */
 export function icon(n: { icon?: string; role?: string }): string {
   return paths(n.icon && known(n.icon) ? n.icon : role_icon(n.role ?? "block"));
 }

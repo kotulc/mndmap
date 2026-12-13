@@ -82,3 +82,26 @@ export default function Deck({ source }) {
 `read` throws a `DeckError` whose `problems` list each problem by its place
 (`slides[0]: edge a->b names no node "b"`, `yaml: …` for a syntax error). Show them with
 `Problems` instead of letting the page fail.
+
+
+## Motion on a host's own stage
+
+A host that draws its own diagrams on React Flow (mndflow) plays them with mndmap's motion
+instead of the `Player`, so a presentation is the host's diagram, animated. Its stage stays its
+own; mndmap supplies what moves and how it looks.
+
+| Export | Does | Where |
+|---|---|---|
+| `frame(slide, step)`, `step(deck, at, by)` | what a place shows, marks and lights; the next place | anywhere |
+| `lights(frame, items)` | each node's and edge's class (`mm-hidden`, `mm-marked`, `mm-unlit`, `mm-past`) and whether a line is lit `now` | put `className` on the host's nodes and edges |
+| `useMorph(target, ms)` | boxes moving from the last drawing to `target` (shared ids glide), and those leaving | positions for the host's nodes |
+| `useCamera(target, frame, ms)` | eases to each frame's focus, holds while a build's items are in view, caps at 1.5x | inside the host's React Flow provider |
+| `LitLine({ path, flow })` | a lit line drawn in, a datum travelling a dataflow | inside the host's edge, when `now` |
+| `useTouch()` | pinch, double tap and double click zoom | spread on the element round `<ReactFlow>` |
+
+- **Styles**: put `mm-motion` on the element round the host's `<ReactFlow>`; `mndmap/style.css`
+  styles the classes there (fades, dimming by `--mm-unlit`, marks ringed on the host's own
+  cards, past builds' soft accent, the draw-in). Its colours follow `--mnd-*`.
+- **Items**: `lights` takes `{ id, parent?, from?, to? }`: a node with its holder, an edge with
+  its ends, the same ids the host's stage uses.
+
