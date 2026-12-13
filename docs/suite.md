@@ -19,8 +19,8 @@ on the `unify-presentation` branches. mndmap's session leads it.
 | From | On | How |
 |---|---|---|
 | mndmap | `@mnd/glyphs` | vendored tarball (`vendor/`), bundled |
-| mndflow | `mndmap` | `github:kotulc/mndmap#unify-presentation` |
-| mndsite | `mndmap` | `github:kotulc/mndmap#unify-presentation` |
+| mndflow | `mndmap` | vendored tarball (`apps/web/vendor/`) |
+| mndsite | `mndmap` | vendored tarball (`vendor/`) |
 
 - Each tarball handed over has its own version (`0.4.0-unify.N`), so npm never reuses a cached
   copy.
@@ -62,4 +62,4 @@ on the `unify-presentation` branches. mndmap's session leads it.
 | 1 | mndmap writes the token set and the shell from mndsite's look, and the one card: done 2026-12-12 (CSS only: mndsite's chrome is Nextra's and its cards view vanilla JS) | `mndmap/theme.css` exported, seen in all three screens and four themes |
 | 2 | mndsite and mndflow take the tokens, shell and card; their own duplicates go: done 2026-12-12 | one look across the three, side by side |
 | 3 | phones and touch in the player, overview and published sites: done 2026-12-12 (swipe, pinch and double tap checked with real touch events in Edge; a physical phone is left) | the screens table holds everywhere |
-| 4 | polish and review: done 2026-12-12, every host on mndmap 0.4.0-unify.9 | ready for the user's review; nothing merged to main |
+| 4 | polish and review: done 2026-12-12, every host on mndmap 0.4.0-unify.11 | ready for the user's review; nothing merged to main |
