@@ -25,7 +25,7 @@ to it for their motion, and its diagrams as given drawings.
 | one point at a time | a slide says one thing; builds add one thing each |
 | text in, motion out | a deck is plain YAML an agent can write; the player decides how it moves |
 | laid out or given | mndmap lays drawings out, or takes positions as given (how mndflow hands over its own) |
-| the reader watches | keys, buttons and swipes step and play; a pinch zooms; nothing on the stage is dragged or edited |
+| the reader watches | keys, buttons and swipes step and play; a click on a card looks closer, a pinch zooms; nothing on the stage is dragged or edited |
 | any screen | wide, upright and phone: a drawing turns to fit, targets fit a finger |
 | portable | the app is static files; a deck is one file next to it or at any URL |
 

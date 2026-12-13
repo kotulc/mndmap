@@ -11,8 +11,9 @@ const TAP = 300;
 
 /** Zoom by hand: two fingers pinch the drawing about their middle, a double tap or a double click
  *  zooms in there (React Flow takes no touch while the pane does not pan, and panning would fight
- *  the player's swipe); the next step frames it again. */
-export function useTouch() {
+ *  the player's swipe); the next step frames it again. A second tap or click on an element `taken`
+ *  (a selector: a host's own targets) is left to it. */
+export function useTouch(taken?: string) {
   const { getViewport, setViewport } = useReactFlow();
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ span: number; from: ReturnType<typeof getViewport> }>();
@@ -20,6 +21,8 @@ export function useTouch() {
   // This touch: where it began, and whether it grew into a pinch; when the last one ended
   const began = useRef<{ x: number; y: number; many: boolean }>();
   const touched = useRef(-Infinity);
+
+  const own = (e: { target: EventTarget }) => !!taken && !!(e.target as Element).closest(taken);
 
   // A point in the stage's own coordinates
   const at = (e: PointerEvent) => {
@@ -60,7 +63,7 @@ export function useTouch() {
       // A tap is one finger that barely moved; a second soon after the first doubles the zoom there
       const p = at(e);
       const b = began.current;
-      if (!b || b.many || Math.hypot(p.x - b.x, p.y - b.y) > 10) return;
+      if (!b || b.many || own(e) || Math.hypot(p.x - b.x, p.y - b.y) > 10) return;
       if (e.timeStamp - tapped.current < TAP) {
         tapped.current = 0;
         zoomAbout(p, getViewport().zoom * 2, undefined, 300);
@@ -72,7 +75,7 @@ export function useTouch() {
     },
     // A mouse's double click; a browser's after a double tap is already done
     onDoubleClick: (e: MouseEvent<HTMLDivElement>) => {
-      if (e.timeStamp - touched.current < 600) return;
+      if (own(e) || e.timeStamp - touched.current < 600) return;
       const box = e.currentTarget.getBoundingClientRect();
       zoomAbout({ x: e.clientX - box.left, y: e.clientY - box.top }, getViewport().zoom * 2, undefined, 300);
     },

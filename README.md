@@ -61,7 +61,8 @@ Keys work while the player has the focus (a click gives it):
 | ← | back |
 | Home End | first slide, last |
 | P | play at the deck's pace, or pause |
-| Esc | the overview: every slide as a tile; arrows pick, Enter zooms into full screen there |
+| Enter | on a card (Tab reaches them): closer, or back; a click does the same |
+| Esc | back from a card, else the overview: every slide as a tile; arrows pick, Enter zooms into full screen there |
 
 On touch: swipe sideways to step, pinch or double tap to zoom; the back and next buttons by the
 steps work with any pointer.

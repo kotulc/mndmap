@@ -53,10 +53,13 @@ export default function Deck({ source }) {
   (`max-height: 85vh` on both), so a phone held up gets an upright stage, where a laid-out drawing
   runs down.
 - **Touch**: a sideways swipe on the stage steps (a finger or a pen; a mouse drag selects text) (it sets `touch-action: pan-y`, so the page still
-  scrolls); a pinch, a double tap or a double click zooms the drawing (up to 4x) (a drawing given wide stays readable on a
+  scrolls); a pinch, a double tap or a double click zooms the drawing (up to 4x; on the ground, a card takes its own tap) (a drawing given wide stays readable on a
   phone; the next step frames it again); back and next buttons sit by the steps; the bar's buttons
   are `--mnd-target`. A laid-out drawing runs whichever way draws it larger (down on a phone held up); a given one (`at`) is drawn as
-  given. Nodes take no focus: they are not targets.
+  given.
+- **Cards**: as in mndsite's cards view, a click or a tap on a card flies the camera to it (and
+  pauses playing); again, the ground or Esc goes back, and the next step frames as usual. Tab
+  reaches the cards, Enter picks one.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
   Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.
@@ -74,7 +77,7 @@ export default function Deck({ source }) {
   `document`; motion, the camera and the reader's motion setting start when it mounts.
 - **Colours**: tokens under `.mm-player`, which a page may set: `--mm-ground`, `--mm-fill`
   (panels, tiles), `--mm-node` (a node's card: the ink at 8% over the ground unless set), `--mm-line`, `--mm-stroke`
-  (a node's border: the ink at 32%), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`, `--mm-unlit` (the opacity of what a build leaves unlit, default .5; what holds a lit item stays lit). Stills take `--mm-node`
+  (a node's border: the ink at 32%), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`, `--mm-wash` (behind a picked card or tile), `--mm-unlit` (the opacity of what a build leaves unlit, default .5; what holds a lit item stays lit). Stills take `--mm-node`
   and `--mm-stroke` too, else a tint of the text colour.
 
 ## A deck that does not read
@@ -96,9 +99,10 @@ own; mndmap supplies what moves and how it looks.
 | `lights(frame, items)` | each node's and edge's class (`mm-hidden`, `mm-marked`, `mm-unlit`, `mm-past`) and whether a line is lit `now` | put `className` on the host's nodes and edges |
 | `useMorph(target, ms)` | boxes moving from the last drawing to `target` (shared ids glide), and those leaving (to draw fading: only a host that still has their items, as the `Player` does) | positions for the host's nodes |
 | `follow(route, from, to)` | an edge's route carried along as its ends move | the host's edge points while nodes morph |
-| `useCamera(target, frame, ms)` | eases to each frame's focus, holds while a build's items are in view, caps at 1.5x | inside the host's React Flow provider |
+| `useCamera(target, frame, ms, near?)` | eases to each frame's focus, holds while a build's items are in view, caps at 1.5x; `near`, an id the reader picked, is fitted instead (up to 2.5x) | inside the host's React Flow provider |
 | `LitLine({ path, flow })` | a lit line drawn in, a datum travelling a dataflow | inside the host's edge, when `now` |
-| `useTouch()` | pinch, double tap and double click zoom | spread on the element round `<ReactFlow>` |
+| `useTouch(taken?)` | pinch, double tap and double click zoom; a second tap on a `taken` selector is left to the host | spread on the element round `<ReactFlow>` |
+| `Caption({ title, text, step, steps, onBack, onNext, children? })` | the player's caption: title, the step's line (read out), dots between back and next; `steps` counts the opening; `children` are the host's controls after next | under the stage, inside `.mm-motion` |
 
 - **Styles**: put `mm-motion` on an ancestor of React Flow's nodes (the element round the host's
   `<ReactFlow>`, or `<ReactFlow className>` itself); an edge's label or end words, rendered in

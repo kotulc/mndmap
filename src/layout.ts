@@ -17,7 +17,7 @@ export type Drawing = { boxes: Map<string, Box>; routes: Map<string, Route> };
 // A letter's width (labels at 20px) and a node's padding, height and least width, in pixels; an edge
 // label's letter (at 16px). Sized so a still read at article width keeps its text legible
 export const LETTER = 11.4;
-const PAD = 44;
+const PAD = 60;
 const HEIGHT = 64;
 const LEAST = 140;
 export const SMALL = 8.6;

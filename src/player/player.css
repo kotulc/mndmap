@@ -14,6 +14,7 @@
      sets only those gets matching nodes */
   --mm-node: color-mix(in oklch, var(--mm-ink) 8%, var(--mm-ground));
   --mm-stroke: color-mix(in oklch, var(--mm-ink) 32%, var(--mm-ground));
+  --mm-wash: var(--mnd-wash, color-mix(in oklch, var(--mm-accent) 14%, var(--mm-ground)));
   --mm-font: var(--mnd-font, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
 
@@ -51,7 +52,7 @@
 }
 
 /* Every control the player draws shows the keyboard where it is, in the accent */
-.mm-player button:focus-visible {
+:is(.mm-player, .mm-caption) button:focus-visible {
   outline: 2px solid var(--mm-accent);
   outline-offset: 2px;
 }
@@ -218,35 +219,49 @@
   --xy-edge-label-color: var(--mm-dim);
 }
 
+/* A card, after mndsite's: flat, a thin border, an identity edge on its left in its hue, what it
+   says from the left; the accent where it is pointed at, the wash when looked at closely */
 .mm-card {
+  --mm-id: var(--mm-stroke);
   display: grid;
-  place-items: center;
+  place-items: center start;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
   padding: 0 18px;
-  border: 1.5px solid var(--mm-stroke);
-  border-radius: 8px;
+  border: 1px solid var(--mm-line);
+  border-left: 3px solid var(--mm-id);
+  border-radius: 6px;
   background: var(--mm-node);
-  box-shadow: 0 2px 8px oklch(0 0 0 / .18);
   color: var(--mm-ink);
   font-size: 20px;
   font-weight: 600;
   white-space: nowrap;
-  transition: border-color .3s, box-shadow .3s;
+  transition: border-color .2s, background .2s, box-shadow .3s;
 }
 
-.mm-actor { border-radius: 32px; }
-.mm-note { border-style: dashed; background: transparent; color: var(--mm-dim); font-weight: 400; box-shadow: none; }
+.mm-actor { border: 1px solid var(--mm-id); border-radius: 32px; }
+.mm-note { border: 1px dashed var(--mm-stroke); background: transparent; color: var(--mm-dim); font-weight: 400; }
 
-/* A hue tints the card (mndflow's vocabulary colours by hue) */
-.mm-card.mm-hued {
-  border-color: oklch(.62 .12 var(--mm-hue));
-  background: color-mix(in oklch, oklch(.62 .12 var(--mm-hue)) 16%, var(--mm-node));
+/* A hue is the card's identity (mndflow's vocabulary colours by hue): its edge and its icon */
+.mm-card.mm-hued { --mm-id: oklch(.62 .12 var(--mm-hue)); }
+
+.mm-player .react-flow__node { cursor: zoom-in; }
+.mm-player .react-flow__node.mm-near,
+.mm-player .mm-close .react-flow__pane { cursor: zoom-out; }
+.mm-player .react-flow__node.mm-near .mm-card { border-color: var(--mm-accent); background: var(--mm-wash); }
+.mm-player .react-flow__node:focus { outline: none; }
+.mm-player .react-flow__node:focus-visible .mm-card { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+
+@media (hover: hover) {
+  .mm-player .react-flow__node:hover .mm-card { border-color: var(--mm-accent); }
 }
+
+/* What is not drawn is no target (React Flow sets it on the element) */
+.mm-player .react-flow__node:is(.mm-hidden, .mm-leaving, :has(.mm-point)) { pointer-events: none !important; }
 
 /* Its icon and label as one line, its kind's word over them */
-.mm-head { display: grid; justify-items: center; gap: 2px; }
+.mm-head { display: grid; justify-items: start; gap: 2px; }
 .mm-label { display: inline-flex; align-items: center; gap: 8px; line-height: 20px; }
 .mm-kind { color: var(--mm-dim); font-size: 13px; font-weight: 400; letter-spacing: .04em; }
 .mm-icon {
@@ -266,8 +281,7 @@
 .mm-card.mm-point { visibility: hidden; }
 
 /* A holder: what it holds is drawn over it, its head at its top left */
-.mm-card.mm-holder { place-items: start; padding: 12px 14px; box-shadow: none; }
-.mm-holder .mm-head { justify-items: start; }
+.mm-card.mm-holder { place-items: start; padding: 12px 14px; }
 
 /* A given size (a generated deck's) holds mndflow's text sizes in the suite card's head row: icon
    and name on the left, the kind's word on the right, an identity edge in its hue; a holder's head
@@ -279,7 +293,6 @@
 .mm-given .mm-label { min-width: 0; overflow: hidden; white-space: nowrap; }
 .mm-given .mm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mm-given .mm-kind { order: 1; margin-left: auto; font-size: 11px; white-space: nowrap; }
-.mm-card.mm-given.mm-hued { border-left-width: 3px; }
 .mm-given .mm-icon { width: 14px; height: 14px; }
 .mm-given .mm-label { gap: 6px; }
 .mm-card.mm-holder { padding: 5px 10px; font-size: 13px; }
@@ -292,7 +305,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 0 22px 18px;
+  padding: 0 18px 18px;
   overflow: hidden;
   white-space: normal;
 }
@@ -443,16 +456,14 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform .2s, border-color .2s, box-shadow .2s;
+  transition: border-color .2s, background .2s;
 }
 
-.mm-tile:hover { border-color: color-mix(in oklch, var(--mm-accent) 50%, var(--mm-line)); }
+.mm-tile:hover { border-color: var(--mm-accent); }
 
 .mm-tile.mm-picked {
   border-color: var(--mm-accent);
-  background: color-mix(in oklch, var(--mm-ink) 8%, var(--mm-ground));
-  box-shadow: 0 6px 18px oklch(0 0 0 / .18), 0 0 0 3px color-mix(in oklch, var(--mm-accent) 22%, transparent);
-  transform: translateY(-2px);
+  background: var(--mm-wash);
 }
 
 /* A slide's art: its still on the stage's ground, so its cards stand out, or its body */

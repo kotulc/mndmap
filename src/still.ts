@@ -5,7 +5,7 @@ import { curveBasis, curveLinear, line } from "d3-shape";
 import type { Node, Sketch, Slide } from "./deck";
 import { frame } from "./frame";
 import { dashes, GRID, head, icon, marker, shape, tint, WEIGHT } from "./glyphs";
-import { depthwise, LETTER, place, SMALL, type Box, type Point } from "./layout";
+import { depthwise, place, SMALL, type Box, type Point } from "./layout";
 import { escape, markdown } from "./markdown";
 
 
@@ -73,37 +73,46 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
 }
 
 
-/** A node's card: its box shaped by its role and tinted by its hue, ringed when marked; its icon and
- *  label in the middle, its kind's word over them; a holder's at its top left, and a card of text's
+/** A node's card: its box shaped by its role, an identity edge on its left in its hue, ringed when
+ *  marked; its icon and label from the left, its kind's word over them; a holder's at its top, and a card of text's
  *  at its top, its body's Markdown under it as HTML in the SVG. */
 function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
   const form = shape(n);
-  const radius = form === "actor" ? Math.min(b.h / 2, 32) : 8;
+  const radius = form === "actor" ? Math.min(b.h / 2, 32) : 6;
   const dash = form === "note" ? "stroke-dasharray:5 4;" : "";
   const hued = n.hue === undefined ? undefined : tint(n.hue);
-  const ring = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${hued?.stroke ?? STROKE};stroke-width:1.5`;
-  const fill = form === "note" ? "none" : hued?.fill ?? FILL;
-  const box = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:${fill};${dash}${ring}"/>`;
+  const own = hued?.stroke ?? STROKE;
+  const plain = form === "block";
+  const ring = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${plain ? LINE : own};stroke-width:1`;
+  const fill = form === "note" ? "none" : FILL;
+  const box = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:${fill};${dash}${ring}"/>`
+    + (plain ? edge(b, radius, mark ? ACCENT : own) : "");
 
-  // The icon and label as one line, centred or from the left; a given size (a generated deck's)
+  // The icon and label as one line, from the left; a given size (a generated deck's)
   // and a holder's head draw smaller, to fit
   const font = holder || n.w && n.h ? 13 : 20;
-  const line = (y: number, left?: number) => {
+  const x = b.x + (font === 13 ? 10 : 18);
+  const line = (y: number) => {
     const gap = font * 1.4;
-    const width = gap + n.label.length * LETTER * font / 20;
-    const x = left ?? b.x + b.w / 2 - width / 2;
     return `<path d="${icon(n)}" transform="translate(${x} ${y - font / 2}) scale(${font / GRID})" `
       + `style="fill:none;stroke:${hued?.stroke ?? INK};stroke-opacity:.8;stroke-width:${WEIGHT};stroke-linecap:round;stroke-linejoin:round"/>`
       + `<text x="${x + gap}" y="${y}" style="fill:${INK};font-size:${font}px;font-weight:${form === "note" ? 400 : 600}" `
       + `dominant-baseline="central">${escape(n.label)}</text>`;
   };
-  const word = (y: number) => n.kind ? `<text x="${b.x + b.w / 2}" y="${y}" style="fill:${INK};fill-opacity:.6;`
-    + `font-size:${font * .65}px;letter-spacing:.04em" text-anchor="middle" dominant-baseline="central">${escape(n.kind)}</text>` : "";
-  if (holder) return box + line(b.y + 4 + font / 2 + 2, b.x + 10);
+  const word = (y: number) => n.kind ? `<text x="${x}" y="${y}" style="fill:${INK};fill-opacity:.6;`
+    + `font-size:${font * .65}px;letter-spacing:.04em" dominant-baseline="central">${escape(n.kind)}</text>` : "";
+  if (holder) return box + line(b.y + 4 + font / 2 + 2);
   if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind ? font * .4 : 0));
-  return box + line(b.y + 28) + `<foreignObject x="${b.x + 22}" y="${b.y + 48}" width="${b.w - 44}" height="${b.h - 60}">`
+  return box + line(b.y + 28) + `<foreignObject x="${x}" y="${b.y + 48}" width="${b.w - 36}" height="${b.h - 60}">`
     + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};opacity:.75;font-size:16px;line-height:22px">`
     + `${xhtml(n.body)}</div></foreignObject>`;
+}
+
+
+/** A card's left edge, 3 wide, following its box's rounded corners. */
+function edge({ x, y, h }: Box, r: number, colour: string): string {
+  return `<path d="M${x + r} ${y}A${r} ${r} 0 0 0 ${x} ${y + r}V${y + h - r}A${r} ${r} 0 0 0 ${x + r} ${y + h}`
+    + `A${r - 3} ${r} 0 0 1 ${x + 3} ${y + h - r}V${y + r}A${r - 3} ${r} 0 0 1 ${x + r} ${y}Z" style="fill:${colour};stroke:none"/>`;
 }
 
 

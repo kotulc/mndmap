@@ -11,7 +11,8 @@
  *  | ← PageUp Backspace | back the same way | ← the one before, ↑ the one above |
  *  | Home End | the first slide, the last | the same |
  *  | P | play from here at the deck's pace, or pause | |
- *  | Esc, Enter | Esc: the overview, at this slide | Enter: full screen at the picked slide | */
+ *  | Enter | on a card (Tab reaches them): closer, or back | full screen at the picked slide |
+ *  | Esc | back from a card, else the overview, at this slide | | */
 import { ReactFlowProvider } from "@xyflow/react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
@@ -19,6 +20,7 @@ import type { Deck } from "../deck";
 import { frame, step, type Place } from "../frame";
 import { markdown } from "../markdown";
 import { Bar, type Seen } from "./Bar";
+import { Caption } from "./Caption";
 import { Overview, type Layout } from "./Overview";
 import { Stage } from "./Stage";
 
@@ -76,6 +78,17 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const slide = deck.slides[at.slide]!;
   const now = frame(slide, at.step);
 
+  // The card the reader looks at closely, until the next move; picked again, or the ground, back
+  const [look, setLook] = useState<{ id: string; at: string }>();
+  const here = `${at.slide}.${at.step}`;
+  const near = look?.at === here ? look.id : undefined;
+  const onNear = (id?: string) => {
+    if (id) setPlaying(false);
+    setLook(id && id !== near ? { id, at: here } : undefined);
+    // The player keeps the keys: a focused card may leave with its slide
+    root.current?.focus({ preventScroll: true });
+  };
+
   // On mount: the reader's motion setting
   useEffect(() => { setStill(matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
 
@@ -122,7 +135,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     PageDown: () => setAt((a) => step(deck, a, 1)), ArrowLeft: () => setAt((a) => step(deck, a, -1)),
     PageUp: () => setAt((a) => step(deck, a, -1)), Backspace: () => setAt((a) => step(deck, a, -1)),
     Home: () => setAt({ slide: 0, step: 0 }), End: () => setAt({ slide: deck.slides.length - 1, step: 0 }),
-    p: () => setPlaying((p) => !p), Escape: () => show(false, at.slide),
+    p: () => setPlaying((p) => !p), Escape: () => near ? onNear() : show(false, at.slide),
   };
 
   // In the overview: a pick moves by one, or by a row of tiles
@@ -143,9 +156,11 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) setAt((a) => step(deck, a, dx < 0 ? 1 : -1));
   };
   const press = (e: KeyboardEvent) => {
-    const map = full ? keys : picks;
+    const card = full ? (e.target as Element).closest<HTMLElement>(".react-flow__node") : null;
+    const map = card ? { ...keys, Enter: () => onNear(card.dataset.id) } : full ? keys : picks;
     if (e.altKey || e.ctrlKey || e.metaKey || !map[e.key]) return;
     e.preventDefault();
+    if (card) root.current!.focus({ preventScroll: true });
     map[e.key]!();
   };
 
@@ -189,21 +204,12 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
       {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
       {slide.nodes.length > 0 && <div className="mm-flow">
         <ReactFlowProvider>
-          <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} />
+          <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} near={near} onNear={onNear} />
         </ReactFlowProvider>
       </div>}
     </div>
-    <div className="mm-caption">
-      <h2 className="mm-title">{slide.title}</h2>
-      <p className="mm-text" key={`${at.slide}.${at.step}`} aria-live="polite">{now.text}</p>
-      <div className="mm-steps">
-        <button type="button" aria-label="Back" onClick={() => setAt((a) => step(deck, a, -1))}>‹</button>
-        <span aria-hidden>
-          {Array.from({ length: slide.builds.length + 1 }, (_, i) => <i key={i} className={i <= at.step ? "mm-done" : ""} />)}
-        </span>
-        <button type="button" aria-label="Next" onClick={() => setAt((a) => step(deck, a, 1))}>›</button>
-      </div>
-    </div>
+    <Caption title={slide.title} text={now.text} step={at.step} steps={slide.builds.length + 1}
+      onBack={() => setAt((a) => step(deck, a, -1))} onNext={() => setAt((a) => step(deck, a, 1))} />
   </div>;
 
   return (

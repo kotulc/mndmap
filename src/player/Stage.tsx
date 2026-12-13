@@ -1,7 +1,8 @@
 /** A slide drawn on React Flow at one frame: its nodes moved into place from the last slide, items
  *  not yet built hidden, marks ringed, edges along their routes, and the camera eased to the frame's
- *  focus. The reader only watches: nothing is dragged or picked; a pinch or a double tap zooms in
- *  (a drawing given wide stays readable on a phone), and the next step frames it again. */
+ *  focus. Cards are targets, as mndsite's are: a click (or Enter) flies the camera to one, again or
+ *  on the ground back out. Nothing is dragged; a pinch or a double tap on the ground zooms in (a
+ *  drawing given wide stays readable on a phone), and the next step frames it again. */
 import { Position, ReactFlow, useStore, type NodeHandle } from "@xyflow/react";
 import { useId, useMemo, useRef } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
@@ -32,7 +33,18 @@ const HANDLES = [
 const PRO = { hideAttribution: true };
 
 
-export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
+export type StageProps = {
+  slide: Slide;
+  drawing: Sketch;
+  frame: Frame;
+  still: boolean;
+  /** The card the reader picked, and a pick (none: the ground). */
+  near?: string;
+  onNear: (id?: string) => void;
+};
+
+
+export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps) {
   // A laid-out drawing (`auto`) runs whichever way draws it larger on this stage: down on a phone
   // held up, else right
   const width = useStore((s) => s.width);
@@ -55,7 +67,10 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   const card = (id: string, box: Box, className: string): CardNode => {
     const n = items.current.get(id)!;
     return {
-      id, type: "card", position: { x: box.x, y: box.y }, className, width: box.w, height: box.h, handles: HANDLES,
+      id, type: "card", position: { x: box.x, y: box.y }, className: id === near ? `${className} mm-near` : className,
+      // A target only while it is drawn
+      focusable: frame.shown.has(id) && shape(n) !== "point", ariaLabel: n.label, ariaRole: "button",
+      width: box.w, height: box.h, handles: HANDLES,
       // A holder sits under the edges, so the lines between what it holds show
       ...(holders.has(id) && { zIndex: -1 }),
       data: {
@@ -90,12 +105,13 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
   const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
   const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");
 
-  useCamera(target, frame, still ? 0 : MOVE);
-  const touch = useTouch();
-  return (<div className="mm-touch" {...touch}>
+  useCamera(target, frame, still ? 0 : MOVE, near);
+  const touch = useTouch(".react-flow__node");
+  return (<div className={`mm-touch${near ? " mm-close" : ""}`} {...touch}>
     <svg className="mm-markers" aria-hidden><defs dangerouslySetInnerHTML={{ __html: markers }} /></svg>
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
-      elementsSelectable={false} nodesFocusable={false} edgesFocusable={false} panOnDrag={false} zoomOnScroll={false}
+      elementsSelectable={false} edgesFocusable={false} disableKeyboardA11y autoPanOnNodeFocus={false}
+      onNodeClick={(e, n) => { if (e.detail < 2) onNear(n.id); }} onPaneClick={() => onNear()} panOnDrag={false} zoomOnScroll={false}
       zoomOnPinch={false} zoomOnDoubleClick={false}
       preventScrolling={false} minZoom={0.1} proOptions={PRO} />
   </div>);
