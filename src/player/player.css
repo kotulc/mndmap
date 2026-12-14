@@ -770,14 +770,11 @@ li.mm-ghost { color: transparent; }
   border-top: 1px solid var(--mm-line);
 }
 
-.mm-grid .mm-told { max-width: 72ch; }
-
 /* The art's box is the same for every slide, as wide as a tile's art is, so neither it nor the words
-   under it move from slide to slide, and a tall panel keeps them together at its top */
+   under it move from slide to slide; the words fill the rest, on the same panel as the grid's */
 .mm-stack .mm-panel {
   container: mm-panel / size;
   overflow: hidden;
-  background: var(--mm-ground);
 }
 
 .mm-panel-art {
@@ -785,19 +782,23 @@ li.mm-ghost { color: transparent; }
   flex: none;
   height: min(55cqh, 62.5cqw);
   box-sizing: border-box;
-  padding: 24px 32px 8px;
+  padding: 20px 24px;
   border: none;
-  background: none;
+  border-bottom: 1px solid var(--mm-line);
+  background: var(--mm-ground);
   text-align: left;
   cursor: zoom-in;
-  animation: mm-fade-in .3s ease;
 }
+
+/* What it holds fades in, never its ground: the panel would show through */
+.mm-panel-art > * { animation: mm-fade-in .3s ease; }
 
 .mm-panel-art .mm-art { aspect-ratio: auto; min-height: 0; background: none; }
 div.mm-panel-art { grid-template-rows: minmax(0, 1fr); cursor: auto; }
-.mm-panel-art .mm-slide-body { justify-self: start; margin: 0; padding: 0 8px; font-size: 18px; }
+.mm-panel-art .mm-slide-body { justify-self: start; margin: 0; padding: 0; font-size: 18px; }
 
 .mm-told {
+  max-width: 72ch;
   padding: 18px 24px 16px;
   animation: mm-turn .26s cubic-bezier(.2, .8, .2, 1);
 }
@@ -806,7 +807,6 @@ div.mm-panel-art { grid-template-rows: minmax(0, 1fr); cursor: auto; }
   flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
-  padding: 8px 40px 20px;
 }
 
 .mm-crumbs { color: var(--mm-dim); font-size: 13px; letter-spacing: .04em; }

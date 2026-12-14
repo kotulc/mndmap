@@ -34,7 +34,7 @@ export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen }: Ov
   );
   // In a stack, the picked slide large: its drawing, which plays it, or its body as the stage shows it
   const picked = deck.slides[pick]!;
-  const large = layout === "stack" && (picked.nodes.length > 0 || !!picked.body);
+  const large = layout === "stack";
   const stage = !large ? undefined
     : picked.nodes.length ? <button className="mm-panel-art" key={pick} onClick={() => onOpen(pick)} title="Play (Enter)">{art(pick, true)}</button>
     : <div className="mm-panel-art" key={pick}><div className="mm-slide-body" style={{ viewTransitionName: `${name}-zoom` }}
