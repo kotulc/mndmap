@@ -71,7 +71,7 @@ export default function Deck({ source }) {
   full screen (Enter, a double click, Play from here, the bar's icon), and Esc or Backspace goes back to it; the bar's trail (Overview / slide / card) goes back to any level. The
   overview, after mndsite's cards view, is a **stack** (a column of tiles beside the picked slide
   drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
-  or upright), until the reader picks one of the bar's icons; under 640px always a grid, the stack not offered.
+  or upright), until the reader picks one of the bar's icons; under 600px always a grid, the stack not offered.
 - **Zoom**: full screen grows out of the picked slide's art and shrinks back into it, through a
   view transition (`document.startViewTransition`); without one, or for a reader who asks for less
   motion, it cuts. It adds `mm-zooming` to `<html>` while it runs.

@@ -59,7 +59,7 @@ export type View = "full" | "overview" | Layout;
 // A player narrower than this, or upright, lays the overview out as a grid; a wide one as a stack
 const NARROW = 980;
 // A player narrower than this has no room for a stack's column of tiles: always a grid
-const TIGHT = 640;
+const TIGHT = 600;
 // A sideways swipe at least this long, in pixels, steps through the slides
 const SWIPE = 48;
 // What the keys reach on the stage: a drawing's cards, or a slide of cards' tiles

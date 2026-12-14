@@ -660,8 +660,9 @@ li.mm-ghost { color: transparent; }
    beside the picked slide drawn large and told */
 
 .mm-overview {
-  /* One height for every slide and both layouts, so nothing moves between them */
-  --mm-panel: max(var(--mm-tray), min(40%, 320px));
+  /* One height for every slide and both layouts, so nothing moves between them; in a short player,
+     still room for a title, its line and the buttons */
+  --mm-panel: max(var(--mm-tray), min(40%, 320px), min(50%, 190px));
   display: grid;
   min-height: 0;
   border-top: 1px solid color-mix(in oklch, var(--mm-line) 60%, transparent);
