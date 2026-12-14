@@ -660,6 +660,8 @@ li.mm-ghost { color: transparent; }
    beside the picked slide drawn large and told */
 
 .mm-overview {
+  /* One height for every slide and both layouts, so nothing moves between them */
+  --mm-panel: max(var(--mm-tray), min(40%, 320px));
   display: grid;
   min-height: 0;
   border-top: 1px solid color-mix(in oklch, var(--mm-line) 60%, transparent);
@@ -765,23 +767,21 @@ li.mm-ghost { color: transparent; }
 
 .mm-grid .mm-panel {
   flex: none;
-  min-height: var(--mm-tray);
-  max-height: 40%;
+  box-sizing: border-box;
+  height: var(--mm-panel);
   border-top: 1px solid var(--mm-line);
 }
 
-/* The art's box is the same for every slide, as wide as a tile's art is, so neither it nor the words
-   under it move from slide to slide; the words fill the rest, on the same panel as the grid's */
+/* In a stack the art fills what is over the panel */
 .mm-stack .mm-panel {
-  container: mm-panel / size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--mm-panel);
   overflow: hidden;
 }
 
 .mm-panel-art {
   display: grid;
-  flex: none;
-  height: min(55cqh, 62.5cqw);
-  box-sizing: border-box;
+  min-height: 0;
   padding: 20px 24px;
   border: none;
   border-bottom: 1px solid var(--mm-line);
@@ -798,16 +798,16 @@ div.mm-panel-art { grid-template-rows: minmax(0, 1fr); cursor: auto; }
 .mm-panel-art .mm-slide-body { justify-self: start; margin: 0; padding: 0; font-size: 18px; }
 
 .mm-told {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
   max-width: 72ch;
-  padding: 18px 24px 16px;
+  padding: 18px 24px 0;
   animation: mm-turn .26s cubic-bezier(.2, .8, .2, 1);
 }
 
-.mm-stack .mm-told {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow: auto;
-}
+.mm-told > * { flex: none; }
+.mm-stack .mm-told { overflow: auto; }
 
 .mm-crumbs { color: var(--mm-dim); font-size: 13px; letter-spacing: .04em; }
 .mm-panel-title { margin: 6px 0 8px; font-size: 24px; line-height: 1.25; }
@@ -819,11 +819,16 @@ div.mm-panel-art { grid-template-rows: minmax(0, 1fr); cursor: auto; }
 .mm-panel-steps { margin: 0; padding-left: 1.3em; }
 .mm-panel-steps li { margin-bottom: 4px; }
 
+/* Kept at the panel's bottom, longer words scrolling under it */
 .mm-panel-nav {
+  position: sticky;
+  bottom: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: auto;
+  padding: 10px 0 14px;
+  background: var(--mm-fill);
 }
 
 .mm-panel-nav button {
