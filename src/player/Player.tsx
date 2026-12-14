@@ -262,7 +262,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}`} tabIndex={0} onKeyDown={press} ref={root}
       aria-roledescription="presentation" aria-label={deck.title}>
       {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slide${deck.slides.length > 1 ? "s" : ""}`}
-        trail={trail} seen={full ? "full" : layout} tools={tools} onSee={see} onTitle={onTitle} onDone={keep} />}
+        trail={trail} seen={full ? "full" : layout} tight={tight} tools={tools} onSee={see} onTitle={onTitle} onDone={keep} />}
       {full ? stage
         : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)} />}
     </div>

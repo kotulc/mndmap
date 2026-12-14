@@ -16,6 +16,8 @@ export type BarProps = {
   place: string;
   trail: Crumb[];
   seen: Seen;
+  /** No room for a stack: it is not offered. */
+  tight: boolean;
   tools?: ReactNode;
   onSee: (to: Seen) => void;
   onTitle?: (title: string) => void;
@@ -33,7 +35,7 @@ const VIEWS: [Seen, string, JSX.Element][] = [
 ];
 
 
-export function Bar({ title, place, trail, seen, tools, onSee, onTitle, onDone }: BarProps) {
+export function Bar({ title, place, trail, seen, tight, tools, onSee, onTitle, onDone }: BarProps) {
   // Enter and Space press the bar's own buttons, before they are the player's
   const press = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); };
   return (
@@ -46,7 +48,7 @@ export function Bar({ title, place, trail, seen, tools, onSee, onTitle, onDone }
       </nav>
       <span className="mm-place">{place}</span>
       <span className="mm-views" role="group" aria-label="View">
-        {VIEWS.map(([to, label, icon]) => (
+        {VIEWS.filter(([to]) => !tight || to !== "stack").map(([to, label, icon]) => (
           <button key={to} type="button" aria-pressed={seen === to} aria-label={label} title={label} onClick={() => onSee(to)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>{icon}</svg>
           </button>
