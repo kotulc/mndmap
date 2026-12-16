@@ -23,7 +23,7 @@ import { frame, step, type Place } from "../frame";
 import { markdown } from "../markdown";
 import { Bar, type Crumb, type Seen } from "./Bar";
 import { Caption } from "./Caption";
-import { Cards } from "./Cards";
+import { brief, Cards } from "./Cards";
 import { Overview, type Layout } from "./Overview";
 import { Stage } from "./Stage";
 
@@ -60,6 +60,8 @@ export type View = "full" | "overview" | Layout;
 const NARROW = 980;
 // A player narrower than this has no room for a stack's column of tiles: always a grid
 const TIGHT = 600;
+// A player at least this wide tells a card picked in the site look in a panel beside the cards
+const ROOMY = 760;
 // A sideways swipe at least this long, in pixels, steps through the slides
 const SWIPE = 48;
 // What the keys reach on the stage: a drawing's cards, or a slide of cards' tiles
@@ -77,6 +79,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const [full, setFull] = useState(() => named !== undefined && hash || first === "full");
   const [chosenLayout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
   const [tight, setTight] = useState(false);
+  const [roomy, setRoomy] = useState(true);
   const layout = tight ? "grid" : chosenLayout;
   const chosen = useRef(first === "grid" || first === "stack");
   const name = `mm${useId().replace(/[^\w-]/g, "")}`;
@@ -102,6 +105,11 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // A slide of cards: the card open on it, the one the reader opened, else its step's
   const of = useMemo(() => slide.layout === "cards" && slide.nodes.length ? tree(slide) : undefined, [slide]);
   const open = of ? near ?? opened(of, slide, at.step) : ROOT;
+  // The card picked on a slide of cards, told in the caption unless the site look's panel tells it
+  const [card, setCard] = useState<string>();
+  useEffect(() => setCard(undefined), [at.slide]);
+  const panel = slide.look === "site" && roomy;
+  const picked = of && card && !panel ? of.entries.get(card) : undefined;
   const enter = (id: string) => {
     setPlaying(false);
     setLook({ id, at: here });
@@ -132,6 +140,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     const sized = new ResizeObserver(() => {
       const { width, height } = el.getBoundingClientRect();
       setTight(width < TIGHT);
+      setRoomy(width >= ROOMY);
       if (!chosen.current) setLayout(width < NARROW || height > width ? "grid" : "stack");
     });
     sized.observe(el);
@@ -247,14 +256,14 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
       {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
       {of && <Cards key={at.slide} slide={slide} of={of} frame={now} still={still} open={open} onOpen={enter}
-        onOut={() => { if (open !== ROOT) back(); }} />}
+        onOut={() => { if (open !== ROOT) back(); }} onPick={setCard} panel={panel} />}
       {!of && slide.nodes.length > 0 && <div className="mm-flow">
         <ReactFlowProvider>
           <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} near={near} onNear={onNear} />
         </ReactFlowProvider>
       </div>}
     </div>
-    <Caption title={slide.title} text={now.text} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
+    <Caption title={slide.title} text={picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
       onBack={() => setAt((a) => step(deck, a, -1))} onNext={() => setAt((a) => step(deck, a, 1))} />
   </div>;
 

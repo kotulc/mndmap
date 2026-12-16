@@ -17,26 +17,24 @@ export const ROOT = "";
 const HUES = [210, 25, 290, 100, 165, 340, 250, 60];
 
 
-/** The tree of `slide`'s nodes, in their order. A top-level card without a `hue` takes the next
- *  identity; what a card holds wears its holder's. */
-export function tree(slide: Pick<Slide, "nodes">): Tree {
+/** The tree of `slide`'s nodes, in their order. A card without a `hue` takes the next identity
+ *  among those beside it (every card, or only the top level's, by `hues`), else its holder's. */
+export function tree(slide: Pick<Slide, "nodes" | "hues">): Tree {
   const kids = (id?: string) => slide.nodes.filter((n) => n.parent === id);
   const entries = new Map<string, Entry>();
-  const add = (n: Node, parent: string, turn: string) => {
+  const turn = (i: number) => `var(--mnd-id-${i % HUES.length + 1}, oklch(.62 .14 ${HUES[i % HUES.length]}))`;
+  const add = (n: Node, parent: string, given?: string) => {
     const held = kids(n.id);
-    const colour = n.hue === undefined ? turn : `oklch(.62 .12 ${n.hue})`;
+    const colour = n.hue === undefined ? given : `oklch(.62 .12 ${n.hue})`;
     entries.set(n.id, {
-      id: n.id, title: n.label, said: n.body && markdown(n.body), parent, colour, kids: held.map((k) => k.id),
+      id: n.id, title: n.label, said: n.body && markdown(n.body), parent, kids: held.map((k) => k.id), ...(colour && { colour }),
       tally: held.length ? `${held.length} card${held.length > 1 ? "s" : ""}` : "",
     });
-    held.forEach((k) => add(k, n.id, colour));
+    held.forEach((k, i) => add(k, n.id, slide.hues === "card" ? turn(i) : colour));
   };
   const top = kids();
   entries.set(ROOT, { id: ROOT, title: "", said: "", tally: "", kids: top.map((n) => n.id) });
-  top.forEach((n, i) => {
-    const turn = i % HUES.length;
-    add(n, ROOT, `var(--mnd-id-${turn + 1}, oklch(.62 .14 ${HUES[turn]}))`);
-  });
+  top.forEach((n, i) => add(n, ROOT, slide.hues === "none" ? undefined : turn(i)));
   return { root: ROOT, entries };
 }
 

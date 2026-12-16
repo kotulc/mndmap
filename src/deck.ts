@@ -31,10 +31,21 @@ export type Layout = "right" | "down" | "auto" | "cards";
 /** Nodes and edges, and how they are laid out when not given. */
 export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
 
+/** How a slide of cards looks: `presentation`, each card's words as large as they fit; `site`,
+ *  mndsite's cards view, each a name, a line or two and chips, told in a panel beside. */
+export type Look = "presentation" | "site";
+/** Which cards take an identity hue in turn: each top-level `group` (what it holds wears it), each
+ *  `card` among those beside it, or `none`. */
+export type Hues = "group" | "card" | "none";
+const LOOKS: Look[] = ["presentation", "site"];
+const HUING: Hues[] = ["group", "card", "none"];
+
 /** A slide's sketch holds what it draws; `use` when part of it is drawn from the deck's drawing;
  *  `body`, Markdown, is its content beside the drawing, or in place of one. */
 /** `focus`: what the camera fits as the slide opens, and for builds naming no focus of their own. */
-export type Slide = Sketch & { title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[] };
+export type Slide = Sketch & {
+  title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; look: Look; hues: Hues;
+};
 export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[] };
 
 // The shapes decks named before the vocabulary (`kind`), as a role and icon
@@ -74,11 +85,12 @@ export function check(parsed: unknown): Deck {
   const problems: string[] = [];
   const raw = object(parsed);
   const drawing = sketch(raw, "drawing", problems);
+  const style = { look: one(raw.look, LOOKS, "look", problems) ?? "presentation", hues: one(raw.hues, HUING, "hues", problems) ?? "group" };
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),
     pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
     drawing,
-    slides: list(raw.slides).map((s, i) => slide(object(s), drawing, `slides[${i}]`, problems)),
+    slides: list(raw.slides).map((s, i) => slide(object(s), drawing, style, `slides[${i}]`, problems)),
   };
   if (!deck.slides.length) problems.push("slides: a deck needs at least one slide");
   if (problems.length) throw new DeckError(problems);
@@ -88,7 +100,7 @@ export function check(parsed: unknown): Deck {
 
 /** One slide, its ids checked: builds naming its items; nodes it uses naming the deck's, and its
  *  own nodes given beside them. */
-function slide(raw: Raw, deck: Sketch, at: string, problems: string[]): Slide {
+function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "look" | "hues">, at: string, problems: string[]): Slide {
   const use = raw.use !== undefined;
   const named = raw.use === "all" ? [] : list(raw.use).map(String);
   const used = raw.use === "all" ? deck.nodes : deck.nodes.filter((n) => named.includes(n.id));
@@ -118,6 +130,7 @@ function slide(raw: Raw, deck: Sketch, at: string, problems: string[]): Slide {
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
     body: string(raw.body, "", problems),
     layout: own.layout, use, nodes, edges, builds, focus,
+    look: one(raw.look, LOOKS, `${at}.look`, problems) ?? style.look, hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues,
   };
 }
 
@@ -184,6 +197,14 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
 /** A value as an object; anything else as an empty one. */
 function object(value: unknown): Raw {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Raw : {};
+}
+
+/** One of `options`, as given; none when not given, and a problem when it is none of them. */
+function one<T extends string>(value: unknown, options: T[], at: string, problems: string[]): T | undefined {
+  if (value === undefined) return undefined;
+  if (options.includes(value as T)) return value as T;
+  problems.push(`${at}: one of ${options.join(", ")}`);
+  return undefined;
 }
 
 /** A hue (0–360) as a key to spread; anything else as none. */

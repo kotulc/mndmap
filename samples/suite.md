@@ -135,6 +135,96 @@ One key press each.
 Keep it where people already read: a static site any host can serve, with the presentation in the
 page it belongs to.
 
+## Browse the suite
+
+The same three tools, as mndsite shows a site: point at a card to read it, click to open it.
+
+```mndmap
+layout: cards
+look: site
+hues: card
+```
+
+### mndflow
+
+Models a system once and draws it from every side.
+
+#### Models
+
+One model holds the whole system, in plain text.
+
+##### Blocks
+
+Services, people, stores and documents.
+
+##### Relations
+
+Uses, sends to, is part of.
+
+#### Diagrams
+
+Each a view of the model, laid out for you.
+
+##### Treemaps
+
+What holds what.
+
+##### Flows
+
+What happens, in order.
+
+#### Tours
+
+A presentation played on the diagram itself.
+
+### mndmap
+
+Plays slides that move, from a text file.
+
+#### Slides
+
+Boxes and lines, text, or cards.
+
+##### Builds
+
+One thing revealed at a time.
+
+##### Cards
+
+Tiles that open into what they hold.
+
+#### The look
+
+Four themes and one card, shared by all three.
+
+#### The command
+
+`mndmap check` lists every problem in a deck.
+
+### mndsite
+
+Turns a folder of Markdown into a site.
+
+#### Pages
+
+Every file a page, every folder a section.
+
+##### Search
+
+Every page found from one box.
+
+##### Feeds
+
+Dated posts, for readers who subscribe.
+
+#### Cards view
+
+The whole site as cards.
+
+#### Decks
+
+A page can hold a deck, played in place.
+
 ## Where to look next
 
 This deck is one Markdown page: `samples/suite.md`.

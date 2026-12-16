@@ -46,8 +46,8 @@ type Tiling = (node: HierarchyRectangularNode<string>, x0: number, y0: number, x
 
 
 /** The box of every card `id` holds in a `w` by `h` space at the origin, and of those held in turn by
- *  each one with room for them and what they say. */
-export function tile(of: Tree, id: string, w: number, h: number): Map<string, Box> {
+ *  each one with room for them and what they say; `even`, all the same size where they fit. */
+export function tile(of: Tree, id: string, w: number, h: number, even = false): Map<string, Box> {
   const boxed = kids(of, id).filter((k) => kids(of, k).length);
 
   // Every choice of boxes to open, most tiles in view first
@@ -55,7 +55,7 @@ export function tile(of: Tree, id: string, w: number, h: number): Map<string, Bo
   const shown = (open: string[]) => open.reduce((n, c) => n + kids(of, c).length, 0);
   choices.sort((a, b) => shown(b) - shown(a));
   for (const open of choices) {
-    const out = best(of, id, new Set(open), w, h);
+    const out = best(of, id, new Set(open), w, h, even ? [0, ...EASES] : EASES);
     if (!open.length || out.score >= TIGHT && open.every((c) => kids(of, c).every((k) => reads(of, k, out.boxes.get(k)!)))) return out.boxes;
   }
   return new Map();
@@ -63,10 +63,10 @@ export function tile(of: Tree, id: string, w: number, h: number): Map<string, Bo
 
 
 /** The first good layout, else the one whose tightest tile has most of the room it needs. */
-function best(of: Tree, id: string, open: Set<string>, w: number, h: number): Laid {
+function best(of: Tree, id: string, open: Set<string>, w: number, h: number, eases: number[]): Laid {
   let out: Laid = { score: -Infinity, boxes: new Map() };
   const tilings: Tiling[] = [treemapSquarify.ratio(1.2), rows(of), treemapSquarify.ratio(1.9)];
-  for (const ease of EASES) {
+  for (const ease of eases) {
     for (const tiling of tilings) {
       const next = lay(of, id, open, w, h, ease, tiling);
       if (next.score > out.score) out = next;

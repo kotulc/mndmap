@@ -77,6 +77,7 @@ slides:
 | `title` | deck, slide | yes | the deck's name; the slide's one point |
 | `nodes`, `edges`, `layout` | deck | no | the deck's drawing: placed once, for slides that `use` it |
 | `use` | slide | no | `all`, or ids of the deck's nodes this slide draws, at their places; the deck's edges between them come along |
+| `look`, `hues` | deck, slide | no | a slide of cards' look and colours (below); a slide's own override the deck's |
 | `pace` | deck | no | seconds between builds while playing; default 1.7; `0` only moves on a key |
 | `text` | slide, build | no | one line: under the slide's title as it opens, then each build's |
 | `body` | slide | no | Markdown: the slide's content, in the overview's panel and its page; on full screen only when it draws nothing |
@@ -112,7 +113,9 @@ Models a system as blocks and relations.         <- what it says
 | what it draws | its cards tiled to fill the stage, in reading order, larger where they say more; a card holding others shows them as tiles where their text fits, else names them in chips |
 | opening one | a click, a tap, or ↓ ↑ and Enter: the stage zooms into it; a card holding none shows its words large; the ground, ×, Esc or Backspace goes back out, one level at a time |
 | → and ← | still step the deck, from any depth |
-| colour | each top-level card takes the next identity hue, and what it holds wears it; `hue` overrides |
+| `look` | `presentation` (default): each card's words as large as they fit, the deck's subtle look; `site`: mndsite's cards view, every tile one size with its name, a line or two and its cards as chips, and a panel beside the cards telling the one picked |
+| picking | ↓ ↑ pick a card (and, in the site look, pointing at one); the picked card is told in the site look's panel, else (the presentation look, or a player under 760px) in the caption's line; it goes when another card opens |
+| `hues` | `group` (default): each top-level card takes the next identity hue, and what it holds wears it; `card`: every card takes the next among those beside it; `none`: no identity hues; a card's `hue` overrides any |
 | ids | a heading's `[#id]`, else its words (`The look` is `the-look`, a repeat `the-look-2`); a `nodes` entry by that id adds to the card (`{ id: the-look, hue: 290 }`) |
 | builds | `mark` lights cards and `show` reveals them, each at the level holding them; `focus: [id]` opens that card; a build naming none goes back to the whole |
 | in YAML | `layout: cards` and `nodes` with `label`, `body`, `parent`; no `edges`, no `use` |
