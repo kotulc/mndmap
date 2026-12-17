@@ -1,6 +1,5 @@
 /** A table of cards: one scene shown at a time, and moving between scenes always one zoom: in to a card
  *  where it is drawn, out to where it is drawn, or out to what holds both and in again. */
-import type { Look } from "../deck";
 import type { Box } from "../layout";
 import type { Light } from "../lights";
 import { scene, spot } from "./scene";
@@ -16,9 +15,9 @@ const HOP = 640;
 const LOOKS = ["mm-hidden", "mm-marked", "mm-unlit", "mm-past"];
 
 
-/** The cards of a tree drawn in `host`, which they fill, in a `look`: `show` opens one's scene (at
- *  once when `still`, or the first time), `light` gives cards their frame's looks, `close` lets go. */
-export function table(host: HTMLElement, of: Tree, still: boolean, look: Look = "presentation") {
+/** The cards of a tree drawn in `host`, which they fill: `show` opens one's scene (at once when
+ *  `still`, or the first time), `light` gives cards their frame's looks, `close` lets go. */
+export function table(host: HTMLElement, of: Tree, still: boolean) {
   // Scenes already built for this size, so going back out builds nothing
   const built = new Map<string, HTMLElement>();
   let shown: { id: string; el: HTMLElement } | undefined;
@@ -41,7 +40,7 @@ export function table(host: HTMLElement, of: Tree, still: boolean, look: Look = 
   const make = (id: string) => {
     let el = built.get(id);
     if (!el) {
-      el = scene(host, of, id, stage(), look);
+      el = scene(host, of, id, stage());
       el.remove();
       built.set(id, el);
     }

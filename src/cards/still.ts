@@ -46,13 +46,14 @@ function card(of: Tree, entry: Entry, { x, y, w, h }: Box, places: Map<string, B
   const box = entry.kids.some((k) => places.has(k));
   const stroke = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${LINE};stroke-width:1`;
   const edge = box ? `x="${x}" y="${y}" width="${w}" height="2"` : `x="${x}" y="${y}" width="3" height="${h}"`;
-  const chips = box ? "" : entry.kids.map((k) => `<span style="display:inline-block;margin:0 5px 4px 0;padding:1px 7px;border:1px solid ${LINE};`
-    + `border-left:2px solid ${entry.colour};border-radius:3px;font-size:12px;line-height:18px">${escape(of.entries.get(k)!.title)}</span>`).join("");
+  const hue = entry.colour ?? LINE;
+  const chips = box ? "" : entry.kids.map((k) => `<span style="display:inline-block;margin:0 5px 4px 0;padding:1px 8px;`
+    + `border:1px solid color-mix(in oklch, ${hue} 55%, transparent);border-radius:999px;font-size:12px;line-height:18px">${escape(of.entries.get(k)!.title)}</span>`).join("");
   const lines = box ? head(of, entry.id, w).lines : 0;
   const cut = `display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${lines};overflow:hidden;font-size:14px;`;
   const said = entry.said && `<div style="${box ? cut : ""}opacity:.75">${box ? words(entry) : xhtml(entry.said)}</div>`;
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" style="fill:${box ? "none" : FILL};${stroke}"/>`
-    + `<rect ${edge} style="fill:${entry.colour}"/>`
+    + `<rect ${edge} style="fill:${hue}"/>`
     + `<foreignObject x="${x + 14}" y="${y + 10}" width="${Math.max(0, w - 26)}" height="${Math.max(0, h - 18)}">`
     + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};font-size:15px;line-height:21px;height:100%;overflow:hidden">`
     + `<div style="margin:0 0 4px;font-size:18px;font-weight:700;line-height:24px">${escape(entry.title)}</div>`

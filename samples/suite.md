@@ -137,11 +137,10 @@ page it belongs to.
 
 ## Browse the suite
 
-The same three tools, as mndsite shows a site: point at a card to read it, click to open it.
+The same three tools, each in its own hue: ↓ ↑ pick a card to read it, click to open it.
 
 ```mndmap
 layout: cards
-look: site
 hues: card
 ```
 

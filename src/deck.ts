@@ -31,20 +31,16 @@ export type Layout = "right" | "down" | "auto" | "cards";
 /** Nodes and edges, and how they are laid out when not given. */
 export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
 
-/** How a slide of cards looks: `presentation`, each card's words as large as they fit; `site`,
- *  mndsite's cards view, each a name, a line or two and chips, told in a panel beside. */
-export type Look = "presentation" | "site";
 /** Which cards take an identity hue in turn: each top-level `group` (what it holds wears it), each
  *  `card` among those beside it, or `none`. */
 export type Hues = "group" | "card" | "none";
-const LOOKS: Look[] = ["presentation", "site"];
 const HUING: Hues[] = ["group", "card", "none"];
 
 /** A slide's sketch holds what it draws; `use` when part of it is drawn from the deck's drawing;
  *  `body`, Markdown, is its content beside the drawing, or in place of one. */
 /** `focus`: what the camera fits as the slide opens, and for builds naming no focus of their own. */
 export type Slide = Sketch & {
-  title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; look: Look; hues: Hues;
+  title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues;
 };
 export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[] };
 
@@ -85,7 +81,7 @@ export function check(parsed: unknown): Deck {
   const problems: string[] = [];
   const raw = object(parsed);
   const drawing = sketch(raw, "drawing", problems);
-  const style = { look: one(raw.look, LOOKS, "look", problems) ?? "presentation", hues: one(raw.hues, HUING, "hues", problems) ?? "group" };
+  const style = { hues: one(raw.hues, HUING, "hues", problems) ?? "group" };
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),
     pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
@@ -100,7 +96,7 @@ export function check(parsed: unknown): Deck {
 
 /** One slide, its ids checked: builds naming its items; nodes it uses naming the deck's, and its
  *  own nodes given beside them. */
-function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "look" | "hues">, at: string, problems: string[]): Slide {
+function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues">, at: string, problems: string[]): Slide {
   const use = raw.use !== undefined;
   const named = raw.use === "all" ? [] : list(raw.use).map(String);
   const used = raw.use === "all" ? deck.nodes : deck.nodes.filter((n) => named.includes(n.id));
@@ -130,7 +126,7 @@ function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "look" | "hues">, at: 
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
     body: string(raw.body, "", problems),
     layout: own.layout, use, nodes, edges, builds, focus,
-    look: one(raw.look, LOOKS, `${at}.look`, problems) ?? style.look, hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues,
+    hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues,
   };
 }
 

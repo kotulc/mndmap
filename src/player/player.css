@@ -500,6 +500,7 @@
 /* A slide of cards, after mndsite's cards view: scenes of tiles, one shown at a time (src/cards/) */
 
 .mm-cards {
+  --mm-id: var(--mm-stroke);
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -605,11 +606,9 @@
   max-width: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: 1px 7px;
-  border: 1px solid var(--mm-line);
-  border-left: 2px solid var(--mm-id);
-  border-radius: 3px;
-  background: var(--mm-ground);
+  padding: 1px 8px;
+  border: 1px solid color-mix(in oklch, var(--mm-id) 55%, transparent);
+  border-radius: 999px;
   color: var(--mm-ink);
   font-size: calc(12px * max(var(--z), .9));
   line-height: 1.55;
@@ -643,49 +642,6 @@
 .mm-ghost { position: absolute; transform-origin: 0 0; pointer-events: none; }
 .mm-ghost > .mm-card-name { visibility: hidden; }
 li.mm-ghost { color: transparent; }
-
-/* The site look, as mndsite's cards view: the cards beside a panel telling the one picked (under
-   them where the stage is narrow) */
-.mm-site {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 30%);
-  min-width: 0;
-  min-height: 0;
-}
-.mm-site > .mm-cards { margin-right: 0; }
-
-.mm-told-card {
-  min-height: 0;
-  overflow: auto;
-  margin: 8px 24px 4px 16px;
-  padding: 4px 0 12px 16px;
-  border-left: 1px solid var(--mm-line);
-  color: var(--mm-dim);
-  font-size: 15px;
-  line-height: 1.55;
-  touch-action: pan-y;
-  animation: mm-turn .26s cubic-bezier(.2, .8, .2, 1);
-}
-.mm-told-card h3 { display: flex; align-items: baseline; gap: .5em; margin: 0 0 8px; color: var(--mm-ink); font-size: 22px; line-height: 1.25; }
-.mm-told-card h3::before { content: ""; align-self: stretch; width: 3px; border-radius: 2px; background: var(--mm-id, var(--mm-stroke)); }
-.mm-told-kids { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-.mm-player .mm-told-card ul.mm-told-kids { padding: 0; list-style: none; }
-.mm-told-kids button {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--mm-line);
-  border-left: 3px solid var(--mm-id, var(--mm-stroke));
-  border-radius: 6px;
-  background: var(--mm-fill);
-  color: var(--mm-dim);
-  font: 13px/1.45 var(--mm-font);
-  text-align: left;
-  cursor: pointer;
-}
-.mm-told-kids b { color: var(--mm-ink); font-size: 15px; }
-@media (hover: hover) { .mm-told-kids button:hover { border-color: var(--mm-accent); border-left-color: var(--mm-id, var(--mm-stroke)); } }
 
 /* What cards say, as Markdown */
 .mm-words > * { margin: 0 0 .6em; }

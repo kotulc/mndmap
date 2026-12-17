@@ -10,7 +10,7 @@ in it as decks, its diagrams given drawings, for a focused telling away from the
 |---|---|
 | **deck** | a Markdown page: sections are slides, ```` ```mndmap ```` blocks their drawings (docs/format.md); or a YAML file of slides, for generated decks |
 | **slide** | one drawing (nodes, edges) and its builds, under a title and one line |
-| **slide of cards** | a slide whose sections are cards tiled to fill the stage, each opening into those it holds (after mndsite's cards view), in a subtle presentation look or mndsite's site look |
+| **slide of cards** | a slide whose sections are cards tiled to fill the stage, each opening into those it holds (after mndsite's cards view), in one look shared with mndsite |
 | **build** | one key press: items revealed, ringed, the camera eased to them, the line rewritten |
 | **player** | the library's `Player`: plays a deck full screen, or shows it as an overview of slide tiles beside a panel (after mndsite's cards view), in any React page, rendered on a server too (mndsite embeds it) |
 | **app** | the static player: opens any deck file by URL, runs from any folder or host |
