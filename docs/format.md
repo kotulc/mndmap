@@ -113,7 +113,7 @@ Models a system as blocks and relations.         <- what it says
 | what it draws | its cards tiled to fill the stage, in reading order, larger where they say more; a card holding others shows them as tiles where their text fits, else names them in chips |
 | opening one | a click, a tap, or ↓ ↑ and Enter: the stage zooms into it; a card holding none shows its words large; the ground, ×, Esc or Backspace goes back out, one level at a time |
 | → and ← | still step the deck, from any depth |
-| chips | a card's own cards, named in outlined chips where their tiles don't fit; tiles are filled, chips outlined |
+| chips | a card's own cards, named in outlined chips where their tiles don't fit; tiles are filled, chips outlined, all one size in a scene; a tile's words that don't fit end on a whole line, fading |
 | picking | ↓ ↑ pick a card, told in the caption's line; it goes when another card opens |
 | `hues` | `group` (default): each top-level card takes the next identity hue, and what it holds wears it; `card`: every card takes the next among those beside it; `none`: no identity hues; a card's `hue` overrides any |
 | ids | a heading's `[#id]`, else its words (`The look` is `the-look`, a repeat `the-look-2`); a `nodes` entry by that id adds to the card (`{ id: the-look, hue: 290 }`) |

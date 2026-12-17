@@ -34,6 +34,8 @@ export function table(host: HTMLElement, of: Tree, still: boolean) {
       for (const c of LOOKS) card.classList.toggle(c, look.includes(c) && !(within && c === "mm-unlit"));
       card.tabIndex = look.includes("mm-hidden") ? -1 : 0;
     }
+    // The open card itself is only marked: its scene ringed
+    el.classList.toggle("mm-marked", !!looks.get(el.dataset.scene!)?.className.includes("mm-marked"));
   };
 
   // `id`'s scene, built for this size; not shown yet

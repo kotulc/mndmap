@@ -610,7 +610,7 @@
   border: 1px solid color-mix(in oklch, var(--mm-id) 55%, transparent);
   border-radius: 999px;
   color: var(--mm-ink);
-  font-size: calc(12px * max(var(--z), .9));
+  font-size: calc(12px * max(var(--chip, var(--z)), .9));
   line-height: 1.55;
   overflow-wrap: anywhere;
   transition: border-color .2s;

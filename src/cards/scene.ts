@@ -62,7 +62,11 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
   if (holds) {
     const places = tile(of, id, w - pad * 2, h - top - pad);
     body.innerHTML = entry.kids.map((k) => part(of, k, places, { x: -pad, y: -top })).join("");
-    fit([...el.querySelectorAll<HTMLElement>(".mm-cell")], el.querySelector(".mm-group") ? NESTED : LARGE[0]!);
+    const cells = [...el.querySelectorAll<HTMLElement>(".mm-cell")];
+    fit(cells, el.querySelector(".mm-group") ? NESTED : LARGE[0]!);
+    // Chips are one size across the scene: the smallest any tile's were fitted at
+    const sizes = cells.filter((c) => c.querySelector(".mm-chips:not([hidden])")).map((c) => Number(c.style.getPropertyValue("--z")) || 1);
+    if (sizes.length) body.style.setProperty("--chip", String(Math.min(...sizes)));
   } else {
     body.innerHTML = `<div class="mm-read" style="top:${top}px"><div class="mm-words">${entry.said}</div></div>`;
     const read = body.querySelector<HTMLElement>(".mm-read")!;
@@ -168,8 +172,27 @@ function* settle(el: HTMLElement, most: number): Fit {
   }
   if (list && tells && (yield* brief(el, said, list, left))) return;
   if (list) yield* chips(list, left);
+  let cut = 0;
   if (!(yield () => left() - (list?.offsetHeight ?? 0) >= LINE)) said.classList.add("mm-none");
-  else if (yield () => said.scrollHeight > said.clientHeight + 2) said.classList.add("mm-fade");
+  else if (yield () => (cut = shown(said)) >= 0) {
+    said.style.maxHeight = `${cut}px`;
+    said.classList.add("mm-fade");
+  }
+}
+
+
+/** How much of a block's text shows in whole lines, from its top; less than none when it all shows. */
+function shown(said: HTMLElement): number {
+  if (said.scrollHeight <= said.clientHeight + 2) return -1;
+  const box = said.getBoundingClientRect();
+  const scale = box.height / said.offsetHeight || 1;
+  const range = document.createRange();
+  range.selectNodeContents(said);
+  // Each line's foot, with the leading under its glyphs
+  const lead = parseFloat(getComputedStyle(said).lineHeight) * scale;
+  const ends = [...range.getClientRects()].map((r) => r.bottom + Math.max(0, (lead - r.height) / 2))
+    .filter((b) => b <= box.top + said.clientHeight * scale + .5);
+  return Math.ceil((Math.max(box.top, ...ends) - box.top) / scale);
 }
 
 
