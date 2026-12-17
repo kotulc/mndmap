@@ -117,3 +117,17 @@ leave the editor still, and opens the `Player` for a deck.
 - **Items**: `lights` takes `{ id, parent?, from?, to? }`: a node with its holder, an edge with
   its ends, the same ids the host's stage uses.
 
+
+## Cards on a host's own page
+
+A host with its own tree of cards (mndsite's cards view) draws them with the player's card code:
+tiles filling the stage, chips, opening by zoom, in the one look.
+
+| Export | Does |
+|---|---|
+| `table(host, tree, still)` | draws `tree` in `host` (sized by the host, `mm-cards` on it, inside an `mm-motion` element for the tokens): `show(id)` zooms to a card's scene (at once when `still`), `light(looks)` gives cards `lights` classes, `close()` lets go |
+| `Tree`, `Entry` | `{ root, entries }`; an entry is `{ id, title, said, tally, parent?, kids, colour? }`: `said` is HTML, `tally` the line under a box's name ("3 cards"), `colour` any CSS colour |
+
+- Every tile, box and chip carries `data-card="<id>"`: a host picks, links or tells cards by
+  delegating its own events on `host`.
+- Styles come with `mndmap/style.css`; colours follow `--mnd-*`.
