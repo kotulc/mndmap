@@ -612,7 +612,9 @@
   color: var(--mm-ink);
   font-size: calc(12px * max(var(--chip, var(--z)), .9));
   line-height: 1.55;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: border-color .2s;
 }
 

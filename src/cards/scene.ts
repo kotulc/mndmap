@@ -55,6 +55,14 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
       + `<button type="button" class="mm-out" aria-label="Back out">×</button>`);
   host.append(el);
 
+  // Its own words, where they don't all fit, end on a whole line, fading (and scroll)
+  const own = el.querySelector<HTMLElement>(".mm-scene-told");
+  const cut = own ? shown(own) : -1;
+  if (own && cut >= 0) {
+    own.style.maxHeight = `${cut}px`;
+    own.classList.add("mm-fade");
+  }
+
   // Its tiles under its name and words, or its words alone
   const body = el.querySelector<HTMLElement>(".mm-scene-body")!;
   const top = root ? 0 : el.querySelector<HTMLElement>(".mm-scene-head")!.offsetHeight + 8;
