@@ -52,11 +52,11 @@ export function Bar({ title, place, trail, seen, tight, legend, tools, onSee, on
           : <span key={i} aria-current="location">{label}</span>)}
       </nav>
       <span className="mm-place">{place}</span>
-      {seen === "full" && legend.length > 0 && <details className="mm-key">
-        <summary title="What the colours mean">Key</summary>
-        <Legend rows={legend} />
-      </details>}
       <span className="mm-views" role="group" aria-label="View">
+        {seen === "full" && legend.length > 0 && <details className="mm-key">
+          <summary title="What the colours mean">Key</summary>
+          <Legend rows={legend} />
+        </details>}
         {VIEWS.filter(([to]) => !tight || to !== "stack").map(([to, label, icon]) => (
           <button key={to} type="button" aria-pressed={seen === to} aria-label={label} title={label} onClick={() => onSee(to)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>{icon}</svg>
