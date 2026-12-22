@@ -4,7 +4,7 @@
 import { curveBasis, curveLinear, line } from "d3-shape";
 import type { Node, Sketch, Slide } from "./deck";
 import { frame } from "./frame";
-import { dashes, GRID, head, icon, ink, marker, shape, tint, WEIGHT } from "./glyphs";
+import { dashes, GRID, head, icon, ink, marker, shape, status_icon, tint, WEIGHT } from "./glyphs";
 import { depthwise, place, SMALL, type Box, type Point } from "./layout";
 import { cards } from "./cards/still";
 import { escape, markdown, xhtml } from "./markdown";
@@ -83,7 +83,7 @@ export function whole(slide: Slide, name: string, drawing?: Sketch): string {
 
 
 /** A node's card: its box shaped by its role, an identity edge on its left in its hue, ringed when
- *  marked; its icon and label from the left, its kind's word over them; a holder's at its top, and a card of text's
+ *  marked; its icon and label from the left, its status's icon and kind's word over them; a holder's at its top, and a card of text's
  *  at its top, its body's Markdown under it as HTML in the SVG. */
 function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
   const form = shape(n);
@@ -108,10 +108,15 @@ function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
       + `<text x="${x + gap}" y="${y}" style="fill:${INK};font-size:${font}px;font-weight:${form === "note" ? 400 : 600}" `
       + `dominant-baseline="central">${escape(n.label)}</text>`;
   };
-  const word = (y: number) => n.kind ? `<text x="${x}" y="${y}" style="fill:${INK};fill-opacity:.6;`
-    + `font-size:${font * .65}px;letter-spacing:.04em" dominant-baseline="central">${escape(n.kind)}</text>` : "";
+  // The status's icon and the kind's word over them, small and dim
+  const small = font * .65;
+  const badge = (y: number) => n.status ? `<path d="${status_icon(n.status)}" transform="translate(${x} ${y - small / 2}) `
+    + `scale(${small / GRID})" style="fill:none;stroke:${INK};stroke-opacity:.7;stroke-width:${WEIGHT * 1.4};`
+    + `stroke-linecap:round;stroke-linejoin:round"><title>${n.status}</title></path>` : "";
+  const word = (y: number) => badge(y) + (n.kind ? `<text x="${x + (n.status ? small * 1.4 : 0)}" y="${y}" style="fill:${INK};`
+    + `fill-opacity:.6;font-size:${small}px;letter-spacing:.04em" dominant-baseline="central">${escape(n.kind)}</text>` : "");
   if (holder) return box + line(b.y + 4 + font / 2 + 2);
-  if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind ? font * .4 : 0));
+  if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind || n.status ? font * .4 : 0));
   return box + line(b.y + 28) + `<foreignObject x="${x}" y="${b.y + 48}" width="${b.w - 36}" height="${b.h - 60}">`
     + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};opacity:.75;font-size:16px;line-height:22px">`
     + `${xhtml(markdown(n.body))}</div></foreignObject>`;

@@ -2,6 +2,12 @@ title: Tour the shop
 pace: 1.7
 # Stops on the one drawing glide between each other; the order's own drawing grows in
 transition: morph
+# Where each part's work stands, an icon beside its kind
+legend:
+  - { name: In progress, status: active }
+  - { name: Blocked, status: blocked }
+  - { name: Planned, status: planned }
+  - { name: Done, status: done }
 
 # One drawing, as mndflow hands it over: each stop draws part of it, Shop and Back office opening
 # into their parts
@@ -11,10 +17,10 @@ nodes:
   - { id: gateway, label: Gateway, at: [220, 100] }
   - { id: storefront, label: Storefront, at: [460, 100] }
   - { id: office, label: Back office, at: [760, 100] }
-  - { id: payments, label: Payments, at: [760, 0] }
-  - { id: orders, label: Orders, at: [760, 200] }
-  - { id: inventory, label: Inventory, at: [1040, 140] }
-  - { id: shipping, label: Shipping, at: [1040, 260] }
+  - { id: payments, label: Payments, status: active, at: [760, 0] }
+  - { id: orders, label: Orders, status: done, at: [760, 200] }
+  - { id: inventory, label: Inventory, status: blocked, at: [1040, 140] }
+  - { id: shipping, label: Shipping, status: planned, at: [1040, 260] }
   - { id: card, label: Card processor, kind: note, at: [1040, -100] }
   - { id: carrier, label: Carrier, kind: note, at: [1300, 260] }
 edges:

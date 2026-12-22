@@ -1,6 +1,6 @@
 /** mndflow's vocabulary (`@mnd/glyphs`) as mndmap draws it: a node's icon, shape and hue, and an
  *  edge's heads, shared by the stage and stills. mndmap keeps no vocabulary of its own. */
-import { GRID, HEAD_SHAPES, ID_HUES, known, paths, role_icon, WEIGHT } from "@mnd/glyphs";
+import { GRID, HEAD_SHAPES, ID_HUES, known, paths, role_icon, STATUS_ICON, WEIGHT, type Status } from "@mnd/glyphs";
 import type { Edge, Node } from "./deck";
 
 
@@ -14,6 +14,12 @@ export type Shape = "block" | "actor" | "note" | "point";
 /** A node's icon path: its own, else its role's (an unknown role's is a block's). */
 export function icon(n: { icon?: string; role?: string }): string {
   return paths(n.icon && known(n.icon) ? n.icon : role_icon(n.role ?? "block"));
+}
+
+
+/** A status's icon path (done, active, blocked, planned). */
+export function status_icon(s: Status): string {
+  return paths(STATUS_ICON[s]);
 }
 
 

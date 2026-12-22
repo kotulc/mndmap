@@ -77,7 +77,7 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
       // A holder sits under the edges, so the lines between what it holds show
       ...(holders.has(id) && { zIndex: -1 }),
       data: {
-        label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), ink: ink(n), holder: holders.has(id),
+        label: n.label, body: n.body, kind: n.kind, status: n.status, icon: icon(n), shape: shape(n), ink: ink(n), holder: holders.has(id),
         given: !!(n.w && n.h), down: direction(slide, upright) === "down", size: n.size,
       },
     };

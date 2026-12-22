@@ -1,17 +1,20 @@
 /** A deck read from its YAML file and checked (docs/format.md): slides, each a drawing of nodes and
  *  edges (its own, or drawn from the deck's) and the builds that reveal it. Every problem found is
  *  reported at once, by its place. */
+import { STATUS_ICON, type Status } from "@mnd/glyphs";
 import { load } from "js-yaml";
 
 
 /** `role`: its key in mndflow's vocabulary (`@mnd/glyphs`), giving its shape and default icon; `kind`:
  *  the word it shows; `icon`: a vocabulary icon in place of the role's; `colour`: its identity (1–8, the theme's), or `hue`: its colour's hue (0–360);
+ *  `status`: where its work stands (done, active, blocked, planned), an icon beside its kind;
  *  `parent`: the node holding it; `body`: Markdown under the label, making it a card of text; `w`,
  *  `h`: its size, given (as a generated deck gives it) in place of the one estimated from its text;
  *  `size`: its label's size in px; `portrait`: its place and size on an upright stage, for a drawing
  *  given twice (every node then gives one). */
 export type Node = {
-  id: string; label: string; body: string; role: string; kind: string; icon?: string; colour?: number; hue?: number; parent?: string;
+  id: string; label: string; body: string; role: string; kind: string; icon?: string; colour?: number; hue?: number; status?: Status;
+  parent?: string;
   at?: [number, number]; w?: number; h?: number; size?: number; portrait?: Pick<Node, "at" | "w" | "h">;
 };
 
@@ -49,9 +52,11 @@ const HUING: Hues[] = ["group", "card", "none"];
 export type Slide = Sketch & {
   title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues; transition: Transition;
 };
-/** `legend`: what the deck's colours mean, a row each (a name, and its `colour` or `hue`). */
+/** `legend`: what the deck's colours and statuses mean, a row each (a name, and its `colour`, `hue` or
+ *  `status`). */
 export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
-export type Row = { name: string; colour?: number; hue?: number };
+export type Row = { name: string; colour?: number; hue?: number; status?: Status };
+const STATUSES = Object.keys(STATUS_ICON) as Status[];
 
 // The shapes decks named before the vocabulary (`kind`), as a role and icon
 const SHAPES: Record<string, { role: string; icon?: string }> = {
@@ -102,10 +107,17 @@ export function check(parsed: unknown): Deck {
     legend: list(raw.legend).map((r, i) => {
       const row = object(r);
       const at = `legend[${i}]`;
-      return { name: string(row.name, `${at}.name`, problems, true), ...paint(row, at, problems, true) };
+      const name = string(row.name, `${at}.name`, problems, true);
+      if (row.status === undefined) return { name, ...paint(row, at, problems, true) };
+      if (row.colour !== undefined || row.hue !== undefined) problems.push(`${at}: a status or a colour, not both`);
+      return { name, ...status(row, at, problems) };
     }),
   };
   if (!deck.slides.length) problems.push("slides: a deck needs at least one slide");
+  // A legend explains every status the deck shows
+  const told = new Set(deck.legend.map((r) => r.status));
+  const shown = [deck.drawing, ...deck.slides].flatMap((s) => s.nodes.map((n) => n.status));
+  if (deck.legend.length) for (const st of new Set(shown)) if (st && !told.has(st)) problems.push(`legend: no row for status "${st}"`);
   if (problems.length) throw new DeckError(problems);
   return deck;
 }
@@ -170,7 +182,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const upright = up && { ...(pair(up.at) && { at: pair(up.at) }), ...size("w", up), ...size("h", up) };
     return {
       id, label: node.label === undefined ? id : string(node.label, "", problems), body: string(node.body, "", problems), role, kind,
-      ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
+      ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...status(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
       ...size("size"), ...(upright && { portrait: upright }),
     };
   });
@@ -240,6 +252,12 @@ function paint(raw: Raw, at: string, problems: string[], needed = false): { colo
   } else if (typeof hue === "number" && hue >= 0 && hue <= 360) return { hue };
   else if (needed) problems.push(`${at}: a colour or hue`);
   return {};
+}
+
+/** An item's status as a key to spread: one of the vocabulary's (`STATUS_ICON`), else a problem. */
+function status(raw: Raw, at: string, problems: string[]): { status?: Status } {
+  const st = one(raw.status, STATUSES, `${at}.status`, problems);
+  return st ? { status: st } : {};
 }
 
 /** A value as a point (`[x, y]`); anything else as none. */

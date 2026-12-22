@@ -174,7 +174,7 @@
 .mm-key summary { display: block; padding: 3px 10px; border: 1px solid var(--mm-line); border-radius: 999px; list-style: none; cursor: pointer; }
 .mm-key summary::-webkit-details-marker { display: none; }
 .mm-key[open] summary { border-color: var(--mm-accent); color: var(--mm-accent); }
-.mm-key > .mm-legend {
+.mm-player .mm-key > .mm-legend {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
@@ -193,6 +193,7 @@
 .mm-player ul.mm-legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--mm-ink); font-size: 13px; letter-spacing: 0; }
 .mm-legend li { display: flex; align-items: center; gap: 8px; }
 .mm-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.mm-legend .mm-status { width: 14px; height: 14px; margin: 0 -2px; }
 
 /* Full screen: the stage over the caption, a tray of at least a quarter of the height (as the
    overview's panel is) */
@@ -374,6 +375,9 @@
 .mm-head { display: grid; justify-items: start; gap: 2px; }
 .mm-label { display: inline-flex; align-items: center; gap: 8px; line-height: 20px; }
 .mm-kind { color: var(--mm-dim); font-size: 13px; font-weight: 400; letter-spacing: .04em; }
+/* A status's icon, in ink, left of the kind's word */
+.mm-kind { display: inline-flex; align-items: center; gap: 4px; }
+.mm-status { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mm-icon {
   flex: none;
   width: 20px;

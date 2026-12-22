@@ -131,9 +131,10 @@ tiles filling the stage, chips, opening by zoom, in the one look.
 ## Colormaps
 
 mndmap re-exports `@mnd/glyphs`' colormaps, so a host takes one package: `resolve(map, { tags, kind,
-folder })` (the first rule, in the map's order, a card's paths match), `legend(map, used)`, `tag(value)`
+folder })` (the first rule giving a colour, in the map's order, a card's paths match), `status_of(map, card)` (the
+first giving a status), `legend(map, used)` (colour rows, then status rows), `STATUS_ICON`, `is_status`, `tag(value)`
 (a tag as all three tools write it: `Risk / Critical` is `risk/critical`), `under`, `problems`,
 `paint_of`, `hue_of`, `ID_HUES` and their types. The same, alone (no React, no player, about 1 KB),
 as `mndmap/colormap`, in ESM and CommonJS: for a host that resolves tags on every page. A deck carries the result, not the map: a node's
-`colour` or `hue`, and the deck's `legend`. The types name `@mnd/glyphs`: a TypeScript host without it
+`colour` or `hue` and `status`, and the deck's `legend`. The types name `@mnd/glyphs`: a TypeScript host without it
 sees them as `any`.

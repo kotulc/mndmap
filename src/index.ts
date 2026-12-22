@@ -26,6 +26,6 @@ export { follow, LitLine } from "./player/Line";
 export { table } from "./cards/table";
 export type { Entry, Tree } from "./cards/tree";
 export {
-  hue_of, ID_HUES, legend, paint_of, problems, resolve, tag, under,
-  type Colormap, type ColormapBy, type ColormapFallback, type ColormapRule, type LegendRow, type Paint, type Subject,
+  hue_of, ID_HUES, is_status, legend, paint_of, problems, resolve, STATUS_ICON, status_of, tag, under,
+  type Colormap, type ColormapBy, type ColormapFallback, type ColormapRule, type LegendRow, type Paint, type Status, type Subject,
 } from "@mnd/glyphs";
