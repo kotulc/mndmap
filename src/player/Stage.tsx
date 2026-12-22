@@ -54,7 +54,9 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
     const shared = place(drawing, undefined, up);
     return { shared, ...place(slide, shared, up) };
   }), [slide, drawing]);
-  const upright = scale(ways[1]!.boxes, width, height) > scale(ways[0]!.boxes, width, height) * BIAS;
+  // A drawing given twice is drawn upright on a stage taller than it is wide
+  const twice = slide.nodes.length > 0 && slide.nodes.every((n) => n.portrait?.at);
+  const upright = twice ? height > width : scale(ways[1]!.boxes, width, height) > scale(ways[0]!.boxes, width, height) * BIAS;
   const { boxes: target, routes } = ways[upright ? 1 : 0]!;
   const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
   const items = useRef(new Map<string, Item>());

@@ -37,8 +37,13 @@ export function direction(sketch: Sketch, upright = false): "right" | "down" {
 
 
 /** Where each node of `slide` is drawn (its top-left corner and size) and each edge's route, by id;
- *  when it uses the deck's drawing, those of `shared` (the deck's placed) for what it uses. */
-export function place(slide: Sketch & { use?: boolean }, shared?: Drawing, upright = false): Drawing {
+ *  when it uses the deck's drawing, those of `shared` (the deck's placed) for what it uses. On an
+ *  `upright` stage, a drawing given twice is drawn as its `portrait`. */
+export function place(given: Sketch & { use?: boolean }, shared?: Drawing, upright = false): Drawing {
+  const turned = upright && given.nodes.length > 0 && given.nodes.every((n) => n.portrait?.at);
+  const slide = turned ? {
+    ...given, nodes: given.nodes.map((n) => ({ ...n, ...n.portrait })), edges: given.edges.map((e) => ({ ...e, points: e.portrait?.points, label_at: e.portrait?.label_at })),
+  } : given;
   if (slide.use && shared) {
     const boxes = new Map(slide.nodes.map((n) => [n.id, shared.boxes.get(n.id) ?? { x: n.at![0], y: n.at![1], ...size(n) }]));
     return { boxes, routes: new Map(slide.edges.map((e) => [e.id, shared.routes.get(e.id) ?? straight(boxes, e)])) };

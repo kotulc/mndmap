@@ -8,10 +8,11 @@ import { load } from "js-yaml";
  *  the word it shows; `icon`: a vocabulary icon in place of the role's; `colour`: its identity (1–8, the theme's), or `hue`: its colour's hue (0–360);
  *  `parent`: the node holding it; `body`: Markdown under the label, making it a card of text; `w`,
  *  `h`: its size, given (as a generated deck gives it) in place of the one estimated from its text;
- *  `size`: its label's size in px. */
+ *  `size`: its label's size in px; `portrait`: its place and size on an upright stage, for a drawing
+ *  given twice (every node then gives one). */
 export type Node = {
   id: string; label: string; body: string; role: string; kind: string; icon?: string; colour?: number; hue?: number; parent?: string;
-  at?: [number, number]; w?: number; h?: number; size?: number;
+  at?: [number, number]; w?: number; h?: number; size?: number; portrait?: Pick<Node, "at" | "w" | "h">;
 };
 
 
@@ -20,7 +21,7 @@ export type Node = {
  *  `label_at` its label's place. */
 export type Edge = {
   id: string; from: string; to: string; label: string; type: string; heads: [string, string]; dash?: Dash; colour?: number; hue?: number; flow?: boolean;
-  points?: [number, number][]; label_at?: [number, number];
+  points?: [number, number][]; label_at?: [number, number]; portrait?: Pick<Edge, "points" | "label_at">;
 };
 export type Dash = "dashed" | "dotted";
 export type Build = { show: string[]; mark: string[]; focus: string[]; text: string };
@@ -151,11 +152,13 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const icon = string(node.icon, "", problems) || shape?.icon;
     const parent = string(node.parent, "", problems);
     const place = pair(node.at);
-    const size = (k: "w" | "h" | "size") => typeof node[k] === "number" && node[k] > 0 ? { [k]: node[k] as number } : {};
+    const size = (k: "w" | "h" | "size", from = node) => typeof from[k] === "number" && from[k] > 0 ? { [k]: from[k] as number } : {};
+    const up = node.portrait === undefined ? undefined : object(node.portrait);
+    const upright = up && { ...(pair(up.at) && { at: pair(up.at) }), ...size("w", up), ...size("h", up) };
     return {
       id, label: node.label === undefined ? id : string(node.label, "", problems), body: string(node.body, "", problems), role, kind,
       ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
-      ...size("size"),
+      ...size("size"), ...(upright && { portrait: upright }),
     };
   });
   const pairs = new Set<string>();
@@ -166,14 +169,17 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     // Its id: as given, else its ends, else (a pair drawn again) its ends and label
     const id = string(edge.id, "", problems) || (pairs.has(`${from}->${to}`) && label ? `${from}->${to}: ${label}` : `${from}->${to}`);
     pairs.add(`${from}->${to}`);
-    const points = list(edge.points).map(pair).filter((p): p is [number, number] => !!p);
+    const line = (from: Raw) => list(from.points).map(pair).filter((p): p is [number, number] => !!p);
+    const points = line(edge);
     const place = pair(edge.label_at);
+    const up = edge.portrait === undefined ? undefined : object(edge.portrait);
+    const upright = up && { ...(line(up).length > 1 && { points: line(up) }), ...(pair(up.label_at) && { label_at: pair(up.label_at) }) };
     const heads = Array.isArray(edge.heads) && edge.heads.length === 2 ? edge.heads.map(String) as [string, string] : HEADS;
     const dash = edge.dash === "dashed" || edge.dash === "dotted" ? { dash: edge.dash as Dash } : {};
     return {
       id, from, to, label, type: string(edge.type, "", problems), heads, ...dash, ...paint(edge, `${at}.edges[${i}]`, problems),
       ...(edge.flow === true && { flow: true }),
-      ...(points.length > 1 && { points }), ...(place && { label_at: place }),
+      ...(points.length > 1 && { points }), ...(place && { label_at: place }), ...(upright && { portrait: upright }),
     };
   });
 
