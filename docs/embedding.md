@@ -102,12 +102,8 @@ leave the editor still, and opens the `Player` for a deck.
 |---|---|---|
 | `frame(slide, step)`, `step(deck, at, by)` | what a place shows, marks and lights; the next place. `slide` is any `Steps`: ids (an edge's ends), builds, text, `focus` | anywhere |
 | `lights(frame, items)` | each node's and edge's class (`mm-hidden`, `mm-marked`, `mm-unlit`, `mm-past`) and whether a line is lit `now` | put `className` on the host's nodes and edges |
-| `useMorph(target, ms)` | boxes moving from the last drawing to `target` (shared ids glide), and those leaving (to draw fading: only a host that still has their items, as the `Player` does) | positions for the host's nodes |
 | `follow(route, from, to)` | an edge's route carried along as its ends move | the host's edge points while nodes morph |
-| `useCamera(target, frame, ms, near?)` | eases to each frame's focus, holds while a build's items are in view, caps at 1.5x; centres the whole drawing along a side it fits, else shows no room past its edge; `near`, an id the reader picked, is fitted instead (up to 2.5x) | inside the host's React Flow provider |
 | `LitLine({ path, flow })` | a lit line drawn in, a datum travelling a dataflow | inside the host's edge, when `now` |
-| `useTouch(taken?)` | pinch, double tap and double click zoom; a second tap on a `taken` selector is left to the host | spread on the element round `<ReactFlow>` |
-| `Caption({ title, text, slide, slides, step, steps, onBack, onNext, children? })` | the player's caption: title, the step's line (read out), and between back and next a dot per slide, the one shown drawn out and filling as it steps; `slide` and `step` from 0, `steps` counts the opening; `children` are the host's controls after next | under the stage, inside `.mm-motion` |
 
 - **Styles**: put `mm-motion` on an ancestor of React Flow's nodes (the element round the host's
   `<ReactFlow>`, or `<ReactFlow className>` itself); an edge's label or end words, rendered in

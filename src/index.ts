@@ -7,9 +7,8 @@
  *  `read` throws a DeckError listing every problem; `Problems` shows them in the player's place.
  *
  *  The motion, for a host animating its own React Flow stage (docs/embedding.md, "Motion"):
- *  `frame`/`step` say what a place shows, `lights` how each item looks, `useMorph` moves shared
- *  nodes, `useCamera` frames each step, `LitLine` draws a lit line in, `useTouch` zooms by hand,
- *  `Caption` tells the stop under it.
+ *  `frame`/`step` say what a place shows, `lights` how each item looks, `follow` carries a line
+ *  along as its ends move, `LitLine` draws a lit line in.
  *
  *  The cards, for a host drawing its own tree of cards (docs/embedding.md, "Cards"): `table`.
  *
@@ -22,11 +21,7 @@ export { drawn, pages, type PageOptions } from "./pages";
 export { still } from "./still";
 export { Player, type PlayerProps } from "./player/Player";
 export { Problems } from "./player/Problems";
-export { Caption, type CaptionProps } from "./player/Caption";
 export { lights, type Light, type Lit } from "./lights";
-export { useMorph } from "./player/motion";
-export { useCamera } from "./player/camera";
-export { useTouch } from "./player/touch";
 export { follow, LitLine } from "./player/Line";
 export { table } from "./cards/table";
 export type { Entry, Tree } from "./cards/tree";
