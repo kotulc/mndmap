@@ -29,7 +29,7 @@ export function Card({ data }: NodeProps<CardNode>) {
           {data.status && <svg className="mm-status" viewBox={`0 0 ${GRID} ${GRID}`} role="img" aria-label={data.status}>
             <title>{data.status}</title><path d={status_icon(data.status)} />
           </svg>}
-          {data.kind}
+          {data.kind && <span className="mm-word">{data.kind}</span>}
         </small>}
         <span className="mm-label">
           <svg className="mm-icon" viewBox={`0 0 ${GRID} ${GRID}`} aria-hidden><path d={data.icon} /></svg>
