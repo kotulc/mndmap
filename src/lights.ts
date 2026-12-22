@@ -2,7 +2,8 @@
  *  and edges (styled by mndmap/style.css under `.mm-player` or `.mm-motion`):
  *  - `mm-hidden`: not built yet; `mm-marked`: ringed by this build;
  *  - while a build lights anything: `mm-unlit` for the rest, `mm-past` for what earlier builds lit;
- *    an edge is lit with both its ends, and what holds a lit item stays lit (its frame).
+ *    an edge is lit with both its ends, and what holds a lit item stays lit (its frame);
+ *  - `mm-in-shift`, `mm-in-zoom`, `mm-in-none`: how a built item comes in, where not by fading.
  *  `now` says whether an edge is lit by this build, so its line draws in (`LitLine`). */
 import type { Frame } from "./frame";
 
@@ -23,7 +24,8 @@ export function lights(frame: Frame, items: Lit[]): Map<string, Light> {
   return new Map(items.map((i) => {
     const lit = has(frame.lit, i);
     const tone = !frame.lit.size || lit || framing.has(i.id) ? "" : has(frame.past, i) ? "mm-past" : "mm-unlit";
-    const className = [frame.shown.has(i.id) ? "" : "mm-hidden", frame.marked.has(i.id) ? "mm-marked" : "", tone]
+    const enter = frame.enter.get(i.id);
+    const className = [frame.shown.has(i.id) ? "" : "mm-hidden", frame.marked.has(i.id) ? "mm-marked" : "", tone, enter && `mm-in-${enter}`]
       .filter(Boolean).join(" ");
     return [i.id, { className, now: !!i.from && lit && frame.shown.has(i.id) }];
   }));

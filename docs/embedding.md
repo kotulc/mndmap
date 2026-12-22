@@ -101,7 +101,7 @@ leave the editor still, and opens the `Player` for a deck.
 | Export | Does | Where |
 |---|---|---|
 | `frame(slide, step)`, `step(deck, at, by)` | what a place shows, marks and lights; the next place. `slide` is any `Steps`: ids (an edge's ends), builds, text, `focus` | anywhere |
-| `lights(frame, items)` | each node's and edge's class (`mm-hidden`, `mm-marked`, `mm-unlit`, `mm-past`) and whether a line is lit `now` | put `className` on the host's nodes and edges |
+| `lights(frame, items)` | each node's and edge's class (`mm-hidden`, `mm-marked`, `mm-unlit`, `mm-past`; `mm-in-shift`, `mm-in-zoom` or `mm-in-none` on what a build with that `transition` shows) and whether a line is lit `now` | put `className` on the host's nodes and edges |
 | `follow(route, from, to)` | an edge's route carried along as its ends move | the host's edge points while nodes morph |
 | `LitLine({ path, flow })` | a lit line drawn in, a datum travelling a dataflow | inside the host's edge, when `now` |
 

@@ -24,7 +24,13 @@ export type Edge = {
   points?: [number, number][]; label_at?: [number, number]; portrait?: Pick<Edge, "points" | "label_at">;
 };
 export type Dash = "dashed" | "dotted";
-export type Build = { show: string[]; mark: string[]; focus: string[]; text: string };
+/** `transition`: how what a build shows comes in (the slide's, else the deck's, when not its own). */
+export type Build = { show: string[]; mark: string[]; focus: string[]; text: string; transition?: Transition };
+/** How a slide, or what a step shows, comes in: `morph`, a drawing's shared items gliding to their
+ *  new places and the rest fading (a step's, and any other slide's, as `fade`); `fade`; `shift`, in
+ *  from the side the deck moves; `zoom`, growing in; `none`, at once. */
+export type Transition = "morph" | "fade" | "shift" | "zoom" | "none";
+const TRANSITIONS: Transition[] = ["morph", "fade", "shift", "zoom", "none"];
 /** How a drawing is laid out: in layers, its direction given or (`auto`) right on a wide stage and down
  *  on an upright one; or `cards`, its nodes tiled to fill the stage, each opening into those it holds. */
 export type Layout = "right" | "down" | "auto" | "cards";
@@ -41,10 +47,10 @@ const HUING: Hues[] = ["group", "card", "none"];
  *  `body`, Markdown, is its content beside the drawing, or in place of one. */
 /** `focus`: what the camera fits as the slide opens, and for builds naming no focus of their own. */
 export type Slide = Sketch & {
-  title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues;
+  title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues; transition: Transition;
 };
 /** `legend`: what the deck's colours mean, a row each (a name, and its `colour` or `hue`). */
-export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[] };
+export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
 export type Row = { name: string; colour?: number; hue?: number };
 
 // The shapes decks named before the vocabulary (`kind`), as a role and icon
@@ -84,10 +90,13 @@ export function check(parsed: unknown): Deck {
   const problems: string[] = [];
   const raw = object(parsed);
   const drawing = sketch(raw, "drawing", problems);
-  const style = { hues: one(raw.hues, HUING, "hues", problems) ?? "group" };
+  const style = {
+    hues: one(raw.hues, HUING, "hues", problems) ?? "group", transition: one(raw.transition, TRANSITIONS, "transition", problems) ?? "morph",
+  };
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),
     pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
+    transition: style.transition,
     drawing,
     slides: list(raw.slides).map((s, i) => slide(object(s), drawing, style, `slides[${i}]`, problems)),
     legend: list(raw.legend).map((r, i) => {
@@ -104,7 +113,7 @@ export function check(parsed: unknown): Deck {
 
 /** One slide, its ids checked: builds naming its items; nodes it uses naming the deck's, and its
  *  own nodes given beside them. */
-function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues">, at: string, problems: string[]): Slide {
+function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition">, at: string, problems: string[]): Slide {
   const use = raw.use !== undefined;
   const named = raw.use === "all" ? [] : list(raw.use).map(String);
   const used = raw.use === "all" ? deck.nodes : deck.nodes.filter((n) => named.includes(n.id));
@@ -119,10 +128,14 @@ function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues">, at: string, p
   const nodes = [...used, ...own.nodes];
   const edges = [...deck.edges.filter((e) => kept.has(e.from) && kept.has(e.to)), ...own.edges];
   const items = new Set([...nodes, ...edges].map((item) => item.id));
-  const builds = list(raw.builds).map((b) => {
+  const transition = one(raw.transition, TRANSITIONS, `${at}.transition`, problems) ?? style.transition;
+  const builds = list(raw.builds).map((b, i) => {
     const build = object(b);
     const ids = (k: string) => list(build[k]).map(String);
-    return { show: ids("show"), mark: ids("mark"), focus: ids("focus"), text: string(build.text, "", problems) };
+    return {
+      show: ids("show"), mark: ids("mark"), focus: ids("focus"), text: string(build.text, "", problems),
+      transition: one(build.transition, TRANSITIONS, `${at}.builds[${i}].transition`, problems) ?? transition,
+    };
   });
   const focus = list(raw.focus).map(String);
   for (const id of focus) if (!items.has(id)) problems.push(`${at}.focus: no item "${id}"`);
@@ -134,7 +147,7 @@ function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues">, at: string, p
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
     body: string(raw.body, "", problems),
     layout: own.layout, use, nodes, edges, builds, focus,
-    hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues,
+    hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues, transition,
   };
 }
 

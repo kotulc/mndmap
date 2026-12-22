@@ -12,7 +12,7 @@ const ZOOM = 880;
 const HOP = 640;
 
 // The looks a frame gives a card (src/lights.ts)
-const LOOKS = ["mm-hidden", "mm-marked", "mm-unlit", "mm-past"];
+const LOOKS = ["mm-hidden", "mm-marked", "mm-unlit", "mm-past", "mm-in-shift", "mm-in-zoom", "mm-in-none"];
 
 
 /** The cards of a tree drawn in `host`, which they fill: `show` opens one's scene (at once when

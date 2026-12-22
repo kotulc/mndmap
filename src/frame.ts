@@ -6,9 +6,10 @@ import type { Build } from "./deck";
 export type Place = { slide: number; step: number };
 /** What a frame shows and marks; the camera fits `focus`, but holds while `need`, when any, is in view.
  *  `lit`: what this build shows or marks (the rest dims while any is lit); `past`: what the slide's
- *  earlier builds did. */
+ *  earlier builds did; `enter`: how each item a build shows comes in, where not by fading. */
 export type Frame = {
   shown: Set<string>; marked: Set<string>; lit: Set<string>; past: Set<string>; focus: string[]; need: string[]; text: string;
+  enter: Map<string, string>;
 };
 
 
@@ -40,7 +41,9 @@ export function frame(slide: Steps, step: number): Frame {
   };
   const lit = new Set(build ? did(build) : []);
   const past = new Set(slide.builds.slice(0, Math.max(0, step - 1)).flatMap(did));
-  return { shown, marked: new Set(build?.mark), lit, past, focus, need, text: build?.text || (step ? "" : slide.text) };
+  const enter = new Map(slide.builds.flatMap((b) => b.transition === "shift" || b.transition === "zoom" || b.transition === "none"
+    ? b.show.map((id) => [id, b.transition!] as [string, string]) : []));
+  return { shown, marked: new Set(build?.mark), lit, past, focus, need, text: build?.text || (step ? "" : slide.text), enter };
 }
 
 

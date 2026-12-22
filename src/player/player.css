@@ -523,6 +523,26 @@
   from { opacity: 0; transform: translateY(6px); }
 }
 
+/* How a slide comes in (docs/format.md, `transition`): `morph` keeps each part's own (a drawing's
+   shared items glide, text and cards rise); the rest take the slide's, from the side it is
+   moving to (`--mm-way`: 1 forward, -1 back) */
+.mm-stage .mm-enter-fade { animation: mm-fade-in .5s ease; }
+.mm-stage .mm-enter-shift { animation: mm-shift .55s cubic-bezier(.2, .8, .2, 1); }
+.mm-stage .mm-enter-zoom { animation: mm-zoom .5s cubic-bezier(.2, .8, .2, 1); }
+.mm-stage .mm-enter-none, .mm-enter-none :is(.react-flow__node, .react-flow__edge) { animation: none; }
+@keyframes mm-shift { from { opacity: 0; transform: translateX(calc(var(--mm-way, 1) * 6%)); } }
+@keyframes mm-zoom { from { opacity: 0; transform: scale(.94); } }
+
+/* How what a step shows comes in, where not by fading: shifted in, grown in, or at once */
+:is(.mm-player, .mm-motion) .react-flow__node:is(.mm-in-shift, .mm-in-zoom) .mm-card { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+:is(.mm-player, .mm-motion) .react-flow__node.mm-hidden.mm-in-shift .mm-card { transform: translateX(24px); }
+:is(.mm-player, .mm-motion) .react-flow__node.mm-hidden.mm-in-zoom .mm-card { transform: scale(.9); }
+:is(.mm-player, .mm-motion) :is(.react-flow__node, .react-flow__edge).mm-in-none { transition: none; }
+.mm-cards :is(.mm-cell, .mm-group):is(.mm-in-shift, .mm-in-zoom) { transition: opacity .45s ease, transform .5s cubic-bezier(.2, .8, .2, 1), border-color .2s, background .2s, box-shadow .3s; }
+.mm-cards .mm-hidden.mm-in-shift { transform: translateX(24px); }
+.mm-cards .mm-hidden.mm-in-zoom { transform: scale(.9); }
+.mm-cards .mm-in-none { transition: none; }
+
 /* A slide of cards, after mndsite's cards view: scenes of tiles, one shown at a time (src/cards/) */
 
 .mm-cards {

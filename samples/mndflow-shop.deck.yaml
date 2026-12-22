@@ -1,5 +1,7 @@
 title: Tour the shop
 pace: 1.7
+# Stops on the one drawing glide between each other; the order's own drawing grows in
+transition: morph
 
 # One drawing, as mndflow hands it over: each stop draws part of it, Shop and Back office opening
 # into their parts
@@ -77,6 +79,7 @@ slides:
   # mndflow's `show`: the stop opens another diagram, so this slide has its own drawing
   - title: The saga, in order
     text: The same checkout as messages between the parts, one turn at a time.
+    transition: zoom
     layout: down
     nodes:
       - { id: customer, label: Customer, kind: actor }
@@ -96,6 +99,7 @@ slides:
       - show: [gateway->storefront, storefront->payments]
         mark: [storefront->payments]
         text: The storefront starts the saga and asks for the charge.
-      - show: [payments->confirm]
+      - show: [confirm, payments->confirm]
+        transition: shift
         mark: [confirm]
         text: The storefront confirms the order once stock is reserved.

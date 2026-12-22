@@ -15,7 +15,7 @@
  *  | Enter | on a card: closer (opened, on a slide of cards), or back | full screen at the picked slide |
  *  | Esc Backspace | out one level: back from a card, else the overview, at this slide | | */
 import { ReactFlowProvider } from "@xyflow/react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { line, opened, ROOT, tree } from "../cards/tree";
 import type { Deck } from "../deck";
@@ -85,6 +85,11 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const [playing, setPlaying] = useState(!!run);
   const [still, setStill] = useState(false);
   const slide = deck.slides[at.slide]!;
+  // How the slide comes in, and from which side: forward from the right, back from the left
+  const last = useRef(at.slide);
+  useEffect(() => { last.current = at.slide; }, [at.slide]);
+  const entry = { className: `mm-enter-${slide.transition}`, style: { "--mm-way": at.slide < last.current ? -1 : 1 } as CSSProperties };
+  const morph = slide.transition === "morph";
   const now = frame(slide, at.step);
 
   // The card the reader looks at closely, until the next move; picked again, or the ground, back
@@ -249,10 +254,10 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const stage = <div className="mm-full" onPointerDown={down} onPointerUp={up}
     onPointerCancel={() => { touched.current = undefined; }}>
     <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
-      {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
-      {of && <Cards key={at.slide} slide={slide} of={of} frame={now} still={still} open={open} onOpen={enter}
+      {told && <div key={at.slide} {...entry} className={`mm-slide-body ${entry.className}`} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
+      {of && <Cards key={at.slide} entry={entry} slide={slide} of={of} frame={now} still={still} open={open} onOpen={enter}
         onOut={() => { if (open !== ROOT) back(); }} onPick={setCard} />}
-      {!of && slide.nodes.length > 0 && <div className="mm-flow">
+      {!of && slide.nodes.length > 0 && <div key={morph ? "flow" : at.slide} {...entry} className={`mm-flow ${entry.className}`}>
         <ReactFlowProvider>
           <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} near={near} onNear={onNear} />
         </ReactFlowProvider>
