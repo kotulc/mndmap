@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { Deck } from "../deck";
 import { markdown } from "../markdown";
 import { whole } from "../still";
+import { Legend } from "./Legend";
 
 
 export type Layout = "grid" | "stack";
@@ -92,6 +93,7 @@ function Panel({ deck, pick, onPick, onOpen, art }: PanelProps) {
         {slide.text && <p className="mm-lead">{slide.text}</p>}
         {body && <div className="mm-panel-body" dangerouslySetInnerHTML={{ __html: body }} />}
         {steps.length > 0 && <><h3>Steps</h3><ol className="mm-panel-steps">{steps.map((t, i) => <li key={i}>{t}</li>)}</ol></>}
+        {deck.legend.length > 0 && <><h3>Key</h3><Legend rows={deck.legend} /></>}
         <div className="mm-panel-nav">
           <button disabled={pick === 0} onClick={() => onPick(pick - 1)} aria-label="Previous slide">←</button>
           <button className="mm-play" onClick={() => onOpen(pick)}>Play from here ▸</button>

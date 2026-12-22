@@ -131,3 +131,12 @@ tiles filling the stage, chips, opening by zoom, in the one look.
 - Every tile, box and chip carries `data-card="<id>"`: a host picks, links or tells cards by
   delegating its own events on `host`.
 - Styles come with `mndmap/style.css`; colours follow `--mnd-*`.
+
+## Colormaps
+
+mndmap re-exports `@mnd/glyphs`' colormaps, so a host takes one package: `resolve(map, { tags, kind,
+folder })` (the first rule, in the map's order, a card's paths match), `legend(map, used)`, `tag(value)`
+(a tag as all three tools write it: `Risk / Critical` is `risk/critical`), `under`, `problems`,
+`paint_of`, `hue_of`, `ID_HUES` and their types. A deck carries the result, not the map: a node's
+`colour` or `hue`, and the deck's `legend`. The types name `@mnd/glyphs`: a TypeScript host without it
+sees them as `any`.

@@ -9,7 +9,7 @@ import { markdown } from "../markdown";
 
 
 export type CardNode = Node<{
-  label: string; body: string; kind: string; icon: string; shape: Shape; hue?: number; holder: boolean; given: boolean;
+  label: string; body: string; kind: string; icon: string; shape: Shape; ink?: string; holder: boolean; given: boolean;
   down: boolean; size?: number;
 }, "card">;
 
@@ -18,8 +18,8 @@ export function Card({ data }: NodeProps<CardNode>) {
   const [into, out] = data.down ? [Position.Top, Position.Bottom] : [Position.Left, Position.Right];
   const html = useMemo(() => data.body && markdown(data.body), [data.body]);
   const kinds = ["mm-card", `mm-${data.shape}`, html && "mm-text-card", data.holder && "mm-holder", data.given && "mm-given",
-    data.hue !== undefined && "mm-hued"];
-  const style = { ...(data.hue !== undefined && { "--mm-hue": data.hue }), ...(data.size && { fontSize: data.size }) } as CSSProperties;
+    data.ink && "mm-hued"];
+  const style = { ...(data.ink && { "--mm-id": data.ink }), ...(data.size && { fontSize: data.size }) } as CSSProperties;
   return (
     <div className={kinds.filter(Boolean).join(" ")} style={style}>
       <Handle type="target" position={into} isConnectable={false} />

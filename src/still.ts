@@ -4,7 +4,7 @@
 import { curveBasis, curveLinear, line } from "d3-shape";
 import type { Node, Sketch, Slide } from "./deck";
 import { frame } from "./frame";
-import { dashes, GRID, head, icon, marker, shape, tint, WEIGHT } from "./glyphs";
+import { dashes, GRID, head, icon, ink, marker, shape, tint, WEIGHT } from "./glyphs";
 import { depthwise, place, SMALL, type Box, type Point } from "./layout";
 import { cards } from "./cards/still";
 import { escape, markdown, xhtml } from "./markdown";
@@ -49,8 +49,8 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
   const markers = [...ends].map((h) => head(h)).filter((h) => !!h).map((h) => marker(`${name}-${h.name}`, h, LINE));
   const edges = lines.map((e) => {
     const route = routes.get(e.id)!;
-    const colour = marked.has(e.id) ? ACCENT : e.hue === undefined ? LINE : tint(e.hue).stroke;
-    const stroke = `stroke:${colour};stroke-width:${marked.has(e.id) ? 2.5 : 1.5}${e.hue === undefined && !marked.has(e.id) ? ";stroke-opacity:.55" : ""}`;
+    const colour = marked.has(e.id) ? ACCENT : ink(e) ?? LINE;
+    const stroke = `stroke:${colour};stroke-width:${marked.has(e.id) ? 2.5 : 1.5}${!ink(e) && !marked.has(e.id) ? ";stroke-opacity:.55" : ""}`;
     const dash = dashes(e.dash) ? `;stroke-dasharray:${dashes(e.dash)}` : "";
     const at = (h: string, side: string) => head(h) ? ` marker-${side}="url(#${name}-${h})"` : "";
     return `<path d="${(route.given ? exact : smooth)(route.points)}" style="fill:none;${stroke}${dash}"`
@@ -89,7 +89,7 @@ function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
   const form = shape(n);
   const radius = form === "actor" ? Math.min(b.h / 2, 32) : 6;
   const dash = form === "note" ? "stroke-dasharray:5 4;" : "";
-  const hued = n.hue === undefined ? undefined : tint(n.hue);
+  const hued = tint(n);
   const own = hued?.stroke ?? STROKE;
   const plain = form === "block";
   const ring = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${plain ? LINE : own};stroke-width:1`;

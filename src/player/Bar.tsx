@@ -1,7 +1,10 @@
 /** The player's bar: the deck's title (editable when the host takes a new one) and the host's own
  *  tools; then the way back from where the reader is, the place in the deck, and the views to switch
- *  between (the overview's grid and stack, and full screen), as icons. One line, or two with tools. */
+ *  between (the overview's grid and stack, and full screen), as icons; in full screen, the deck's key
+ *  when it has one. One line, or two with tools. */
 import type { KeyboardEvent, ReactNode } from "react";
+import type { Row } from "../deck";
+import { Legend } from "./Legend";
 import type { Layout } from "./Overview";
 import { Title } from "./Title";
 
@@ -18,6 +21,8 @@ export type BarProps = {
   seen: Seen;
   /** No room for a stack: it is not offered. */
   tight: boolean;
+  /** The deck's legend: a key to open in full screen (the overview's panel shows it). */
+  legend: Row[];
   tools?: ReactNode;
   onSee: (to: Seen) => void;
   onTitle?: (title: string) => void;
@@ -35,7 +40,7 @@ const VIEWS: [Seen, string, JSX.Element][] = [
 ];
 
 
-export function Bar({ title, place, trail, seen, tight, tools, onSee, onTitle, onDone }: BarProps) {
+export function Bar({ title, place, trail, seen, tight, legend, tools, onSee, onTitle, onDone }: BarProps) {
   // Enter and Space press the bar's own buttons, before they are the player's
   const press = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); };
   return (
@@ -47,6 +52,10 @@ export function Bar({ title, place, trail, seen, tight, tools, onSee, onTitle, o
           : <span key={i} aria-current="location">{label}</span>)}
       </nav>
       <span className="mm-place">{place}</span>
+      {seen === "full" && legend.length > 0 && <details className="mm-key">
+        <summary title="What the colours mean">Key</summary>
+        <Legend rows={legend} />
+      </details>}
       <span className="mm-views" role="group" aria-label="View">
         {VIEWS.filter(([to]) => !tight || to !== "stack").map(([to, label, icon]) => (
           <button key={to} type="button" aria-pressed={seen === to} aria-label={label} title={label} onClick={() => onSee(to)}>

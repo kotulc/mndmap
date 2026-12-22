@@ -7,7 +7,7 @@ import { Position, ReactFlow, useStore, type NodeHandle } from "@xyflow/react";
 import { useId, useMemo, useRef } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
-import { dashes, head, icon, marker, shape, tint } from "../glyphs";
+import { dashes, head, icon, ink, marker, shape } from "../glyphs";
 import { depthwise, direction, place, type Box } from "../layout";
 import { lights } from "../lights";
 import { useCamera } from "./camera";
@@ -75,7 +75,7 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
       // A holder sits under the edges, so the lines between what it holds show
       ...(holders.has(id) && { zIndex: -1 }),
       data: {
-        label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), hue: n.hue, holder: holders.has(id),
+        label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), ink: ink(n), holder: holders.has(id),
         given: !!(n.w && n.h), down: direction(slide, upright) === "down", size: n.size,
       },
     };
@@ -87,13 +87,14 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
     ...[...leaving].map(([id, box]) => card(id, box, "mm-leaving"))];
   // Edges: each along its route, bent to where its ends are drawn now
   const ends = (e: Edge, boxes: Map<string, Box>): [Box, Box] => [boxes.get(e.from)!, boxes.get(e.to)!];
-  // A head wears its line's colour: the accent when marked, else its hue's, else the line's
-  const paint = (e: Edge) => frame.marked.has(e.id) ? "on" : e.hue !== undefined ? `h${e.hue}` : "line";
+  // A head wears its line's colour: the accent when marked, else its own, else the line's
+  const own = (e: Edge) => e.colour ? `c${e.colour}` : `h${e.hue}`;
+  const paint = (e: Edge) => frame.marked.has(e.id) ? "on" : ink(e) ? own(e) : "line";
   const end = (e: Edge, name: string) => head(name) && `${ids}-${name}-${paint(e)}`;
   const edges: LineEdge[] = slide.edges.map((e) => ({
     id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id),
     markerStart: end(e, e.heads[0]), markerEnd: end(e, e.heads[1]),
-    style: { strokeDasharray: dashes(e.dash), ...(e.hue !== undefined && { stroke: tint(e.hue).stroke, strokeOpacity: 1 }) },
+    style: { strokeDasharray: dashes(e.dash), ...(ink(e) && { stroke: ink(e), strokeOpacity: 1 }) },
     data: {
       ...(drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!),
       now: !still && !!looks.get(e.id)?.now, flow: e.flow,
@@ -102,7 +103,7 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
 
   // Each head the slide's edges draw, as a marker in each colour its edges need
   const colours: Record<string, string> = { line: "var(--mm-line)", on: "var(--mm-accent)" };
-  for (const e of slide.edges) if (e.hue !== undefined) colours[`h${e.hue}`] = tint(e.hue).stroke;
+  for (const e of slide.edges) if (ink(e)) colours[own(e)] = ink(e)!;
   const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
   const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");
 

@@ -1,6 +1,6 @@
 {
   "name": "mndmap",
-  "version": "0.4.0-unify.29",
+  "version": "0.4.0-unify.30",
   "description": "Presentations that move: slide decks of drawings, played with motion, from a text file.",
   "type": "module",
   "exports": {
@@ -47,7 +47,7 @@
     "marked": "^15.0.12"
   },
   "devDependencies": {
-    "@mnd/glyphs": "file:vendor/mnd-glyphs-0.2.0.tgz",
+    "@mnd/glyphs": "file:vendor/mnd-glyphs-0.3.0.tgz",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/d3-shape": "^3.2.0",
     "@types/js-yaml": "^4.0.9",

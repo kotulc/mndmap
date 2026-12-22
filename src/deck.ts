@@ -5,12 +5,12 @@ import { load } from "js-yaml";
 
 
 /** `role`: its key in mndflow's vocabulary (`@mnd/glyphs`), giving its shape and default icon; `kind`:
- *  the word it shows; `icon`: a vocabulary icon in place of the role's; `hue`: its colour's hue (0–360);
+ *  the word it shows; `icon`: a vocabulary icon in place of the role's; `colour`: its identity (1–8, the theme's), or `hue`: its colour's hue (0–360);
  *  `parent`: the node holding it; `body`: Markdown under the label, making it a card of text; `w`,
  *  `h`: its size, given (as a generated deck gives it) in place of the one estimated from its text;
  *  `size`: its label's size in px. */
 export type Node = {
-  id: string; label: string; body: string; role: string; kind: string; icon?: string; hue?: number; parent?: string;
+  id: string; label: string; body: string; role: string; kind: string; icon?: string; colour?: number; hue?: number; parent?: string;
   at?: [number, number]; w?: number; h?: number; size?: number;
 };
 
@@ -19,7 +19,7 @@ export type Node = {
  *  `dash`: dashed or dotted; `flow`: a dataflow, a datum travels it when its build plays; `points`: its line, given end to end (with its nodes' `at`), and
  *  `label_at` its label's place. */
 export type Edge = {
-  id: string; from: string; to: string; label: string; type: string; heads: [string, string]; dash?: Dash; hue?: number; flow?: boolean;
+  id: string; from: string; to: string; label: string; type: string; heads: [string, string]; dash?: Dash; colour?: number; hue?: number; flow?: boolean;
   points?: [number, number][]; label_at?: [number, number];
 };
 export type Dash = "dashed" | "dotted";
@@ -42,7 +42,9 @@ const HUING: Hues[] = ["group", "card", "none"];
 export type Slide = Sketch & {
   title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues;
 };
-export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[] };
+/** `legend`: what the deck's colours mean, a row each (a name, and its `colour` or `hue`). */
+export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[] };
+export type Row = { name: string; colour?: number; hue?: number };
 
 // The shapes decks named before the vocabulary (`kind`), as a role and icon
 const SHAPES: Record<string, { role: string; icon?: string }> = {
@@ -87,6 +89,11 @@ export function check(parsed: unknown): Deck {
     pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
     drawing,
     slides: list(raw.slides).map((s, i) => slide(object(s), drawing, style, `slides[${i}]`, problems)),
+    legend: list(raw.legend).map((r, i) => {
+      const row = object(r);
+      const at = `legend[${i}]`;
+      return { name: string(row.name, `${at}.name`, problems, true), ...paint(row, at, problems, true) };
+    }),
   };
   if (!deck.slides.length) problems.push("slides: a deck needs at least one slide");
   if (problems.length) throw new DeckError(problems);
@@ -147,7 +154,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const size = (k: "w" | "h" | "size") => typeof node[k] === "number" && node[k] > 0 ? { [k]: node[k] as number } : {};
     return {
       id, label: node.label === undefined ? id : string(node.label, "", problems), body: string(node.body, "", problems), role, kind,
-      ...(icon && { icon }), ...hue(node.hue), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
+      ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
       ...size("size"),
     };
   });
@@ -164,7 +171,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const heads = Array.isArray(edge.heads) && edge.heads.length === 2 ? edge.heads.map(String) as [string, string] : HEADS;
     const dash = edge.dash === "dashed" || edge.dash === "dotted" ? { dash: edge.dash as Dash } : {};
     return {
-      id, from, to, label, type: string(edge.type, "", problems), heads, ...dash, ...hue(edge.hue),
+      id, from, to, label, type: string(edge.type, "", problems), heads, ...dash, ...paint(edge, `${at}.edges[${i}]`, problems),
       ...(edge.flow === true && { flow: true }),
       ...(points.length > 1 && { points }), ...(place && { label_at: place }),
     };
@@ -203,9 +210,17 @@ function one<T extends string>(value: unknown, options: T[], at: string, problem
   return undefined;
 }
 
-/** A hue (0–360) as a key to spread; anything else as none. */
-function hue(value: unknown): { hue?: number } {
-  return typeof value === "number" && value >= 0 && value <= 360 ? { hue: value } : {};
+/** An item's colour as a key to spread: an identity `colour` (1–8) or a `hue` (0–360), never both;
+ *  a hue out of range as none, a colour out of range or both a problem, as is neither when `needed`. */
+function paint(raw: Raw, at: string, problems: string[], needed = false): { colour?: number; hue?: number } {
+  const { colour, hue } = raw;
+  if (colour !== undefined && hue !== undefined) problems.push(`${at}: colour or hue, not both`);
+  else if (colour !== undefined) {
+    if (Number.isInteger(colour) && (colour as number) >= 1 && (colour as number) <= 8) return { colour: colour as number };
+    problems.push(`${at}.colour: 1 to 8`);
+  } else if (typeof hue === "number" && hue >= 0 && hue <= 360) return { hue };
+  else if (needed) problems.push(`${at}: a colour or hue`);
+  return {};
 }
 
 /** A value as a point (`[x, y]`); anything else as none. */

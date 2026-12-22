@@ -1,6 +1,8 @@
 /** A slide of cards as a tree (docs/format.md, "Cards"): each card what it says and the cards it
  *  holds. Its nodes' `parent`s give the tree; the slide itself is the root, an entry without a name. */
+import { ID_HUES } from "@mnd/glyphs";
 import type { Node, Slide } from "../deck";
+import { ink } from "../glyphs";
 import { markdown } from "../markdown";
 
 
@@ -13,19 +15,17 @@ export type Tree = { root: string; entries: Map<string, Entry> };
 /** The root's id: no card has an empty one. */
 export const ROOT = "";
 
-// The identity hues given to top-level cards in turn (the suite's, else the same without its theme)
-const HUES = [210, 25, 290, 100, 165, 340, 250, 60];
 
 
-/** The tree of `slide`'s nodes, in their order. A card without a `hue` takes the next identity
+/** The tree of `slide`'s nodes, in their order. A card without a `colour` or `hue` takes the next identity
  *  among those beside it (every card, or only the top level's, by `hues`), else its holder's. */
 export function tree(slide: Pick<Slide, "nodes" | "hues">): Tree {
   const kids = (id?: string) => slide.nodes.filter((n) => n.parent === id);
   const entries = new Map<string, Entry>();
-  const turn = (i: number) => `var(--mnd-id-${i % HUES.length + 1}, oklch(.62 .14 ${HUES[i % HUES.length]}))`;
+  const turn = (i: number) => ink({ colour: i % ID_HUES.length + 1 });
   const add = (n: Node, parent: string, given?: string) => {
     const held = kids(n.id);
-    const colour = n.hue === undefined ? given : `oklch(.62 .12 ${n.hue})`;
+    const colour = ink(n) ?? given;
     entries.set(n.id, {
       id: n.id, title: n.label, said: n.body && markdown(n.body), parent, kids: held.map((k) => k.id), ...(colour && { colour }),
       tally: held.length ? `${held.length} card${held.length > 1 ? "s" : ""}` : "",

@@ -1,6 +1,6 @@
 /** mndflow's vocabulary (`@mnd/glyphs`) as mndmap draws it: a node's icon, shape and hue, and an
  *  edge's heads, shared by the stage and stills. mndmap keeps no vocabulary of its own. */
-import { GRID, HEAD_SHAPES, known, paths, role_icon, WEIGHT } from "@mnd/glyphs";
+import { GRID, HEAD_SHAPES, ID_HUES, known, paths, role_icon, WEIGHT } from "@mnd/glyphs";
 import type { Edge, Node } from "./deck";
 
 
@@ -24,9 +24,17 @@ export function shape(n: Node): Shape {
 }
 
 
-/** A hue's tint for a card's fill and its stroke, in either theme. */
-export function tint(hue: number): { fill: string; stroke: string } {
-  return { fill: `oklch(.62 .12 ${hue} / .16)`, stroke: `oklch(.62 .12 ${hue})` };
+/** An item's colour, a CSS colour: an identity `colour` (1–8, the theme's `--mnd-id-N`, else its
+ *  hue without the theme), else its `hue`; none when it has neither. */
+export function ink(p: { colour?: number; hue?: number }): string | undefined {
+  if (p.colour) return `var(--mnd-id-${p.colour}, oklch(.62 .14 ${ID_HUES[p.colour - 1]}))`;
+  return p.hue === undefined ? undefined : `oklch(.62 .12 ${p.hue})`;
+}
+
+/** An item's tint for a card's fill and its stroke, in either theme; none when it has no colour. */
+export function tint(p: { colour?: number; hue?: number }): { fill: string; stroke: string } | undefined {
+  const stroke = ink(p);
+  return stroke ? { fill: `color-mix(in oklch, ${stroke} 16%, transparent)`, stroke } : undefined;
 }
 
 
