@@ -192,7 +192,7 @@
 /* A legend: a swatch and a name a row */
 .mm-player ul.mm-legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--mm-ink); font-size: 13px; letter-spacing: 0; }
 .mm-legend li { display: flex; align-items: center; gap: 8px; }
-.mm-swatch { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.mm-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
 
 /* Full screen: the stage over the caption, a tray of at least a quarter of the height (as the
    overview's panel is) */

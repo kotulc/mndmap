@@ -46,10 +46,30 @@ export function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: 
     const x = Math.min(...fit.map((b) => b.x));
     const y = Math.min(...fit.map((b) => b.y));
     const bounds = { x, y, width: Math.max(...fit.map((b) => b.x + b.w)) - x, height: Math.max(...fit.map((b) => b.y + b.h)) - y };
+    const view = inside(getViewportForBounds(bounds, width, height, 0.1, near ? NEAR : ZOOM, PADDING), [...target.values()], width, height);
     // The first fit is at once: the stage opens (or zooms in) already framed
-    setViewport(getViewportForBounds(bounds, width, height, 0.1, near ? NEAR : ZOOM, PADDING), { duration: fitted.current ? ms : 0 });
+    setViewport(view, { duration: fitted.current ? ms : 0 });
     fitted.current = true;
     // `focus`, `need` and `near` are compared by their ids
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, key, width, height, ms, setViewport, getViewport]);
+}
+
+
+/** A view moved along each axis: the whole drawing centred where it fits the stage, else no room
+ *  shown past its edge. What it fitted stays in view, since that lies inside the drawing. */
+function inside(view: { x: number; y: number; zoom: number }, all: Box[], width: number, height: number) {
+  const { zoom } = view;
+  const pad = 20 * zoom;
+  const along = (at: number, low: number, high: number, room: number) => {
+    // The drawing's edges on screen, at this zoom, with a little ground round it
+    const [start, end] = [low * zoom - pad, high * zoom + pad];
+    return end - start <= room ? (room - start - end) / 2 : Math.min(-start, Math.max(room - end, at));
+  };
+  if (!all.length) return view;
+  return {
+    zoom,
+    x: along(view.x, Math.min(...all.map((b) => b.x)), Math.max(...all.map((b) => b.x + b.w)), width),
+    y: along(view.y, Math.min(...all.map((b) => b.y)), Math.max(...all.map((b) => b.y + b.h)), height),
+  };
 }
