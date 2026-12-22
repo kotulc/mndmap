@@ -1,12 +1,17 @@
 {
   "name": "mndmap",
-  "version": "0.4.0-unify.30",
+  "version": "0.4.0-unify.31",
   "description": "Presentations that move: slide decks of drawings, played with motion, from a text file.",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/lib/index.d.ts",
       "import": "./dist/lib/mndmap.js"
+    },
+    "./colormap": {
+      "types": "./dist/lib/colormap.d.ts",
+      "import": "./dist/lib/colormap.js",
+      "require": "./dist/lib/colormap.cjs"
     },
     "./style.css": "./dist/lib/style.css",
     "./theme.css": "./src/theme.css"
@@ -23,7 +28,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build --mode lib && tsc -p tsconfig.build.json",
+    "build": "vite build --mode lib && vite build --mode colormap && tsc -p tsconfig.build.json",
     "build:app": "vite build",
     "prepare": "npm run build",
     "preview": "vite preview --outDir dist/app",
