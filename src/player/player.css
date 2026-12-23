@@ -249,7 +249,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 }
 
 /* The slide left lies with the one coming in, each moving in its own layer */
-.mm-slides { overflow: hidden; }
+.mm-slides { overflow: hidden; container: mm-slides / size; }
 .mm-layer { grid-area: 1 / 1; }
 .mm-layer:has(> .mm-slide-body) { place-items: center; }
 .mm-gone { pointer-events: none; }
@@ -285,6 +285,8 @@ html:has(.mm-embed:modal) { overflow: hidden; }
     radial-gradient(farthest-side at 50% 100%, var(--mm-shade), transparent) bottom / 100% 14px no-repeat scroll;
 }
 
+/* Smaller on a short stage (a player in a page), so a slide's words fit before they scroll */
+.mm-slides .mm-slide-body { font-size: clamp(16px, 6cqh, 22px); }
 .mm-slide-body :first-child { margin-top: 0; }
 .mm-slide-body :last-child { margin-bottom: 0; }
 .mm-slide-body a { color: var(--mm-accent); }
@@ -1012,6 +1014,7 @@ div.mm-panel-art { grid-template-rows: minmax(0, 1fr); cursor: auto; }
   .mm-title { font-size: 22px; }
   .mm-text { font-size: 15px; }
   .mm-slide-body { padding: 0 20px; font-size: 18px; }
+  .mm-slides .mm-slide-body { font-size: clamp(15px, 5.6cqh, 18px); }
 }
 
 /* A short window (a phone on its side): the bar on one line without its trail, a smaller caption */
