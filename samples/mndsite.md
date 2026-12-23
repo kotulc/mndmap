@@ -2,7 +2,6 @@
 title: How mndsite builds a site
 description: From a folder of Markdown to a static site, in one pass.
 pace: 2
-transition: fade
 ---
 
 # How mndsite builds a site

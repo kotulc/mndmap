@@ -23,7 +23,7 @@ export type CaptionProps = {
 export function Caption({ title, text, slide, slides, step, steps, onBack, onNext, children }: CaptionProps) {
   return (
     <div className="mm-caption">
-      <h2 className="mm-title">{title}</h2>
+      <h2 className="mm-title" key={`title${slide}`}>{title}</h2>
       <p className="mm-text" key={`${slide}.${step}`} aria-live="polite">{text}</p>
       <div className="mm-steps">
         <button type="button" aria-label="Back" onClick={onBack}>‹</button>

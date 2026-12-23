@@ -22,10 +22,12 @@ export type OverviewProps = {
   tiles: RefObject<HTMLDivElement>;
   onPick: (slide: number) => void;
   onOpen: (slide: number) => void;
+  /** Full screen at the slide, playing on from it. */
+  onPlay: (slide: number) => void;
 };
 
 
-export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen }: OverviewProps) {
+export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen, onPlay }: OverviewProps) {
   // Each slide's art, drawn once per deck; the picked one's named for the zoom
   const arts = useMemo(() => deck.slides.map((s, i) => s.nodes.length
     ? whole(s, `${name}-${i}`, deck.drawing) : markdown(s.body)), [deck, name]);
@@ -33,11 +35,11 @@ export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen }: Ov
     <div className={deck.slides[i]!.nodes.length ? "mm-art" : "mm-art mm-art-text"}
       style={zoom ? { viewTransitionName: `${name}-zoom` } : undefined} dangerouslySetInnerHTML={{ __html: arts[i]! }} />
   );
-  // In a stack, the picked slide large: its drawing, which plays it, or its body as the stage shows it
+  // In a stack, the picked slide large: its drawing, which opens it, or its body as the stage shows it
   const picked = deck.slides[pick]!;
   const large = layout === "stack";
   const stage = !large ? undefined
-    : picked.nodes.length ? <button className="mm-panel-art" key={pick} onClick={() => onOpen(pick)} title="Play (Enter)">{art(pick, true)}</button>
+    : picked.nodes.length ? <button className="mm-panel-art" key={pick} onClick={() => onOpen(pick)} title="Full screen (Enter)">{art(pick, true)}</button>
     : <div className="mm-panel-art" key={pick}><div className="mm-slide-body" style={{ viewTransitionName: `${name}-zoom` }}
       dangerouslySetInnerHTML={{ __html: arts[pick]! }} /></div>;
 
@@ -69,17 +71,17 @@ export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen }: Ov
           </button>
         ))}
       </div>
-      <Panel deck={deck} pick={pick} onPick={onPick} onOpen={onOpen} art={stage} />
+      <Panel deck={deck} pick={pick} onPick={onPick} onPlay={onPlay} art={stage} />
     </div>
   );
 }
 
 
-type PanelProps = Pick<OverviewProps, "deck" | "pick" | "onPick" | "onOpen"> & { art?: JSX.Element };
+type PanelProps = Pick<OverviewProps, "deck" | "pick" | "onPick" | "onPlay"> & { art?: JSX.Element };
 
 /** The picked slide told: its art drawn large (in a stack), its line, its body (unless that is its
  *  art) and its steps; then the slides beside it. */
-function Panel({ deck, pick, onPick, onOpen, art }: PanelProps) {
+function Panel({ deck, pick, onPick, onPlay, art }: PanelProps) {
   const slide = deck.slides[pick]!;
   const steps = slide.builds.map((b) => b.text).filter(Boolean);
   const shown = !!art && !slide.nodes.length;
@@ -96,7 +98,7 @@ function Panel({ deck, pick, onPick, onOpen, art }: PanelProps) {
         {deck.legend.length > 0 && <><h3>Key</h3><Legend rows={deck.legend} /></>}
         <div className="mm-panel-nav">
           <button disabled={pick === 0} onClick={() => onPick(pick - 1)} aria-label="Previous slide">←</button>
-          <button className="mm-play" onClick={() => onOpen(pick)}>Play from here ▸</button>
+          <button className="mm-play" onClick={() => onPlay(pick)}>Play from here ▸</button>
           <button disabled={pick === deck.slides.length - 1} onClick={() => onPick(pick + 1)} aria-label="Next slide">→</button>
         </div>
       </div>

@@ -22,12 +22,15 @@ export function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: 
   const { getViewport, setViewport } = useReactFlow();
   const width = useStore((s) => s.width);
   const height = useStore((s) => s.height);
+  // A viewport set before the stage's own zoom exists is lost
+  const ready = useStore((s) => !!s.panZoom);
   const key = `${focus.join(" ")}|${need.join(" ")}|${near ?? ""}`;
   const was = useRef(near);
   const last = useRef(target);
   const fitted = useRef(false);
   const sized = useRef("");
   useEffect(() => {
+    if (!ready) return;
     // Only within one drawing on a stage of one size: a new drawing, or a resized stage (a caption
     // growing a line), is always fitted
     const size = `${width}x${height}`;
@@ -52,7 +55,7 @@ export function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: 
     fitted.current = true;
     // `focus`, `need` and `near` are compared by their ids
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, key, width, height, ms, setViewport, getViewport]);
+  }, [target, key, width, height, ms, ready, setViewport, getViewport]);
 }
 
 

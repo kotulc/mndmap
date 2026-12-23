@@ -2,7 +2,6 @@
 title: Three tools, one look
 description: What mndmap, mndflow and mndsite each do, told as cards.
 pace: 4
-transition: shift
 ---
 
 # Three tools, one look

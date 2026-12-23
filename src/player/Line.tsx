@@ -1,13 +1,14 @@
 /** An edge as the stage draws it: a smooth line along its route, its label where the route keeps
  *  room for it. While its ends move, the route bends with them. */
-import { BaseEdge, type Edge, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeText, type Edge, type EdgeProps } from "@xyflow/react";
 import { curveBasis, curveLinear, line } from "d3-shape";
 import { useEffect, useRef } from "react";
 import { centre, type Box, type Point, type Route } from "../layout";
 
 
-/** `now`: lit by the build playing, so drawn in over itself; `flow`: a datum travels it then. */
-export type LineEdge = Edge<Route & { now?: boolean; flow?: boolean }, "line">;
+/** `now`: lit by the build playing, so drawn in over itself, to its heads in the lit colour
+ *  (`litStart`, `litEnd`: markers); `flow`: a datum travels it then. */
+export type LineEdge = Edge<Route & { now?: boolean; flow?: boolean; litStart?: string; litEnd?: string }, "line">;
 
 // How long a lit line takes to draw in, and its datum to travel it, in seconds
 const DRAW = 1;
@@ -18,21 +19,25 @@ const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
 
 
 export function Line({ id, data, label, style, markerStart, markerEnd }: EdgeProps<LineEdge>) {
-  const { points, label: at, given, now, flow } = data!;
+  const { points, label: at, given, now, flow, litStart, litEnd } = data!;
   const path = (given ? exact : smooth)(points) ?? "";
   return (<>
-    <BaseEdge id={id} path={path} label={label} labelX={at.x} labelY={at.y} style={style}
-      markerStart={markerStart} markerEnd={markerEnd} />
-    {now && <LitLine path={path} flow={flow} />}
+    <BaseEdge id={id} path={path} style={style} markerStart={markerStart} markerEnd={markerEnd} />
+    {now && <LitLine path={path} flow={flow} markerStart={litStart} markerEnd={litEnd} />}
+    {label && <EdgeText x={at.x} y={at.y} label={label} />}
   </>);
 }
 
 
 /** A line lit by the build playing, for any host's edge: drawn in over itself, a datum travelling
- *  it once when it is a dataflow (`flow`). Mount it when the line is lit (`Light.now`). */
-export function LitLine({ path, flow }: { path: string; flow?: boolean }) {
+ *  it once when it is a dataflow (`flow`), and its heads filled as it reaches them (`markerStart`,
+ *  `markerEnd`: the edge's markers in the lit colour, as `url(#id)`). Mount it when the line is lit
+ *  (`Light.now`). */
+export function LitLine({ path, flow, markerStart, markerEnd }: { path: string; flow?: boolean; markerStart?: string; markerEnd?: string }) {
   return (<>
     <path className="mm-now" d={path} pathLength={1} />
+    {markerStart && <path className="mm-now-head" d={path} markerStart={markerStart} />}
+    {markerEnd && <path className="mm-now-head mm-now-end" d={path} markerEnd={markerEnd} />}
     {flow && <Datum path={path} />}
   </>);
 }

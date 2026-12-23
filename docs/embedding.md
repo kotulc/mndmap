@@ -43,6 +43,7 @@ export default function Deck({ source }) {
 | `focus` | `false` | take the keyboard's focus on mount, as the standalone app does |
 | `slide`, `step`, `playing` | none | held by the host (slide and build from 0): each change moves the player there; the player still moves itself and reports it through `onMove`, so either side drives. A host keeping them should set them from `onMove` |
 | `bar` | `true` | show the bar (title, trail, place, views); a host with its own controls hides it |
+| `embed` | `false` | part of a page: the stage alone, no overview (`view` is ignored); **Present** opens it over the whole window with both views, and **Close** or Esc gives the page back at the slide reached |
 | `tools` | none | the host's own buttons, at the bar's top right; the trail, place and views then sit under a line, in the body (on a window under 500px high, all on one line) |
 | `onTitle` | none | makes the title editable, called with the new one; the host gives back a `deck` titled so |
 | `onMove` | none | called on every move with `{ slide, step, full, playing }` (slide and build from 0), so a host can follow along |
@@ -68,13 +69,17 @@ export default function Deck({ source }) {
   ↓, ↑, Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.
 - **Views**: full screen and the overview share the slide: the one picked in the overview opens
-  full screen (Enter, a double click, Play from here, the bar's icon), and Esc or Backspace goes back to it; the bar's trail (Overview / slide / card) goes back to any level. The
+  full screen (Enter, a double click, the bar's icon; Play from here also starts it playing), and Esc or Backspace goes back to it; the bar's trail (Overview / slide / card) goes back to any level. The
   overview, after mndsite's cards view, is a **stack** (a column of tiles beside the picked slide
   drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
   or upright), until the reader picks one of the bar's icons; under 600px always a grid, the stack not offered.
 - **Zoom**: full screen grows out of the picked slide's art and shrinks back into it, through a
   view transition (`document.startViewTransition`); without one, or for a reader who asks for less
   motion, it cuts. It adds `mm-zooming` to `<html>` while it runs.
+- **Playing**: Play from here, P, or the button by the steps, which pauses it too; at the end it plays
+  from the start. A deck with `pace: 0` has no button.
+- **Presented** (`embed`): a modal `<dialog>`, over whatever the page stacks or clips, holding the focus;
+  the page behind does not scroll. In the page, Esc is left to the page unless a card is open.
 - **Attribution**: React Flow's corner mark is hidden (`hideAttribution`); React Flow is MIT. A
   development build warns about it in the console once; production builds don't.
 - **Server rendering**: renders on a server (`renderToString`) without touching `window` or
@@ -103,7 +108,7 @@ leave the editor still, and opens the `Player` for a deck.
 | `frame(slide, step)`, `step(deck, at, by)` | what a place shows, marks and lights; the next place. `slide` is any `Steps`: ids (an edge's ends), builds, text, `focus` | anywhere |
 | `lights(frame, items)` | each node's and edge's class (`mm-hidden`, `mm-marked`, `mm-unlit`, `mm-past`; `mm-in-shift`, `mm-in-zoom` or `mm-in-none` on what a build with that `transition` shows) and whether a line is lit `now` | put `className` on the host's nodes and edges |
 | `follow(route, from, to)` | an edge's route carried along as its ends move | the host's edge points while nodes morph |
-| `LitLine({ path, flow })` | a lit line drawn in, a datum travelling a dataflow | inside the host's edge, when `now` |
+| `LitLine({ path, flow, markerStart, markerEnd })` | a lit line drawn in, a datum travelling a dataflow; its heads fill as it reaches them, given the edge's markers in the accent (`url(#id)`) | inside the host's edge, when `now` |
 
 - **Styles**: put `mm-motion` on an ancestor of React Flow's nodes (the element round the host's
   `<ReactFlow>`, or `<ReactFlow className>` itself); an edge's label or end words, rendered in

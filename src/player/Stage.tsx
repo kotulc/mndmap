@@ -4,7 +4,7 @@
  *  on the ground back out. Nothing is dragged; a pinch or a double tap on the ground zooms in (a
  *  drawing given wide stays readable on a phone), and the next step frames it again. */
 import { Position, ReactFlow, useStore, type NodeHandle } from "@xyflow/react";
-import { useId, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
 import { dashes, head, icon, ink, marker, shape } from "../glyphs";
@@ -58,7 +58,15 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
   const twice = slide.nodes.length > 0 && slide.nodes.every((n) => n.portrait?.at);
   const upright = twice ? height > width : scale(ways[1]!.boxes, width, height) > scale(ways[0]!.boxes, width, height) * BIAS;
   const { boxes: target, routes } = ways[upright ? 1 : 0]!;
-  const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
+  // Moves only once measured: the first size may turn the drawing, which is no move
+  const sized = useRef(false);
+  const { drawn, leaving } = useMorph(target, still || !sized.current ? 0 : MOVE);
+  useEffect(() => { sized.current = width > 0; }, [width]);
+  // The drawing left, while its nodes leave: its lines fade out with them
+  const here = { slide, target, routes };
+  const [trail, setTrail] = useState<{ now: typeof here; was?: typeof here }>({ now: here });
+  if (trail.now.slide !== slide) setTrail({ now: here, was: trail.now });
+  else if (trail.now.target !== target) setTrail({ ...trail, now: here });
   const items = useRef(new Map<string, Item>());
   for (const n of slide.nodes) items.current.set(n.id, n);
   const holders = new Set(slide.nodes.map((n) => n.parent));
@@ -90,21 +98,34 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
   // Edges: each along its route, bent to where its ends are drawn now
   const ends = (e: Edge, boxes: Map<string, Box>): [Box, Box] => [boxes.get(e.from)!, boxes.get(e.to)!];
   // A head wears its line's colour: the accent when marked, else its own, else the line's
+  // (a line being drawn in keeps its own under the lit one), softer once past
   const own = (e: Edge) => e.colour ? `c${e.colour}` : `h${e.hue}`;
-  const paint = (e: Edge) => frame.marked.has(e.id) ? "on" : ink(e) ? own(e) : "line";
-  const end = (e: Edge, name: string) => head(name) && `${ids}-${name}-${paint(e)}`;
+  const now = (e: Edge) => !still && !!looks.get(e.id)?.now;
+  const paint = (e: Edge) => frame.marked.has(e.id) && !now(e) ? "on" : ink(e) ? own(e) : state(e.id).includes("mm-past") ? "past" : "line";
+  const end = (name: string, colour: string) => head(name) && `${ids}-${name}-${colour}`;
+  const lit = (name: string) => head(name) && `url(#${ids}-${name}-on)`;
   const edges: LineEdge[] = slide.edges.map((e) => ({
     id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id),
-    markerStart: end(e, e.heads[0]), markerEnd: end(e, e.heads[1]),
+    markerStart: end(e.heads[0], paint(e)), markerEnd: end(e.heads[1], paint(e)),
     style: { strokeDasharray: dashes(e.dash), ...(ink(e) && { stroke: ink(e), strokeOpacity: 1 }) },
     data: {
       ...(drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!),
-      now: !still && !!looks.get(e.id)?.now, flow: e.flow,
+      now: now(e), flow: e.flow, litStart: lit(e.heads[0]), litEnd: lit(e.heads[1]),
     },
   }));
+  if (leaving.size && trail.was) {
+    const { was } = trail;
+    const boxes = new Map([...drawn, ...leaving]);
+    const kept = new Set(edges.map((e) => e.id));
+    for (const e of was.slide.edges) if (!kept.has(e.id) && boxes.has(e.from) && boxes.has(e.to)) edges.push({
+      id: e.id, type: "line", source: e.from, target: e.to, className: "mm-leaving",
+      style: { strokeDasharray: dashes(e.dash), ...(ink(e) && { stroke: ink(e) }) },
+      data: follow(was.routes.get(e.id)!, ends(e, was.target), ends(e, boxes)),
+    });
+  }
 
   // Each head the slide's edges draw, as a marker in each colour its edges need
-  const colours: Record<string, string> = { line: "var(--mm-line)", on: "var(--mm-accent)" };
+  const colours: Record<string, string> = { line: "var(--mm-line)", on: "var(--mm-accent)", past: "var(--mm-past)" };
   for (const e of slide.edges) if (ink(e)) colours[own(e)] = ink(e)!;
   const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
   const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");

@@ -1,7 +1,8 @@
 /** The player's bar: the deck's title (editable when the host takes a new one) and the host's own
  *  tools; then the way back from where the reader is, the place in the deck, and the views to switch
  *  between (the overview's grid and stack, and full screen), as icons; in full screen, the deck's key
- *  when it has one. One line, or two with tools. */
+ *  when it has one. A player in a page offers Present in place of the views, and presented over it, a
+ *  Close beside them. One line, or two with tools. */
 import type { KeyboardEvent, ReactNode } from "react";
 import type { Row } from "../deck";
 import { Legend } from "./Legend";
@@ -24,6 +25,11 @@ export type BarProps = {
   /** The deck's legend: a key to open in full screen (the overview's panel shows it). */
   legend: Row[];
   tools?: ReactNode;
+  /** Offer the views to switch between. */
+  views: boolean;
+  /** Open over the page, and give the page back. */
+  onPresent?: () => void;
+  onClose?: () => void;
   onSee: (to: Seen) => void;
   onTitle?: (title: string) => void;
   /** Gives the player its keys back. */
@@ -40,7 +46,7 @@ const VIEWS: [Seen, string, JSX.Element][] = [
 ];
 
 
-export function Bar({ title, place, trail, seen, tight, legend, tools, onSee, onTitle, onDone }: BarProps) {
+export function Bar({ title, place, trail, seen, tight, legend, tools, views, onPresent, onClose, onSee, onTitle, onDone }: BarProps) {
   // Enter and Space press the bar's own buttons, before they are the player's
   const press = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); };
   return (
@@ -57,11 +63,17 @@ export function Bar({ title, place, trail, seen, tight, legend, tools, onSee, on
           <summary title="What the colours mean">Key</summary>
           <Legend rows={legend} />
         </details>}
-        {VIEWS.filter(([to]) => !tight || to !== "stack").map(([to, label, icon]) => (
+        {views && VIEWS.filter(([to]) => !tight || to !== "stack").map(([to, label, icon]) => (
           <button key={to} type="button" aria-pressed={seen === to} aria-label={label} title={label} onClick={() => onSee(to)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>{icon}</svg>
           </button>
         ))}
+        {onPresent && <button type="button" className="mm-word-button" title="Open over the whole window" onClick={onPresent}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>{VIEWS[2]![2]}</svg>Present
+        </button>}
+        {onClose && <button type="button" className="mm-word-button" title="Back to the page (Esc)" onClick={onClose}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>Close
+        </button>}
       </span>
     </div>
   );

@@ -96,7 +96,7 @@ export function check(parsed: unknown): Deck {
   const raw = object(parsed);
   const drawing = sketch(raw, "drawing", problems);
   const style = {
-    hues: one(raw.hues, HUING, "hues", problems) ?? "group", transition: one(raw.transition, TRANSITIONS, "transition", problems) ?? "morph",
+    hues: one(raw.hues, HUING, "hues", problems) ?? "group", transition: one(raw.transition, TRANSITIONS, "transition", problems) ?? "shift",
   };
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),

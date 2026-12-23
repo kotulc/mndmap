@@ -1,7 +1,7 @@
 /** A slide of cards on the stage (docs/format.md, "Cards"): its cards tiled to fill it, one open at a
  *  time. A click on a card opens it; on the ground, or its ×, goes back out. The card picked by the
  *  keys is told by the host (`onPick`). */
-import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { table } from "../cards/table";
 import { words, type Tree } from "../cards/tree";
 import type { Slide } from "../deck";
@@ -20,15 +20,13 @@ export type CardsProps = {
   onOut: () => void;
   /** Called with the card picked, and with none when the pick goes. */
   onPick?: (id?: string) => void;
-  /** How the slide comes in: its class and the side it comes from (`--mm-way`). */
-  entry?: { className: string; style: CSSProperties };
 };
 
 // The most a card's brief says, in characters, cut at a word
 const BRIEF = 160;
 
 
-export function Cards({ slide, of, frame, still, open, onOpen, onOut, onPick, entry }: CardsProps) {
+export function Cards({ slide, of, frame, still, open, onOpen, onOut, onPick }: CardsProps) {
   const host = useRef<HTMLDivElement>(null);
   const cards = useRef<ReturnType<typeof table>>();
   const looks = useMemo(() => lights(frame, slide.nodes), [frame, slide]);
@@ -54,8 +52,7 @@ export function Cards({ slide, of, frame, still, open, onOpen, onOut, onPick, en
   };
   // The card with the focus is picked
   const focus = (e: { target: EventTarget }) => onPick?.((e.target as Element).closest<HTMLElement>("[data-card]")?.dataset.card);
-  return <div className={`mm-cards${open ? " mm-cards-in" : ""} ${entry?.className ?? ""}`} style={entry?.style} ref={host}
-    onClick={click} onFocus={focus} />;
+  return <div className={`mm-cards${open ? " mm-cards-in" : ""}`} ref={host} onClick={click} onFocus={focus} />;
 }
 
 
