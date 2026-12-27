@@ -9,15 +9,20 @@ export function useMorph(target: Map<string, Box>, ms: number) {
   const [drawn, setDrawn] = useState(target);
   const [leaving, setLeaving] = useState(new Map<string, Box>());
   const was = useRef(target);
+  // Read as a move starts: a change of pace alone moves nothing
+  const pace = useRef(ms);
+  pace.current = ms;
 
   useEffect(() => {
     const from = was.current;
+    if (from === target) return;
+    const ms = pace.current;
     setLeaving(new Map([...from].filter(([id]) => !target.has(id))));
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
       const t = ms ? ease(Math.min(1, (now - start) / ms)) : 1;
-      const next = new Map([...target].map(([id, to]) => [id, mix(from.get(id) ?? to, to, t)] as const));
+      const next = t < 1 ? new Map([...target].map(([id, to]) => [id, mix(from.get(id) ?? to, to, t)] as const)) : target;
       was.current = next;
       setDrawn(next);
       if (t < 1) frame = requestAnimationFrame(tick);
@@ -25,7 +30,7 @@ export function useMorph(target: Map<string, Box>, ms: number) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, ms]);
+  }, [target]);
 
   return { drawn, leaving };
 }

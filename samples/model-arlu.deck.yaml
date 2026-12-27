@@ -1,5 +1,7 @@
 title: The ARLU, one neuron on a budget
 pace: 2
+# Slides on the one model glide between each other; a drawing of its own fades in
+transition: morph
 
 # The model, laid out once; slides 2 and 3 each draw part of it
 nodes:
@@ -62,6 +64,7 @@ slides:
 
   - title: Timing sets the sign of learning
     text: A flash at the rhythm's positive half strengthens; at its negative half, weakens.
+    transition: fade
     layout: down
     nodes:
       - { id: pref, label: Temporal preference p(t) }
@@ -76,6 +79,7 @@ slides:
       - { from: down, to: weak }
     builds:
       - show: [up, pref->up, strong, up->strong]
+        transition: zoom
         mark: [strong]
       - show: [down, pref->down, weak, down->weak]
         mark: [weak]

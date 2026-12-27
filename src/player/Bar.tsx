@@ -1,9 +1,40 @@
-/** The player's bar: the deck's title, where the reader is, and the views to switch between (the
- *  overview's grid and stack, and full screen), as icons. */
+/** The player's bar: the deck's title (editable when the host takes a new one) and the host's own
+ *  tools; then the way back from where the reader is, the place in the deck, and the views to switch
+ *  between (the overview's grid and stack, and full screen), as icons; in full screen, the deck's key
+ *  when it has one. A player in a page offers Present in place of the views, and presented over it, a
+ *  Close beside them. One line, or two with tools. */
+import type { KeyboardEvent, ReactNode } from "react";
+import type { Row } from "../deck";
+import { Legend } from "./Legend";
 import type { Layout } from "./Overview";
+import { Title } from "./Title";
 
 
 export type Seen = "full" | Layout;
+
+/** A step on the way to where the reader is; `go` goes back to it, the last has none. */
+export type Crumb = { label: string; go?: () => void };
+
+export type BarProps = {
+  title: string;
+  place: string;
+  trail: Crumb[];
+  seen: Seen;
+  /** No room for a stack: it is not offered. */
+  tight: boolean;
+  /** The deck's legend: a key to open in full screen (the overview's panel shows it). */
+  legend: Row[];
+  tools?: ReactNode;
+  /** Offer the views to switch between. */
+  views: boolean;
+  /** Open over the page, and give the page back. */
+  onPresent?: () => void;
+  onClose?: () => void;
+  onSee: (to: Seen) => void;
+  onTitle?: (title: string) => void;
+  /** Gives the player its keys back. */
+  onDone: () => void;
+};
 
 // Each view's icon (16 by 16) and name
 const VIEWS: [Seen, string, JSX.Element][] = [
@@ -15,17 +46,34 @@ const VIEWS: [Seen, string, JSX.Element][] = [
 ];
 
 
-export function Bar({ title, place, seen, onSee }: { title: string; place: string; seen: Seen; onSee: (to: Seen) => void }) {
+export function Bar({ title, place, trail, seen, tight, legend, tools, views, onPresent, onClose, onSee, onTitle, onDone }: BarProps) {
+  // Enter and Space press the bar's own buttons, before they are the player's
+  const press = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); };
   return (
-    <div className="mm-bar">
-      <span className="mm-deck-title">{title}</span>
+    <div className={`mm-bar${tools ? " mm-two" : ""}`} onKeyDown={press}>
+      {onTitle ? <Title title={title} onTitle={onTitle} onDone={onDone} /> : <span className="mm-deck-title">{title}</span>}
+      {tools && <span className="mm-tools" onClick={onDone}>{tools}</span>}
+      <nav className="mm-trail" aria-label="Where you are">
+        {trail.map(({ label, go }, i) => go ? <button key={i} type="button" onClick={go}>{label}</button>
+          : <span key={i} aria-current="location">{label}</span>)}
+      </nav>
       <span className="mm-place">{place}</span>
       <span className="mm-views" role="group" aria-label="View">
-        {VIEWS.map(([to, label, icon]) => (
-          <button key={to} aria-pressed={seen === to} aria-label={label} title={label} onClick={() => onSee(to)}>
+        {seen === "full" && legend.length > 0 && <details className="mm-key">
+          <summary title="What the colours mean">Key</summary>
+          <Legend rows={legend} />
+        </details>}
+        {views && VIEWS.filter(([to]) => !tight || to !== "stack").map(([to, label, icon]) => (
+          <button key={to} type="button" aria-pressed={seen === to} aria-label={label} title={label} onClick={() => onSee(to)}>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>{icon}</svg>
           </button>
         ))}
+        {onPresent && <button type="button" className="mm-word-button" title="Open over the whole window" onClick={onPresent}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>{VIEWS[2]![2]}</svg>Present
+        </button>}
+        {onClose && <button type="button" className="mm-word-button" title="Back to the page (Esc)" onClick={onClose}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>Close
+        </button>}
       </span>
     </div>
   );

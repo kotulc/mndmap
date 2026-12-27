@@ -1,21 +1,27 @@
 /** A slide drawn on React Flow at one frame: its nodes moved into place from the last slide, items
  *  not yet built hidden, marks ringed, edges along their routes, and the camera eased to the frame's
- *  focus. The reader only
- *  watches: nothing is dragged, panned or picked. */
-import { getViewportForBounds, Position, ReactFlow, useReactFlow, useStore, type NodeHandle } from "@xyflow/react";
-import { useEffect, useId, useMemo, useRef } from "react";
+ *  focus (closer in on a phone: `close.ts`). Cards are targets, as mndsite's are: a click (or Enter) flies the camera to one, again or
+ *  on the ground back out. Nothing is dragged; a pinch or a double tap on the ground zooms in (a
+ *  drawing given wide stays readable on a phone), and the next step frames it again. */
+import { Position, ReactFlow, useStore, type NodeHandle } from "@xyflow/react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
-import { dashes, head, icon, marker, shape, tint } from "../glyphs";
-import { depthwise, place, type Box } from "../layout";
+import { dashes, head, icon, ink, marker, shape } from "../glyphs";
+import { depthwise, direction, place, type Box } from "../layout";
+import { lights } from "../lights";
+import { useCamera } from "./camera";
 import { Card, type CardNode } from "./Card";
+import { close } from "./close";
 import { follow, Line, type LineEdge } from "./Line";
 import { useMorph } from "./motion";
+import { useTouch } from "./touch";
 
 
-// How long a slide's move and the camera's take, and the room kept round what it fits
+// How long a slide's move and the camera's take
 const MOVE = 900;
-const PADDING = 0.18;
+// How much larger a drawing must draw down than right before it turns
+const BIAS = 1.1;
 
 const NODES = { card: Card };
 const EDGES = { line: Line };
@@ -28,26 +34,59 @@ const HANDLES = [
 const PRO = { hideAttribution: true };
 
 
-export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing: Sketch; frame: Frame; still: boolean }) {
-  const shared = useMemo(() => place(drawing), [drawing]);
-  const { boxes: target, routes } = useMemo(() => place(slide, shared), [slide, shared]);
-  const { drawn, leaving } = useMorph(target, still ? 0 : MOVE);
+export type StageProps = {
+  slide: Slide;
+  drawing: Sketch;
+  frame: Frame;
+  still: boolean;
+  /** The card the reader picked, and a pick (none: the ground). */
+  near?: string;
+  onNear: (id?: string) => void;
+};
+
+
+export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps) {
+  // A laid-out drawing (`auto`) runs whichever way draws it larger on this stage: down on a phone
+  // held up, else right
+  const width = useStore((s) => s.width);
+  const height = useStore((s) => s.height);
+  const ways = useMemo(() => [false, true].map((up) => {
+    const shared = place(drawing, undefined, up);
+    return { shared, ...place(slide, shared, up) };
+  }), [slide, drawing]);
+  // A drawing given twice is drawn upright on a stage taller than it is wide
+  const twice = slide.nodes.length > 0 && slide.nodes.every((n) => n.portrait?.at);
+  const upright = twice ? height > width : scale(ways[1]!.boxes, width, height) > scale(ways[0]!.boxes, width, height) * BIAS;
+  const { boxes: target, routes } = ways[upright ? 1 : 0]!;
+  // Moves only once measured: the first size may turn the drawing, which is no move
+  const sized = useRef(false);
+  const { drawn, leaving } = useMorph(target, still || !sized.current ? 0 : MOVE);
+  useEffect(() => { sized.current = width > 0; }, [width]);
+  // The drawing left, while its nodes leave: its lines fade out with them
+  const here = { slide, target, routes };
+  const [trail, setTrail] = useState<{ now: typeof here; was?: typeof here }>({ now: here });
+  if (trail.now.slide !== slide) setTrail({ now: here, was: trail.now });
+  else if (trail.now.target !== target) setTrail({ ...trail, now: here });
   const items = useRef(new Map<string, Item>());
   for (const n of slide.nodes) items.current.set(n.id, n);
   const holders = new Set(slide.nodes.map((n) => n.parent));
   const ids = `mm${useId().replace(/[^\w-]/g, "")}`;
 
-  // Nodes: those of the slide, then those leaving it, each wearing its state
-  const state = (id: string) => [frame.shown.has(id) ? "" : "mm-hidden", frame.marked.has(id) ? "mm-marked" : ""].join(" ");
+  // Each item's look in this frame (src/lights.ts)
+  const looks = useMemo(() => lights(frame, [...slide.nodes, ...slide.edges]), [frame, slide]);
+  const state = (id: string) => looks.get(id)?.className ?? "";
   const card = (id: string, box: Box, className: string): CardNode => {
     const n = items.current.get(id)!;
     return {
-      id, type: "card", position: { x: box.x, y: box.y }, className, width: box.w, height: box.h, handles: HANDLES,
+      id, type: "card", position: { x: box.x, y: box.y }, className: id === near ? `${className} mm-near` : className,
+      // A target only while it is drawn
+      focusable: frame.shown.has(id) && shape(n) !== "point", ariaLabel: n.label, ariaRole: "button",
+      width: box.w, height: box.h, handles: HANDLES,
       // A holder sits under the edges, so the lines between what it holds show
       ...(holders.has(id) && { zIndex: -1 }),
       data: {
-        label: n.label, body: n.body, kind: n.kind, icon: icon(n), shape: shape(n), hue: n.hue, holder: holders.has(id),
-        given: !!(n.w && n.h), down: slide.layout === "down",
+        label: n.label, body: n.body, kind: n.kind, status: n.status, icon: icon(n), shape: shape(n), ink: ink(n), holder: holders.has(id),
+        given: !!(n.w && n.h), down: direction(slide, upright) === "down", size: n.size,
       },
     };
   };
@@ -58,55 +97,57 @@ export function Stage({ slide, drawing, frame, still }: { slide: Slide; drawing:
     ...[...leaving].map(([id, box]) => card(id, box, "mm-leaving"))];
   // Edges: each along its route, bent to where its ends are drawn now
   const ends = (e: Edge, boxes: Map<string, Box>): [Box, Box] => [boxes.get(e.from)!, boxes.get(e.to)!];
+  // A head wears its line's colour: the accent when marked, else its own, else the line's
+  // (a line being drawn in keeps its own under the lit one), softer once past
+  const own = (e: Edge) => e.colour ? `c${e.colour}` : `h${e.hue}`;
+  const now = (e: Edge) => !still && !!looks.get(e.id)?.now;
+  const paint = (e: Edge) => frame.marked.has(e.id) && !now(e) ? "on" : ink(e) ? own(e) : state(e.id).includes("mm-past") ? "past" : "line";
+  const end = (name: string, colour: string) => head(name) && `${ids}-${name}-${colour}`;
+  const lit = (name: string) => head(name) && `url(#${ids}-${name}-on)`;
   const edges: LineEdge[] = slide.edges.map((e) => ({
     id: e.id, type: "line", source: e.from, target: e.to, label: e.label || undefined, className: state(e.id),
-    markerStart: head(e.heads[0]) && `${ids}-${e.heads[0]}`, markerEnd: head(e.heads[1]) && `${ids}-${e.heads[1]}`,
-    style: { strokeDasharray: dashes(e.dash), ...(e.hue !== undefined && { stroke: tint(e.hue).stroke, strokeOpacity: 1 }) },
-    data: drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!,
+    markerStart: end(e.heads[0], paint(e)), markerEnd: end(e.heads[1], paint(e)),
+    style: { strokeDasharray: dashes(e.dash), ...(ink(e) && { stroke: ink(e), strokeOpacity: 1 }) },
+    data: {
+      ...(drawn.has(e.from) && drawn.has(e.to) ? follow(routes.get(e.id)!, ends(e, target), ends(e, drawn)) : routes.get(e.id)!),
+      now: now(e), flow: e.flow, litStart: lit(e.heads[0]), litEnd: lit(e.heads[1]),
+    },
   }));
+  if (leaving.size && trail.was) {
+    const { was } = trail;
+    const boxes = new Map([...drawn, ...leaving]);
+    const kept = new Set(edges.map((e) => e.id));
+    for (const e of was.slide.edges) if (!kept.has(e.id) && boxes.has(e.from) && boxes.has(e.to)) edges.push({
+      id: e.id, type: "line", source: e.from, target: e.to, className: "mm-leaving",
+      style: { strokeDasharray: dashes(e.dash), ...(ink(e) && { stroke: ink(e) }) },
+      data: follow(was.routes.get(e.id)!, ends(e, was.target), ends(e, boxes)),
+    });
+  }
 
-  // Each head the slide's edges draw, as a marker
+  // Each head the slide's edges draw, as a marker in each colour its edges need
+  const colours: Record<string, string> = { line: "var(--mm-line)", on: "var(--mm-accent)", past: "var(--mm-past)" };
+  for (const e of slide.edges) if (ink(e)) colours[own(e)] = ink(e)!;
   const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
-  const markers = used.map((h) => marker(`${ids}-${h.name}`, h, "var(--mm-line)")).join("");
+  const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");
 
-  useCamera(target, frame, still ? 0 : MOVE);
-  return (<>
+  useCamera(target, close(slide, frame, target, width, height), still ? 0 : MOVE, near);
+  const touch = useTouch(".react-flow__node");
+  return (<div className={`mm-touch${near ? " mm-close" : ""}`} {...touch}>
     <svg className="mm-markers" aria-hidden><defs dangerouslySetInnerHTML={{ __html: markers }} /></svg>
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={NODES} edgeTypes={EDGES} nodesDraggable={false} nodesConnectable={false}
-      elementsSelectable={false} panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}
+      elementsSelectable={false} edgesFocusable={false} disableKeyboardA11y autoPanOnNodeFocus={false}
+      onNodeClick={(e, n) => { if (e.detail < 2) onNear(n.id); }} onPaneClick={() => onNear()} panOnDrag={false} zoomOnScroll={false}
+      zoomOnPinch={false} zoomOnDoubleClick={false}
       preventScrolling={false} minZoom={0.1} proOptions={PRO} />
-  </>);
+  </div>);
 }
 
 
-/** Ease the camera to fit the frame's focus, at its place in `target`, when either changes or the
- *  stage resizes; hold it instead while every node the frame needs is already in view. */
-function useCamera(target: Map<string, Box>, { focus, need }: Frame, ms: number) {
-  const { getViewport, setViewport } = useReactFlow();
-  const width = useStore((s) => s.width);
-  const height = useStore((s) => s.height);
-  const key = `${focus.join(" ")}|${need.join(" ")}`;
-  const last = useRef(target);
-  const fitted = useRef(false);
-  useEffect(() => {
-    // Only within one drawing: a new one is always fitted
-    const same = last.current === target;
-    last.current = target;
-    const boxes = (ids: string[]) => ids.map((id) => target.get(id)).filter((b): b is Box => !!b);
-    const fit = boxes(focus);
-    if (!fit.length || !width || !height) return;
-    const { x: vx, y: vy, zoom } = getViewport();
-    const seen = (b: Box) => b.x * zoom + vx >= 0 && b.y * zoom + vy >= 0
-      && (b.x + b.w) * zoom + vx <= width && (b.y + b.h) * zoom + vy <= height;
-    const held = boxes(need);
-    if (same && held.length && held.every(seen)) return;
-    const x = Math.min(...fit.map((b) => b.x));
-    const y = Math.min(...fit.map((b) => b.y));
-    const bounds = { x, y, width: Math.max(...fit.map((b) => b.x + b.w)) - x, height: Math.max(...fit.map((b) => b.y + b.h)) - y };
-    // The first fit is at once: the stage opens (or zooms in) already framed
-    setViewport(getViewportForBounds(bounds, width, height, 0.1, 1.6, PADDING), { duration: fitted.current ? ms : 0 });
-    fitted.current = true;
-    // `focus` and `need` are compared by their ids
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, key, width, height, ms, setViewport, getViewport]);
+/** The scale `boxes` fit a `width` by `height` stage at; 0 before the stage is measured. */
+function scale(boxes: Map<string, Box>, width: number, height: number): number {
+  const all = [...boxes.values()];
+  if (!all.length || !width || !height) return 0;
+  const w = Math.max(...all.map((b) => b.x + b.w)) - Math.min(...all.map((b) => b.x));
+  const h = Math.max(...all.map((b) => b.y + b.h)) - Math.min(...all.map((b) => b.y));
+  return Math.min(width / w, height / h);
 }

@@ -1,3 +1,7 @@
 node_modules/
 dist/
 *.tsbuildinfo
+/*.tgz
+site/assets/app/
+site/assets/samples/
+.mndsite/

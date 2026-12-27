@@ -1,8 +1,13 @@
+---
+title: Publish as pages
+description: Turn a deck into pages with pictures, from the command line
+---
+
 # Pages
 
 **A deck is published two ways: played (full screen, with motion, or as an overview) or read as a
 page.** A Markdown page is its own deck (docs/format.md): read, it is the page; played, its
-sections are slides. Agreed with the user, 2026-12-05; the shape may still move.
+sections are slides. The shape may still move.
 
 ## A page as a site reads it
 

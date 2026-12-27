@@ -17,7 +17,7 @@ export type Drawing = { boxes: Map<string, Box>; routes: Map<string, Route> };
 // A letter's width (labels at 20px) and a node's padding, height and least width, in pixels; an edge
 // label's letter (at 16px). Sized so a still read at article width keeps its text legible
 export const LETTER = 11.4;
-const PAD = 44;
+const PAD = 60;
 const HEIGHT = 64;
 const LEAST = 140;
 export const SMALL = 8.6;
@@ -29,9 +29,21 @@ const BODY_LINE = 22;
 const BODY_PAD = 18;
 
 
+/** The way a drawing runs: its own, else down on an `upright` stage and right on any other. */
+export function direction(sketch: Sketch, upright = false): "right" | "down" {
+  if (sketch.layout === "down" || sketch.layout === "right") return sketch.layout;
+  return upright ? "down" : "right";
+}
+
+
 /** Where each node of `slide` is drawn (its top-left corner and size) and each edge's route, by id;
- *  when it uses the deck's drawing, those of `shared` (the deck's placed) for what it uses. */
-export function place(slide: Sketch & { use?: boolean }, shared?: Drawing): Drawing {
+ *  when it uses the deck's drawing, those of `shared` (the deck's placed) for what it uses. On an
+ *  `upright` stage, a drawing given twice is drawn as its `portrait`. */
+export function place(given: Sketch & { use?: boolean }, shared?: Drawing, upright = false): Drawing {
+  const turned = upright && given.nodes.length > 0 && given.nodes.every((n) => n.portrait?.at);
+  const slide = turned ? {
+    ...given, nodes: given.nodes.map((n) => ({ ...n, ...n.portrait })), edges: given.edges.map((e) => ({ ...e, points: e.portrait?.points, label_at: e.portrait?.label_at })),
+  } : given;
   if (slide.use && shared) {
     const boxes = new Map(slide.nodes.map((n) => [n.id, shared.boxes.get(n.id) ?? { x: n.at![0], y: n.at![1], ...size(n) }]));
     return { boxes, routes: new Map(slide.edges.map((e) => [e.id, shared.routes.get(e.id) ?? straight(boxes, e)])) };
@@ -43,7 +55,7 @@ export function place(slide: Sketch & { use?: boolean }, shared?: Drawing): Draw
 
   // Layers along the edges; a labelled edge holds its label's room between them
   const g = new dagre.graphlib.Graph();
-  g.setGraph({ rankdir: slide.layout === "down" ? "TB" : "LR", nodesep: 36, ranksep: 90, marginx: 20, marginy: 20 });
+  g.setGraph({ rankdir: direction(slide, upright) === "down" ? "TB" : "LR", nodesep: 36, ranksep: 90, marginx: 20, marginy: 20 });
   for (const n of slide.nodes) g.setNode(n.id, { width: size(n).w, height: size(n).h });
   for (const e of slide.edges) {
     g.setEdge(e.from, e.to, e.label ? { width: e.label.length * SMALL + 12, height: 20, labelpos: "c" } : {});

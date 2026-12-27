@@ -1,0 +1,29 @@
+# mndmap's site: its docs and the player. `npm run build:site` builds the player into it.
+title: mndmap
+description: Presentations that move, written as Markdown pages
+icon: /assets/mark.svg
+icon_mono: true
+repo_url: https://github.com/kotulc/mndmap
+
+content: ./docs
+output: ./dist/site
+components: ./site/components
+assets: ./site/assets
+
+nav_order:
+  "": [play, format, embedding, pages]
+
+display:
+  crumbs: false
+  navbar:
+    - { title: Open the player, url: /play/ }
+    - { title: mndspace, url: "https://mndspace.io/" }
+    - browse
+    - github
+    - theme
+
+theme:
+  default: dark
+  navbar: background
+  footer: background
+footer: mndmap · MIT Licensed

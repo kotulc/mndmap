@@ -27,3 +27,16 @@ export function markdown(text: string): string {
 export function escape(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
+
+
+/** HTML from `markdown` as XHTML, so a still also reads as XML: void tags closed, blocks spaced. */
+export function xhtml(html: string): string {
+  return html.replace(/<(br|hr|img|input)([^>]*?)\s*\/?>/g, "<$1$2/>")
+    .replace(/<(ul|ol)>/g, '<$1 style="margin:0;padding-left:1.2em">').replace(/<p>/g, '<p style="margin:0 0 6px">');
+}
+
+
+/** A title as an id or a file name: lower case, words joined by hyphens. */
+export function slug(text: string): string {
+  return text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "slide";
+}

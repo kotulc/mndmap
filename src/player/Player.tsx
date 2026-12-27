@@ -4,23 +4,28 @@
  *  the slide picked in one is the slide open in the other, and full screen zooms out of it. It fills its container and renders on a
  *  server (nothing reads the window until it mounts). Keys work while it has the focus (a click
  *  gives it). With `hash`, the address's hash names the open slide (`#3`), none the overview.
+ *  With `embed`, it sits in a page as the stage alone, and Present opens it over the whole window
+ *  with both views, until Close or Esc gives the page back.
  *
  *  | Key | Full screen | Overview |
  *  |---|---|---|
  *  | → Space PageDown | the next build, else the next slide | → the next slide, ↓ the one below |
- *  | ← PageUp Backspace | back the same way | ← the one before, ↑ the one above |
+ *  | ← PageUp | back the same way | ← the one before, ↑ the one above |
  *  | Home End | the first slide, the last | the same |
- *  | P | play from here at the deck's pace, or pause | |
- *  | Esc, Enter | Esc: the overview, at this slide | Enter: full screen at the picked slide | */
-import { ReactFlowProvider } from "@xyflow/react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+ *  | P | play from here at the deck's pace (at the end, from the start), or pause | |
+ *  | ↓ ↑ | the next card on the stage, the one before | by a row |
+ *  | Enter | on a card: closer (opened, on a slide of cards), or back | full screen at the picked slide |
+ *  | Esc Backspace | out one level: back from a card, else the overview, at this slide (presented over a page: the page) | | */
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { line, opened, ROOT, tree } from "../cards/tree";
 import type { Deck } from "../deck";
 import { frame, step, type Place } from "../frame";
-import { markdown } from "../markdown";
-import { Bar, type Seen } from "./Bar";
+import { Bar, type Crumb, type Seen } from "./Bar";
+import { Caption } from "./Caption";
+import { brief } from "./Cards";
 import { Overview, type Layout } from "./Overview";
-import { Stage } from "./Stage";
+import { Slides } from "./Slides";
 
 
 export type PlayerProps = {
@@ -39,8 +44,14 @@ export type PlayerProps = {
   slide?: number;
   step?: number;
   playing?: boolean;
-  /** Show the bar (title, place, views); a host with its own controls hides it. */
+  /** Show the bar (title, trail, place, views); a host with its own controls hides it. */
   bar?: boolean;
+  /** Part of a page: the stage alone, its views kept for when Present opens it over the window. */
+  embed?: boolean;
+  /** A host's own buttons, at the bar's top right; the rest of the bar then takes a second line. */
+  tools?: ReactNode;
+  /** Called with the title the reader gives the deck in the bar; without it the title is only shown. */
+  onTitle?: (title: string) => void;
   /** Called on every move: the slide and build shown (from 0), full screen or not, playing or not. */
   onMove?: (at: Place & { full: boolean; playing: boolean }) => void;
 };
@@ -49,9 +60,15 @@ export type View = "full" | "overview" | Layout;
 
 // A player narrower than this, or upright, lays the overview out as a grid; a wide one as a stack
 const NARROW = 980;
+// A player narrower than this has no room for a stack's column of tiles: always a grid
+const TIGHT = 600;
+// A sideways swipe at least this long, in pixels, steps through the slides
+const SWIPE = 48;
+// What the keys reach on the stage: a drawing's cards, or a slide of cards' tiles
+const CARDS = ".react-flow__node, .mm-cards [data-card]";
 
 
-export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, onMove,
+export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, embed = false, tools, onTitle, onMove,
 }: PlayerProps) {
   // The opening slide: `start`, else the hash's (read only in a browser), else the first
   const named = held !== undefined ? held + 1 : hash && start === undefined && typeof location !== "undefined" && location.hash.length > 1
@@ -59,8 +76,10 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const [place, setPlace] = useState<Place>(() => ({ slide: (named ?? 1) - 1, step: build ?? 0 }));
   const at = fit(deck, place);
   const setAt = (to: Place | ((a: Place) => Place)) => setPlace((a) => typeof to === "function" ? to(fit(deck, a)) : to);
-  const [full, setFull] = useState(() => named !== undefined && hash || first === "full");
-  const [layout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
+  const [full, setFull] = useState(() => embed || named !== undefined && hash || first === "full");
+  const [chosenLayout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
+  const [tight, setTight] = useState(false);
+  const layout = tight ? "grid" : chosenLayout;
   const chosen = useRef(first === "grid" || first === "stack");
   const name = `mm${useId().replace(/[^\w-]/g, "")}`;
   const tiles = useRef<HTMLDivElement>(null);
@@ -69,6 +88,65 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const [still, setStill] = useState(false);
   const slide = deck.slides[at.slide]!;
   const now = frame(slide, at.step);
+
+  // The card the reader looks at closely, until the next move; picked again, or the ground, back
+  const [look, setLook] = useState<{ id: string; at: string }>();
+  const here = `${at.slide}.${at.step}`;
+  const near = look?.at === here ? look.id : undefined;
+  // The player keeps the keys: what had the focus (a card, a button) may leave with its slide or view
+  const keep = () => root.current?.focus({ preventScroll: true });
+  const onNear = (id?: string) => {
+    if (id) setPlaying(false);
+    setLook(id && id !== near ? { id, at: here } : undefined);
+    keep();
+  };
+
+  // A slide of cards: the card open on it, the one the reader opened, else its step's
+  const of = useMemo(() => slide.layout === "cards" && slide.nodes.length ? tree(slide) : undefined, [slide]);
+  const open = of ? near ?? opened(of, slide, at.step) : ROOT;
+  // The card picked on a slide of cards, told in the caption
+  const [card, setCard] = useState<string>();
+  useEffect(() => setCard(undefined), [at.slide]);
+  const picked = of && card ? of.entries.get(card) : undefined;
+  const enter = (id: string) => {
+    setPlaying(false);
+    setLook({ id, at: here });
+    keep();
+  };
+  // Back from the card looked at, else out of the full screen (or, over a page, back to the page)
+  const closer = open !== ROOT || !!near && !of;
+  const back = () => {
+    if (open !== ROOT) enter(of!.entries.get(open)!.parent!);
+    else if (closer) onNear();
+    else if (embed) leave();
+    else show(false, at.slide);
+  };
+
+  // An embedded player opened over the whole window: its dialog made modal, which lifts it over the
+  // page and holds the focus, then set back in the page
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [over, setOver] = useState(false);
+  const present = () => {
+    dialog.current!.close();
+    dialog.current!.showModal();
+    setOver(true);
+    keep();
+  };
+  const leave = () => {
+    dialog.current!.close();
+    dialog.current!.setAttribute("open", "");
+    setOver(false);
+    setPlaying(false);
+    setFull(true);
+    keep();
+  };
+
+  // The card on the stage beside the one with the focus, in order; the first, when none has it
+  const beside = (by: number) => {
+    const cards = [...root.current!.querySelectorAll<HTMLElement>(CARDS)].filter((c) => c.tabIndex === 0 && !c.closest(".mm-gone"));
+    const from = cards.indexOf(document.activeElement as HTMLElement);
+    (from < 0 ? cards[0] : cards[from + by])?.focus({ preventScroll: true });
+  };
 
   // On mount: the reader's motion setting
   useEffect(() => { setStill(matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
@@ -80,6 +158,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     if (focus) el.focus();
     const sized = new ResizeObserver(() => {
       const { width, height } = el.getBoundingClientRect();
+      setTight(width < TIGHT);
       if (!chosen.current) setLayout(width < NARROW || height > width ? "grid" : "stack");
     });
     sized.observe(el);
@@ -109,13 +188,20 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     return () => clearInterval(timer);
   }, [playing, deck]);
 
+  // Play, or pause; from the start again once at the end
+  const play = () => {
+    if (!playing && step(deck, at, 1) === at) setAt({ slide: 0, step: 0 });
+    setPlaying(!playing);
+  };
+
   // Keys move through the deck while it has the focus
   const keys: Record<string, () => void> = {
     ArrowRight: () => setAt((a) => step(deck, a, 1)), " ": () => setAt((a) => step(deck, a, 1)),
     PageDown: () => setAt((a) => step(deck, a, 1)), ArrowLeft: () => setAt((a) => step(deck, a, -1)),
-    PageUp: () => setAt((a) => step(deck, a, -1)), Backspace: () => setAt((a) => step(deck, a, -1)),
+    PageUp: () => setAt((a) => step(deck, a, -1)),
     Home: () => setAt({ slide: 0, step: 0 }), End: () => setAt({ slide: deck.slides.length - 1, step: 0 }),
-    p: () => setPlaying((p) => !p), Escape: () => show(false, at.slide),
+    p: play, Escape: back, Backspace: back,
+    ArrowDown: () => beside(1), ArrowUp: () => beside(-1),
   };
 
   // In the overview: a pick moves by one, or by a row of tiles
@@ -125,22 +211,42 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     ArrowRight: () => pick(at.slide + 1), ArrowLeft: () => pick(at.slide - 1),
     ArrowDown: () => pick(at.slide + row()), ArrowUp: () => pick(at.slide - row()),
     Home: () => pick(0), End: () => pick(deck.slides.length - 1), Enter: () => show(true, at.slide),
+    ...(embed && { Escape: leave }),
+  };
+  // A sideways swipe on the stage steps on or back
+  const touched = useRef<{ x: number; y: number }>();
+  const swiped = (e: PointerEvent) => {
+    const from = touched.current;
+    touched.current = undefined;
+    if (!from) return;
+    const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
+    if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) setAt((a) => step(deck, a, dx < 0 ? 1 : -1));
   };
   const press = (e: KeyboardEvent) => {
-    const map = full ? keys : picks;
+    const card = full ? (e.target as Element).closest<HTMLElement>(CARDS) : null;
+    const look = () => of ? enter(card!.dataset.card!) : onNear(card!.dataset.id);
+    const map = card ? { ...keys, Enter: look } : full ? keys : picks;
+    // In a page, the way out of nothing is the page's own key
+    if (embed && !over && !closer && /^(Escape|Backspace)$/.test(e.key)) return;
     if (e.altKey || e.ctrlKey || e.metaKey || !map[e.key]) return;
     e.preventDefault();
+    if (card && !e.key.match(/^Arrow(Up|Down)$/)) keep();
     map[e.key]!();
   };
 
   // Full screen or the overview opened at a slide, zooming between the picked slide's art and the
-  // stage where the browser can (a view transition); playing stops
-  function show(open: boolean, slide: number) {
-    setPlaying(false);
+  // stage where the browser can (a view transition); it plays from there only when asked
+  function show(open: boolean, slide: number, playing = false) {
+    setPlaying(playing);
+    keep();
+    const doc = document as Document & { startViewTransition?: (swap: () => void) => { finished: Promise<void> } };
+    if (still || open === full || !doc.startViewTransition) {
+      pick(slide);
+      return setFull(open);
+    }
+    // A transition snapshots the page: the pick lands before it, the swap inside it
     flushSync(() => pick(slide));
     const swap = () => flushSync(() => setFull(open));
-    const doc = document as Document & { startViewTransition?: (swap: () => void) => { finished: Promise<void> } };
-    if (still || open === full || !doc.startViewTransition) return swap();
     const root = document.documentElement;
     root.classList.add("mm-zooming");
     doc.startViewTransition(swap).finished.finally(() => root.classList.remove("mm-zooming"));
@@ -155,36 +261,52 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     show(to === "full", at.slide);
   }
 
+  // The way to where the reader is: the overview, the slide, then the cards opened on it
+  const views = !embed || over;
+  const trail: Crumb[] = views ? [{ label: "Overview", go: () => show(false, at.slide) }] : [];
+  if (full) {
+    trail.push({ label: slide.title, go: () => of ? enter(ROOT) : onNear() });
+    if (of) for (const id of line(of, open).reverse().slice(1)) trail.push({ label: of.entries.get(id)!.title, go: () => enter(id) });
+    else if (near) trail.push({ label: slide.nodes.find((n) => n.id === near)?.label ?? near });
+  }
+  delete trail.at(-1)!.go;
+
   // Full screen: the stage (the drawing alone, kept clean; a slide that draws nothing shows its
   // body instead), the caption under it
-  const told = !slide.nodes.length && !!slide.body;
-  const stage = <div className="mm-full">
-    <div style={{ viewTransitionName: `${name}-zoom` }} className={`mm-stage${told ? " mm-only-body" : ""}`}>
-      {told && <div className="mm-slide-body" key={at.slide} dangerouslySetInnerHTML={{ __html: markdown(slide.body) }} />}
-      {slide.nodes.length > 0 && <div className="mm-flow">
-        <ReactFlowProvider>
-          <Stage slide={slide} drawing={deck.drawing} frame={now} still={still} />
-        </ReactFlowProvider>
-      </div>}
+  // Only a finger or a pen swipes (a mouse drag selects text); a second finger makes it a pinch
+  const down = (e: PointerEvent) => {
+    touched.current = e.isPrimary && e.pointerType !== "mouse" ? { x: e.clientX, y: e.clientY } : undefined;
+  };
+  const up = (e: PointerEvent) => { if (e.isPrimary) swiped(e); };
+  const stage = <div className="mm-full" onPointerDown={down} onPointerUp={up}
+    onPointerCancel={() => { touched.current = undefined; }}>
+    <div style={{ viewTransitionName: `${name}-zoom` }} className="mm-stage">
+      <Slides scene={{ slide, frame: now, of, open }} index={at.slide} drawing={deck.drawing} still={still} near={near} onNear={onNear}
+        onOpen={enter} onOut={() => { if (open !== ROOT) back(); }} onPick={setCard} />
     </div>
-    <div className="mm-caption">
-      <h2 className="mm-title">{slide.title}</h2>
-      <p className="mm-text" key={`${at.slide}.${at.step}`} aria-live="polite">{now.text}</p>
-      <div className="mm-steps" aria-hidden>
-        {Array.from({ length: slide.builds.length + 1 }, (_, i) => <i key={i} className={i <= at.step ? "mm-done" : ""} />)}
-      </div>
-    </div>
+    <Caption title={slide.title} text={picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
+      onBack={() => setAt((a) => step(deck, a, -1))} onNext={() => setAt((a) => step(deck, a, 1))}>
+      {deck.pace > 0 && <button type="button" className="mm-run" aria-label={playing ? "Pause" : "Play"} title={`${playing ? "Pause" : "Play"} (P)`} onClick={play}>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d={playing ? "M4 3h3v10H4zM9 3h3v10H9z" : "M4.5 2.5v11l9-5.5z"} /></svg>
+      </button>}
+    </Caption>
   </div>;
 
-  return (
-    <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}`} tabIndex={0} onKeyDown={press} ref={root}
+  // A player that has the window needs no ring to say the keys are its own
+  const player = (
+    <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}${focus || over ? " mm-own" : ""}`} tabIndex={0} onKeyDown={press} ref={root}
       aria-roledescription="presentation" aria-label={deck.title}>
-      {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slides`}
-        seen={full ? "full" : layout} onSee={see} />}
+      {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slide${deck.slides.length > 1 ? "s" : ""}`}
+        trail={views || trail.length > 1 ? trail : []} seen={full ? "full" : layout} tight={tight} legend={deck.legend} tools={tools} views={views}
+        onPresent={embed && !over ? present : undefined} onClose={over ? leave : undefined} onSee={see} onTitle={onTitle} onDone={keep} />}
       {full ? stage
-        : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)} />}
+        : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)}
+          onPlay={(i) => show(true, i, deck.pace > 0)} />}
     </div>
   );
+  // The browser may close a modal dialog itself (a phone's back): the page's again then too
+  return embed ? <dialog open ref={dialog} className="mm-embed" role={over ? "dialog" : "group"} aria-label={deck.title}
+    onCancel={(e) => { e.preventDefault(); leave(); }} onClose={() => { if (!dialog.current!.open) leave(); }}>{player}</dialog> : player;
 }
 
 

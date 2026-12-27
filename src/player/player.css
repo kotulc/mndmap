@@ -1,17 +1,26 @@
 /* The player: a bar above full screen (the stage and the slide's caption below it) or the
-   overview, filling its container (the page sets the height). Colours are tokens (--mm-*) a page may set; dark by default, light for a
-   reader who prefers it. */
+   overview, filling its container (the page sets the height). Colours are tokens (--mm-*) a page may set;
+   each follows the suite's (--mnd-*, mndmap/theme.css) when the page has them, else dark by
+   default and light for a reader who prefers it. */
+
+:is(.mm-player, .mm-motion) {
+  --mm-ground: var(--mnd-ground, oklch(.17 .012 250));
+  --mm-fill: var(--mnd-fill, oklch(.21 .014 250));
+  --mm-line: var(--mnd-line, oklch(.38 .02 250));
+  --mm-ink: var(--mnd-ink, oklch(.94 .01 250));
+  --mm-dim: var(--mnd-dim, oklch(.68 .02 250));
+  --mm-accent: var(--mnd-accent, oklch(.78 .14 230));
+  /* A node and its border follow the ink over the ground (as mndsite's cards do), so a host that
+     sets only those gets matching nodes */
+  --mm-node: color-mix(in oklch, var(--mm-ink) 8%, var(--mm-ground));
+  --mm-stroke: color-mix(in oklch, var(--mm-ink) 32%, var(--mm-ground));
+  --mm-wash: var(--mnd-wash, color-mix(in oklch, var(--mm-accent) 14%, var(--mm-ground)));
+  --mm-past: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-line));
+  --mm-tray: 25%;
+  --mm-font: var(--mnd-font, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+}
 
 .mm-player {
-  --mm-ground: oklch(.17 .012 250);
-  --mm-fill: oklch(.21 .014 250);
-  --mm-node: oklch(.29 .022 250);
-  --mm-line: oklch(.38 .02 250);
-  --mm-stroke: oklch(.55 .03 250);
-  --mm-ink: oklch(.94 .01 250);
-  --mm-dim: oklch(.68 .02 250);
-  --mm-accent: oklch(.78 .14 230);
-  --mm-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -19,25 +28,42 @@
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
+  container: mm-player / inline-size;
   background: var(--mm-ground);
   color: var(--mm-ink);
   font: 15px/1.5 var(--mm-font);
 }
+
+/* A player in a page (`embed`): its dialog is a plain box there, the whole window once presented */
+.mm-embed {
+  position: static;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+.mm-embed:modal { position: fixed; inset: 0; height: 100dvh; animation: mm-fade-in .25s ease; }
+html:has(.mm-embed:modal) { overflow: hidden; }
 
 /* A host with its own controls hides the bar */
 .mm-player.mm-bare { grid-template-rows: minmax(0, 1fr); }
 
 
 @media (prefers-color-scheme: light) {
-  .mm-player {
-    --mm-ground: oklch(.965 .005 250);
-    --mm-fill: oklch(.985 .003 250);
-    --mm-node: oklch(1 0 0);
-    --mm-line: oklch(.82 .01 250);
-    --mm-stroke: oklch(.62 .02 250);
-    --mm-ink: oklch(.25 .02 250);
-    --mm-dim: oklch(.5 .02 250);
-    --mm-accent: oklch(.55 .16 250);
+  :is(.mm-player, .mm-motion) {
+    --mm-ground: var(--mnd-ground, oklch(.965 .005 250));
+    --mm-fill: var(--mnd-fill, oklch(.985 .003 250));
+    --mm-line: var(--mnd-line, oklch(.82 .01 250));
+    --mm-ink: var(--mnd-ink, oklch(.25 .02 250));
+    --mm-dim: var(--mnd-dim, oklch(.5 .02 250));
+    --mm-accent: var(--mnd-accent, oklch(.55 .16 250));
   }
 }
 
@@ -45,7 +71,14 @@
   outline: none;
 }
 
-.mm-player:focus-visible {
+/* Every control the player draws shows the keyboard where it is, in the accent */
+:is(.mm-player, .mm-caption) button:focus-visible {
+  outline: 2px solid var(--mm-accent);
+  outline-offset: 2px;
+}
+
+/* In a page, the ring says the keys are the player's; one that has the window needs none */
+.mm-player:not(.mm-own):focus-visible {
   outline: 2px solid var(--mm-accent);
   outline-offset: -2px;
 }
@@ -60,15 +93,77 @@
   letter-spacing: .04em;
 }
 
-.mm-deck-title { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* With a host's tools, a header (the deck and its tools) and, under a line across, the body's first
+   row: the trail, the place and the views */
+.mm-bar.mm-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px 16px;
+  padding-bottom: 0;
+}
+.mm-two .mm-tools { grid-column: 2 / -1; }
+.mm-two::after { content: ""; grid-area: 2 / 1 / 3 / -1; height: 1px; margin: 0 -16px 0 -24px; background: color-mix(in oklch, var(--mm-line) 60%, transparent); }
+.mm-two > :is(.mm-trail, .mm-place, .mm-views) { grid-row: 3; }
+.mm-two + .mm-overview { border-top: none; }
+
+.mm-deck-title { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--mm-ink); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.mm-two .mm-deck-title { font-size: 17px; letter-spacing: 0; }
+
+/* The title edited in place: text until pointed at, then a field as wide as what it holds */
+.mm-title-edit { display: flex; align-items: center; gap: 4px; margin-left: -9px; cursor: text; }
+.mm-title-edit input {
+  field-sizing: content;
+  min-width: 6ch;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) { .mm-title-edit:hover input { border-color: var(--mm-line); } }
+.mm-title-edit input:focus { outline: none; border-color: var(--mm-accent); background: var(--mm-fill); }
+.mm-title-edit svg { flex: none; fill: none; stroke: var(--mm-dim); stroke-width: 1.3; stroke-linejoin: round; opacity: .6; }
+
+.mm-tools { display: flex; justify-content: flex-end; gap: 6px; }
+.mm-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--mnd-target, 32px);
+  padding: 0 10px;
+  border: 1px solid var(--mm-line);
+  border-radius: 6px;
+  background: none;
+  color: var(--mm-ink);
+  font: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) { .mm-tools button:hover { border-color: var(--mm-accent); color: var(--mm-accent); } }
+.mm-tools svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The trail: each step back a button, where the reader is last */
+.mm-trail { display: flex; flex: 1; align-items: center; min-width: 0; margin-left: -2px; overflow: hidden; }
+.mm-trail > * { flex: 0 1 auto; min-width: 2ch; overflow: hidden; padding: 4px 2px; white-space: nowrap; text-overflow: ellipsis; }
+.mm-trail > :last-child { flex-shrink: .3; color: var(--mm-ink); }
+.mm-trail > * + *::before { content: "/"; margin-right: 8px; color: var(--mm-line); }
+.mm-trail > * + * { margin-left: 6px; }
+.mm-trail button { border: none; border-radius: 4px; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+@media (hover: hover) { .mm-trail button:hover { color: var(--mm-accent); } }
+.mm-trail button:focus-visible { outline-offset: -2px; }
+.mm-place { flex: none; align-self: center; font-variant-numeric: tabular-nums; }
 
 .mm-views { display: flex; gap: 2px; }
 
 .mm-views button {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 28px;
+  width: var(--mnd-target, 32px);
+  height: var(--mnd-target, 32px);
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -77,40 +172,102 @@
   cursor: pointer;
 }
 
+/* A finger's size where the pointer is one, with or without the suite's tokens */
+@media (pointer: coarse) {
+  .mm-views button { width: max(var(--mnd-target, 40px), 40px); height: max(var(--mnd-target, 40px), 40px); }
+  .mm-tools button { min-height: max(var(--mnd-target, 40px), 40px); }
+  .mm-trail button { min-height: 40px; }
+  .mm-key summary { position: relative; }
+  .mm-key summary::before { content: ""; position: absolute; inset: -8px -6px; }
+}
+
+/* Present and Close say what they do: a page's reader has not met the icons */
+.mm-views .mm-word-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  margin-left: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--mm-line);
+  color: var(--mm-ink);
+  font: inherit;
+  font-weight: 600;
+}
+@media (hover: hover) { .mm-views .mm-word-button:hover { border-color: var(--mm-accent); color: var(--mm-accent); } }
+
 .mm-views svg { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
-.mm-views button:hover { color: var(--mm-ink); }
+@media (hover: hover) { .mm-views button:hover { color: var(--mm-ink); } }
 
 .mm-views button[aria-pressed="true"] {
   background: color-mix(in oklch, var(--mm-accent) 16%, transparent);
   color: var(--mm-accent);
 }
 
-/* Full screen: the stage over the caption */
+/* The deck's key, in full screen: a pill opening its legend under it */
+.mm-key { position: relative; flex: none; align-self: center; margin-right: 8px; }
+.mm-key summary { display: block; padding: 3px 10px; border: 1px solid var(--mm-line); border-radius: 999px; list-style: none; cursor: pointer; }
+.mm-key summary::-webkit-details-marker { display: none; }
+.mm-key[open] summary { border-color: var(--mm-accent); color: var(--mm-accent); }
+:is(.mm-player, .mm-motion) .mm-key > .mm-legend {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  min-width: 140px;
+  max-width: 80vw;
+  white-space: nowrap;
+  padding: 10px 14px;
+  border: 1px solid var(--mm-line);
+  border-radius: 8px;
+  background: var(--mm-fill);
+  box-shadow: 0 6px 24px rgb(0 0 0 / .18);
+}
+
+/* A legend: a swatch and a name a row */
+.mm-player ul.mm-legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--mm-ink); font-size: 13px; letter-spacing: 0; }
+.mm-legend li { display: flex; align-items: center; gap: 8px; }
+.mm-swatch { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.mm-legend .mm-status { width: 14px; height: 14px; margin: 0 -2px; }
+
+/* Full screen: the stage over the caption, a tray of at least a quarter of the height (as the
+   overview's panel is) */
 
 .mm-full {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) minmax(var(--mm-tray), auto);
+  min-height: 0;
+  /* Sideways swipes are the player's; up and down still scroll the page */
+  touch-action: pan-y;
+}
+
+.mm-stage, .mm-slides, .mm-layer {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
   min-height: 0;
 }
 
-.mm-stage {
-  display: grid;
-  min-height: 0;
-}
+/* The slide left lies with the one coming in, each moving in its own layer */
+.mm-slides { overflow: hidden; container: mm-slides / size; }
+.mm-layer { grid-area: 1 / 1; }
+.mm-layer:has(> .mm-slide-body) { place-items: center; }
+.mm-gone { pointer-events: none; }
 
 .mm-flow {
   min-width: 0;
   min-height: 0;
 }
 
+.mm-touch { width: 100%; height: 100%; }
+
 /* A slide's body: the stage itself when it draws nothing */
 
-.mm-stage.mm-only-body {
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-}
-
 .mm-slide-body {
+  /* A body long enough to scroll is its own scroller: it keeps sideways swipes for the player */
+  touch-action: pan-y;
+  /* Clear of the player's focus ring at its sides */
+  margin: 0 4px;
   align-self: center;
   max-width: 60ch;
   max-height: 100%;
@@ -119,9 +276,17 @@
   box-sizing: border-box;
   font-size: 22px;
   line-height: 1.55;
-  animation: mm-rise .45s ease-out;
+  /* More to scroll to shows as a shade at that edge: the covers scroll with the text, the shades stay */
+  --mm-shade: color-mix(in oklch, var(--mm-ink) 22%, transparent);
+  background:
+    linear-gradient(var(--mm-ground) 50%, transparent) top / 100% 48px no-repeat local,
+    linear-gradient(transparent, var(--mm-ground) 50%) bottom / 100% 48px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--mm-shade), transparent) top / 100% 14px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--mm-shade), transparent) bottom / 100% 14px no-repeat scroll;
 }
 
+/* Smaller on a short stage (a player in a page), so a slide's words fit before they scroll */
+.mm-slides .mm-slide-body { font-size: clamp(16px, 6cqh, 22px); }
 .mm-slide-body :first-child { margin-top: 0; }
 .mm-slide-body :last-child { margin-bottom: 0; }
 .mm-slide-body a { color: var(--mm-accent); }
@@ -138,6 +303,7 @@
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -.01em;
+  animation: mm-rise .45s ease-out;
 }
 
 .mm-text {
@@ -149,20 +315,51 @@
   animation: mm-rise .45s ease-out;
 }
 
+.mm-full > .mm-caption { display: grid; align-content: center; padding-block: 12px; }
+
 .mm-steps {
   display: flex;
   justify-content: center;
-  gap: 6px;
-  margin-top: 14px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
 }
 
-.mm-steps i {
-  width: 6px;
-  height: 6px;
+/* A dot for each slide; the one shown is drawn out and fills as it steps. Many shrink to fit */
+.mm-dots { display: flex; gap: 6px; min-width: 0; }
+
+/* Back and next: a thumb's size, quiet until pointed at */
+.mm-steps button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
   border-radius: 50%;
-  background: var(--mm-line);
-  transition: background .3s;
+  background: none;
+  color: var(--mm-dim);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
 }
+
+@media (hover: hover) { .mm-steps button:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); } }
+
+.mm-steps .mm-run { display: grid; place-items: center; }
+.mm-run svg { fill: currentColor; }
+
+.mm-steps i {
+  flex: 0 1 auto;
+  width: 6px;
+  min-width: 2px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--mm-line);
+  overflow: hidden;
+  transition: background .3s, width .3s;
+}
+
+.mm-steps i.mm-here { flex: none; width: 28px; }
+.mm-steps b { display: block; height: 100%; border-radius: 3px; background: var(--mm-accent); transition: width .3s; }
 
 .mm-steps i.mm-done {
   background: var(--mm-accent);
@@ -177,37 +374,53 @@
   --xy-edge-label-color: var(--mm-dim);
 }
 
+/* A card, after mndsite's: flat, a thin border, an identity edge on its left in its hue, what it
+   says from the left; the accent where it is pointed at, the wash when looked at closely */
 .mm-card {
+  --mm-id: var(--mm-stroke);
   display: grid;
-  place-items: center;
+  place-items: center start;
   width: 100%;
   height: 100%;
   box-sizing: border-box;
   padding: 0 18px;
-  border: 1.5px solid var(--mm-stroke);
-  border-radius: 8px;
+  border: 1px solid var(--mm-line);
+  border-left: 3px solid var(--mm-id);
+  border-radius: 6px;
   background: var(--mm-node);
-  box-shadow: 0 2px 8px oklch(0 0 0 / .18);
   color: var(--mm-ink);
   font-size: 20px;
   font-weight: 600;
   white-space: nowrap;
-  transition: border-color .3s, box-shadow .3s;
+  transition: border-color .2s, background .2s, box-shadow .3s;
 }
 
-.mm-actor { border-radius: 32px; }
-.mm-note { border-style: dashed; background: transparent; color: var(--mm-dim); font-weight: 400; box-shadow: none; }
+.mm-actor { border: 1px solid var(--mm-id); border-radius: 32px; }
+.mm-note { border: 1px dashed var(--mm-stroke); background: transparent; color: var(--mm-dim); font-weight: 400; }
 
-/* A hue tints the card (mndflow's vocabulary colours by hue) */
-.mm-card.mm-hued {
-  border-color: oklch(.62 .12 var(--mm-hue));
-  background: color-mix(in oklch, oklch(.62 .12 var(--mm-hue)) 16%, var(--mm-node));
+/* A colour is the card's identity (mndflow's vocabulary colours by it): its edge and its icon */
+
+.mm-player .react-flow__node { cursor: zoom-in; }
+.mm-player .react-flow__node.mm-near,
+.mm-player .mm-close .react-flow__pane { cursor: zoom-out; }
+.mm-player .react-flow__node.mm-near .mm-card { border-color: var(--mm-accent); background: var(--mm-wash); }
+.mm-player .react-flow__node:focus { outline: none; }
+.mm-player .react-flow__node:focus-visible .mm-card { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+
+@media (hover: hover) {
+  .mm-player .react-flow__node:hover .mm-card { border-color: var(--mm-accent); }
 }
+
+/* What is not drawn is no target (React Flow sets it on the element) */
+.mm-player .react-flow__node:is(.mm-hidden, .mm-leaving, :has(.mm-point)) { pointer-events: none !important; }
 
 /* Its icon and label as one line, its kind's word over them */
-.mm-head { display: grid; justify-items: center; gap: 2px; }
+.mm-head { display: grid; justify-items: start; gap: 2px; }
 .mm-label { display: inline-flex; align-items: center; gap: 8px; line-height: 20px; }
 .mm-kind { color: var(--mm-dim); font-size: 13px; font-weight: 400; letter-spacing: .04em; }
+/* A status's icon, in ink, left of the kind's word */
+.mm-kind { display: inline-flex; align-items: center; gap: 4px; }
+.mm-status { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mm-icon {
   flex: none;
   width: 20px;
@@ -219,18 +432,30 @@
   stroke-linejoin: round;
   opacity: .8;
 }
-.mm-hued .mm-icon { stroke: oklch(.62 .12 var(--mm-hue)); opacity: 1; }
+.mm-hued .mm-icon { stroke: var(--mm-id); opacity: 1; }
 
 /* A point: a port or a lifeline's end, an edge's anchor only */
 .mm-card.mm-point { visibility: hidden; }
 
 /* A holder: what it holds is drawn over it, its head at its top left */
-.mm-card.mm-holder { place-items: start; padding: 12px 14px; box-shadow: none; }
-.mm-holder .mm-head { justify-items: start; }
+.mm-card.mm-holder { place-items: start; padding: 12px 14px; }
 
-/* A given size (a generated deck's) holds mndflow's text sizes; a holder's head is one short line */
-.mm-card.mm-given { padding: 0 8px; font-size: 13px; }
-.mm-given .mm-kind { font-size: 11px; }
+/* A given size (a generated deck's) holds mndflow's text sizes in the suite card's head row: icon
+   and name on the left, the kind's word on the right, an identity edge in its hue; a holder's head
+   is one short line */
+.mm-card.mm-given { place-items: stretch; align-content: start; padding: 6px 8px; font-size: 13px; }
+/* The name wins: as room runs out the kind's word wraps out of sight onto a hidden second line, then
+   its status's icon, and only then is the name cut */
+.mm-given .mm-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 0 6px; min-width: 0; max-height: max(20px, 1.4em); overflow: hidden; }
+.mm-given .mm-label { flex: none; max-width: 100%; min-width: 0; overflow: hidden; line-height: max(20px, 1.4em); white-space: nowrap; }
+.mm-given .mm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mm-given .mm-kind {
+  order: 1; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start;
+  min-width: 0; max-height: max(20px, 1.4em); margin-left: auto; overflow: hidden; font-size: 11px;
+  line-height: max(20px, 1.4em); white-space: nowrap;
+}
+/* An empty first item a line high, so the word, then the icon, wrap off onto the hidden line */
+.mm-given .mm-kind::before { content: ""; height: max(20px, 1.4em); }
 .mm-given .mm-icon { width: 14px; height: 14px; }
 .mm-given .mm-label { gap: 6px; }
 .mm-card.mm-holder { padding: 5px 10px; font-size: 13px; }
@@ -243,7 +468,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  padding: 0 22px 18px;
+  padding: 0 18px 18px;
   overflow: hidden;
   white-space: normal;
 }
@@ -264,6 +489,10 @@
 .mm-body > :last-child { margin-bottom: 0; }
 .mm-body ul, .mm-body ol { padding-left: 1.2em; }
 
+/* Markdown's lists keep their marks under a host's reset (Tailwind's preflight drops them) */
+.mm-player :is(.mm-body, .mm-slide-body, .mm-panel-body, .mm-tile) ul { list-style: disc; padding-left: 1.4em; }
+.mm-player :is(.mm-body, .mm-slide-body, .mm-panel-body, .mm-tile) ol { list-style: decimal; padding-left: 1.4em; }
+
 .mm-player .react-flow__edge-text {
   font-size: 16px;
 }
@@ -274,18 +503,18 @@
   visibility: hidden;
 }
 
-.mm-player .react-flow__node,
-.mm-player .react-flow__edge {
+:is(.mm-player, .mm-motion) .react-flow__node,
+:is(.mm-player, .mm-motion) .react-flow__edge {
   transition: opacity .45s ease;
   animation: mm-fade-in .5s ease;
 }
 
-.mm-player .react-flow__node.mm-hidden,
-.mm-player .react-flow__edge.mm-hidden {
+:is(.mm-player, .mm-motion) .react-flow__node.mm-hidden,
+:is(.mm-player, .mm-motion) .react-flow__edge.mm-hidden {
   opacity: 0;
 }
 
-.mm-player .react-flow__node.mm-leaving {
+:is(.mm-player, .mm-motion) :is(.react-flow__node, .react-flow__edge).mm-leaving {
   animation: mm-fade-out .5s ease forwards;
 }
 
@@ -294,9 +523,49 @@
   box-shadow: 0 0 0 4px color-mix(in oklch, var(--mm-accent) 25%, transparent);
 }
 
-.mm-player .react-flow__edge.mm-marked path {
+.mm-player .react-flow__edge.mm-marked:not(:has(.mm-now)) path {
   stroke: var(--mm-accent);
   stroke-width: 2.5;
+}
+
+/* The lights (src/lights.ts), here and on any host's React Flow stage marked `.mm-motion`.
+   While a build lights anything, the rest steps back; what earlier builds lit stays softly accented */
+:is(.mm-player, .mm-motion) .react-flow__node.mm-unlit,
+:is(.mm-player, .mm-motion) .react-flow__edge.mm-unlit { opacity: var(--mm-unlit, .5); }
+
+.mm-player .react-flow__node.mm-past .mm-card { border-color: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-stroke)); }
+/* A host's edge labels and end words, drawn in React Flow's label layer apart from their edge,
+   take the edge's look with `mm-edge-label` beside its className */
+:is(.mm-player, .mm-motion) .mm-edge-label { transition: opacity .45s ease; }
+:is(.mm-player, .mm-motion) .mm-edge-label.mm-hidden { opacity: 0; }
+:is(.mm-player, .mm-motion) .mm-edge-label.mm-unlit { opacity: var(--mm-unlit, .5); }
+:is(.mm-player, .mm-motion) .mm-edge-label.mm-marked { color: var(--mm-accent); }
+
+/* On a host's own cards (`.mm-motion`): marked ringed, earlier builds' softly */
+.mm-motion .react-flow__node.mm-marked > * { box-shadow: 0 0 0 3px color-mix(in oklch, var(--mm-accent) 45%, transparent); }
+.mm-motion .react-flow__node.mm-past > * { box-shadow: 0 0 0 2px color-mix(in oklch, var(--mm-accent) 22%, transparent); }
+.mm-motion .react-flow__edge.mm-marked:not(:has(.mm-now)) path { stroke: var(--mm-accent); }
+:is(.mm-player, .mm-motion) .react-flow__edge.mm-past path { stroke: var(--mm-past); }
+
+/* A lit line draws in over itself, a datum travelling a dataflow */
+:is(.mm-player, .mm-motion) .mm-now {
+  fill: none;
+  stroke: var(--mm-accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  animation: mm-draw 1s ease-out both;
+  pointer-events: none;
+}
+
+/* Its heads fill as it reaches them: a path drawn as its marker alone */
+:is(.mm-player, .mm-motion) .mm-now-head { fill: none; stroke-opacity: 0; pointer-events: none; animation: mm-fade-in .15s linear both; }
+:is(.mm-player, .mm-motion) .mm-now-end { animation-delay: .7s; }
+
+:is(.mm-player, .mm-motion) .mm-datum { fill: var(--mm-accent); }
+
+@keyframes mm-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 @keyframes mm-fade-in {
@@ -311,17 +580,206 @@
   from { opacity: 0; transform: translateY(6px); }
 }
 
+/* How a slide comes in and the one before goes out (docs/format.md, `transition`; `Slides`): shifted,
+   the two pass as one strip, to the side the deck moves (`--mm-way`: 1 forward, -1 back). A layer
+   moves whole: what it draws comes with it, not fading in by itself. Every leaving animation ends
+   within the time the old slide stays */
+.mm-enter-shift { animation: mm-shift-in .6s cubic-bezier(.45, 0, .15, 1) both; }
+.mm-leave-shift { animation: mm-shift-out .6s cubic-bezier(.45, 0, .15, 1) both; }
+.mm-enter-fade { animation: mm-fade-in .4s ease .15s both; }
+.mm-leave-fade { animation: mm-fade-out .3s ease both; }
+.mm-enter-zoom { animation: mm-zoom-in .45s cubic-bezier(.2, .8, .2, 1) .15s both; }
+.mm-leave-zoom { animation: mm-zoom-out .3s ease-in both; }
+.mm-player .mm-layer:not(.mm-enter-morph) :is(.react-flow__node, .react-flow__edge) { animation-duration: 0s; }
+@keyframes mm-shift-in { from { transform: translateX(calc(var(--mm-way, 1) * 100%)); } }
+@keyframes mm-shift-out { to { transform: translateX(calc(var(--mm-way, 1) * -100%)); } }
+@keyframes mm-zoom-in { from { opacity: 0; transform: scale(.92); } }
+@keyframes mm-zoom-out { to { opacity: 0; transform: scale(1.06); } }
+
+/* How what a step shows comes in, where not by fading: shifted in, grown in, or at once */
+:is(.mm-player, .mm-motion) .react-flow__node:is(.mm-in-shift, .mm-in-zoom) .mm-card { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+:is(.mm-player, .mm-motion) .react-flow__node.mm-hidden.mm-in-shift .mm-card { transform: translateX(24px); }
+:is(.mm-player, .mm-motion) .react-flow__node.mm-hidden.mm-in-zoom .mm-card { transform: scale(.9); }
+:is(.mm-player, .mm-motion) :is(.react-flow__node, .react-flow__edge).mm-in-none { transition: none; }
+.mm-cards :is(.mm-cell, .mm-group):is(.mm-in-shift, .mm-in-zoom) { transition: opacity .45s ease, transform .5s cubic-bezier(.2, .8, .2, 1), border-color .2s, background .2s, box-shadow .3s; }
+.mm-cards .mm-hidden.mm-in-shift { transform: translateX(24px); }
+.mm-cards .mm-hidden.mm-in-zoom { transform: scale(.9); }
+.mm-cards .mm-in-none { transition: none; }
+
+/* A slide of cards, after mndsite's cards view: scenes of tiles, one shown at a time (src/cards/) */
+
+.mm-cards {
+  --mm-id: var(--mm-stroke);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 24px 4px;
+  overflow: hidden;
+}
+
+.mm-cards-in { cursor: zoom-out; }
+
+.mm-scene {
+  contain: strict;
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform-origin: 0 0;
+  border: 1px solid var(--mm-line);
+  border-top-color: var(--mm-id);
+  border-radius: 6px;
+  background: var(--mm-ground);
+}
+
+.mm-scene-root { border: none; border-radius: 0; }
+.mm-scene-body { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.mm-scene-head { position: absolute; left: 0; top: 0; box-sizing: border-box; padding-right: 48px; }
+.mm-scene-head .mm-card-name { transform-origin: 0 0; font-size: 22px; }
+.mm-scene-told { padding: 2px 14px 0; overflow: auto; font-size: 16px; line-height: 1.5; }
+/* A card's own words fill its scene, at the size that fits (src/cards/scene.ts) */
+.mm-read { position: absolute; left: 0; right: 0; bottom: 0; display: grid; place-content: safe center; box-sizing: border-box; padding: 8px 24px 24px; overflow: auto; line-height: 1.5; touch-action: pan-y; }
+.mm-read > * { max-width: 40ch; }
+
+.mm-out {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: max(32px, var(--mnd-target, 32px));
+  height: max(32px, var(--mnd-target, 32px));
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--mm-dim);
+  font: 20px/1 var(--mm-font);
+  cursor: pointer;
+}
+
+@media (hover: hover) { .mm-out:hover { color: var(--mm-ink); background: color-mix(in oklch, var(--mm-ink) 8%, transparent); } }
+@media (pointer: coarse) { .mm-out { width: 40px; height: 40px; } }
+
+.mm-card-name { display: flex; align-items: baseline; gap: .5em; min-width: 0; padding: 12px 14px 4px; font-size: 15px; line-height: 1.25; }
+.mm-card-title { min-width: 0; color: var(--mm-ink); font-weight: 700; hyphens: none; }
+.mm-tally { flex: none; color: var(--mm-dim); font-size: 13px; }
+
+.mm-group,
+.mm-cell {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--mm-line);
+  border-radius: 5px;
+  cursor: zoom-in;
+  transition: opacity .45s ease, border-color .2s, background .2s, box-shadow .3s;
+}
+
+.mm-group { border-top: 2px solid var(--mm-id); }
+.mm-group > .mm-card-name { padding-top: 9px; }
+.mm-group-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n); overflow: hidden; margin: 0; padding: 0 14px; color: var(--mm-dim); font-size: 14px; line-height: 21px; }
+.mm-group > .mm-card-name .mm-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mm-cell {
+  --z: 1;
+  contain: strict;
+  display: flex;
+  flex-direction: column;
+  border-left: 3px solid var(--mm-id);
+  background: var(--mm-fill);
+}
+
+.mm-cell > .mm-card-name { flex: none; font-size: calc(15px * var(--z)); }
+
+.mm-said {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 14px;
+  color: var(--mm-dim);
+  font-size: calc(13px * var(--z));
+  line-height: 1.55;
+}
+
+.mm-said a { pointer-events: none; }
+.mm-said :is(pre, table) { overflow: hidden; }
+.mm-none, .mm-chips[hidden], .mm-chips li[hidden] { display: none; }
+.mm-small > .mm-card-name { padding: 7px 9px 3px; }
+.mm-small .mm-said { padding: 0 9px; font-size: 12px; }
+.mm-break > .mm-card-name .mm-card-title { overflow-wrap: anywhere; }
+.mm-fade { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+
+.mm-chips { display: flex; flex: none; flex-wrap: wrap; gap: 4px 5px; margin: 0; padding: 6px 14px 10px; list-style: none; }
+.mm-small .mm-chips { padding: 4px 9px 7px; }
+
+.mm-chips li {
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in oklch, var(--mm-id) 55%, transparent);
+  border-radius: 999px;
+  color: var(--mm-ink);
+  font-size: calc(12px * max(var(--chip, var(--z)), .9));
+  line-height: 1.55;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: border-color .2s;
+}
+
+.mm-chips li.mm-more { border-color: transparent; background: none; color: var(--mm-dim); }
+
+/* An excerpt, when a tile's text and chips don't both fit whole */
+.mm-excerpt { display: none; }
+.mm-brief > .mm-said { flex: none; }
+.mm-brief > .mm-said > * { display: none; }
+.mm-brief > .mm-said > .mm-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n); overflow: hidden; margin: 0; }
+
+@media (hover: hover) {
+  .mm-group:hover, .mm-cell:hover, .mm-chips li:not(.mm-more):hover { border-color: var(--mm-accent); }
+  .mm-group:has([data-card]:hover), .mm-cell:has(li:not(.mm-more):hover) { border-color: var(--mm-line); border-top-color: var(--mm-id); }
+  .mm-cell:has(li:not(.mm-more):hover) { border-top-color: var(--mm-line); border-left-color: var(--mm-id); }
+}
+
+.mm-cards [data-card]:focus { outline: none; }
+.mm-cards [data-card]:focus-visible { border-color: var(--mm-accent); background: var(--mm-wash); }
+
+/* A frame's looks (src/lights.ts): hidden until shown, marked, stepped back while others are lit */
+.mm-cards .mm-hidden { opacity: 0; pointer-events: none; }
+.mm-cards .mm-unlit { opacity: var(--mm-unlit, .5); }
+.mm-cards :is(.mm-marked, .mm-unlit) .mm-unlit { opacity: 1; }
+.mm-cards .mm-marked { border-color: var(--mm-accent); box-shadow: inset 0 0 0 1px var(--mm-accent); }
+
+.mm-ghost { position: absolute; transform-origin: 0 0; pointer-events: none; }
+.mm-ghost > .mm-card-name { visibility: hidden; }
+li.mm-ghost { color: transparent; }
+
+/* What cards say, as Markdown */
+.mm-words > * { margin: 0 0 .6em; }
+.mm-words > :last-child { margin-bottom: 0; }
+.mm-words ul { padding-left: 1.4em; list-style: disc; }
+.mm-words ol { padding-left: 1.4em; list-style: decimal; }
+.mm-words strong { color: var(--mm-ink); }
+.mm-words a { color: var(--mm-accent); }
+.mm-words code { font: .9em ui-monospace, monospace; }
+.mm-words pre { padding: .6em .8em; overflow: auto; border-radius: 6px; background: color-mix(in oklch, var(--mm-ink) 6%, transparent); line-height: 1.45; }
+.mm-words table { border-collapse: collapse; font-size: .92em; }
+.mm-words :is(th, td) { padding: .3em .7em; border: 1px solid var(--mm-line); text-align: left; }
+
 /* The overview, after mndsite's cards view: a grid of tiles over the panel, or a stack of tiles
    beside the picked slide drawn large and told */
 
 .mm-overview {
+  /* One height for every slide and both layouts, so nothing moves between them; in a short player,
+     still room for a title, its line and the buttons */
+  --mm-panel: max(var(--mm-tray), min(40%, 320px), min(50%, 190px));
   display: grid;
   min-height: 0;
   border-top: 1px solid color-mix(in oklch, var(--mm-line) 60%, transparent);
 }
 
-.mm-grid { grid-template-rows: minmax(0, 1fr) fit-content(38%); }
-.mm-stack { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
+.mm-grid { display: flex; flex-direction: column; }
+.mm-grid .mm-tiles { flex: 1 1 0; min-height: 0; }
+.mm-stack { grid-template-columns: clamp(200px, 36%, 300px) minmax(0, 1fr); }
 
 .mm-tiles {
   position: relative;
@@ -345,22 +803,23 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 8px 10px;
+  /* The suite card's anatomy (mndmap/theme.css): an identity edge on the left */
   border: 1px solid var(--mm-line);
-  border-radius: 10px;
+  border-left: 3px solid var(--mm-stroke);
+  border-radius: var(--mnd-radius, 8px);
   background: var(--mm-fill);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform .2s, border-color .2s, box-shadow .2s;
+  transition: border-color .2s, background .2s;
 }
 
-.mm-tile:hover { border-color: color-mix(in oklch, var(--mm-accent) 50%, var(--mm-line)); }
+@media (hover: hover) { .mm-tile:hover { border-color: var(--mm-accent); } }
 
 .mm-tile.mm-picked {
   border-color: var(--mm-accent);
-  box-shadow: 0 6px 18px oklch(0 0 0 / .18), 0 0 0 3px color-mix(in oklch, var(--mm-accent) 22%, transparent);
-  transform: translateY(-2px);
+  background: var(--mm-wash);
 }
 
 /* A slide's art: its still on the stage's ground, so its cards stand out, or its body */
@@ -417,42 +876,48 @@
 }
 
 .mm-grid .mm-panel {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--mm-panel);
   border-top: 1px solid var(--mm-line);
 }
 
-.mm-grid .mm-told { max-width: 72ch; }
-
+/* In a stack the art fills what is over the panel */
 .mm-stack .mm-panel {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) var(--mm-panel);
   overflow: hidden;
-  background: var(--mm-ground);
 }
 
 .mm-panel-art {
   display: grid;
   min-height: 0;
-  padding: 24px 32px 8px;
+  padding: 20px 24px;
   border: none;
-  background: none;
+  border-bottom: 1px solid var(--mm-line);
+  background: var(--mm-ground);
+  text-align: left;
   cursor: zoom-in;
-  animation: mm-fade-in .3s ease;
 }
 
+/* What it holds fades in, never its ground: the panel would show through */
+.mm-panel-art > * { animation: mm-fade-in .3s ease; }
+
 .mm-panel-art .mm-art { aspect-ratio: auto; min-height: 0; background: none; }
+div.mm-panel-art { grid-template-rows: minmax(0, 1fr); cursor: auto; }
+.mm-panel-art .mm-slide-body { justify-self: start; margin: 0; padding: 0; font-size: 18px; }
 
 .mm-told {
-  padding: 18px 24px 16px;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  max-width: 72ch;
+  padding: 18px 24px 0;
   animation: mm-turn .26s cubic-bezier(.2, .8, .2, 1);
 }
 
-.mm-stack .mm-told {
-  max-height: 42vh;
-  overflow: auto;
-  padding: 8px 40px 20px;
-}
-
-.mm-stack .mm-panel > .mm-told:only-child { max-height: none; align-self: center; }
+.mm-told > * { flex: none; }
+.mm-stack .mm-told { overflow: auto; }
 
 .mm-crumbs { color: var(--mm-dim); font-size: 13px; letter-spacing: .04em; }
 .mm-panel-title { margin: 6px 0 8px; font-size: 24px; line-height: 1.25; }
@@ -461,15 +926,23 @@
 .mm-panel-body > * { margin: 0 0 8px; }
 .mm-panel-body a { color: var(--mm-accent); }
 .mm-panel h3 { margin: 16px 0 6px; color: var(--mm-dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
-.mm-panel-steps { margin: 0; padding-left: 1.3em; }
+.mm-panel-steps { margin: 0; padding-left: 2em; }
 .mm-panel-steps li { margin-bottom: 4px; }
 
+/* Kept at the panel's bottom and as wide as it, longer words fading out under it */
 .mm-panel-nav {
+  position: sticky;
+  bottom: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
+  margin: auto -24px 0;
+  padding: 6px 24px 14px;
+  background: var(--mm-fill);
 }
+
+.mm-panel-nav::before { content: ""; position: absolute; inset: auto 0 100%; height: 16px; background: linear-gradient(transparent, var(--mm-fill)); pointer-events: none; }
+.mm-told > :nth-last-child(2) { margin-bottom: 16px; }
 
 .mm-panel-nav button {
   padding: 5px 12px;
@@ -478,6 +951,7 @@
   background: none;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -512,11 +986,50 @@
   font-size: 18px;
 }
 
+.mm-problems .mm-tools { justify-content: flex-start; margin-top: 16px; font-size: 13px; }
+
 .mm-problems ul {
   margin: 8px 0 0;
   padding-left: 1.2em;
   color: var(--mm-dim);
   font: 13px/1.6 ui-monospace, monospace;
+}
+
+/* One line holds the title and the trail only when there is room for both */
+
+@container mm-player (max-width: 600px) {
+  .mm-bar:not(.mm-two) .mm-deck-title { flex: 1; }
+  .mm-bar:not(.mm-two) .mm-trail { display: none; }
+}
+
+/* A narrow player (a phone, or a column): less room kept round the text */
+
+@container mm-player (max-width: 520px) {
+  .mm-bar { gap: 8px; padding: 6px 8px 6px 16px; }
+  .mm-bar.mm-two { gap: 4px 8px; }
+  .mm-trail > :nth-last-child(n+3) { display: none; }
+  .mm-cards { margin: 4px 12px; }
+  .mm-read { padding: 4px 14px 14px; }
+  .mm-caption { padding: 4px 16px 14px; }
+  .mm-title { font-size: 22px; }
+  .mm-text { font-size: 15px; }
+  .mm-slide-body { padding: 0 20px; font-size: 18px; }
+  .mm-slides .mm-slide-body { font-size: clamp(15px, 5.6cqh, 18px); }
+}
+
+/* A short window (a phone on its side): the bar on one line without its trail, a smaller caption */
+
+@media (max-height: 500px) {
+  .mm-bar.mm-two { display: flex; padding-block: 4px; }
+  .mm-two .mm-deck-title { flex: 1; font-size: 15px; }
+  .mm-two .mm-trail { display: none; }
+  .mm-two .mm-tools { order: 1; }
+  .mm-two::after { display: none; }
+  .mm-two + .mm-overview { border-top: 1px solid color-mix(in oklch, var(--mm-line) 60%, transparent); }
+  .mm-full > .mm-caption { padding-block: 4px; }
+  .mm-full .mm-title { margin-bottom: 0; font-size: 20px; }
+  .mm-full .mm-text { font-size: 15px; }
+  .mm-full .mm-steps { margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

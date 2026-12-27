@@ -1,5 +1,13 @@
 title: Tour the shop
 pace: 1.7
+# Stops on the one drawing glide between each other; the order's own drawing grows in
+transition: morph
+# Where each part's work stands, an icon beside its kind
+legend:
+  - { name: In progress, status: active }
+  - { name: Blocked, status: blocked }
+  - { name: Planned, status: planned }
+  - { name: Done, status: done }
 
 # One drawing, as mndflow hands it over: each stop draws part of it, Shop and Back office opening
 # into their parts
@@ -9,10 +17,10 @@ nodes:
   - { id: gateway, label: Gateway, at: [220, 100] }
   - { id: storefront, label: Storefront, at: [460, 100] }
   - { id: office, label: Back office, at: [760, 100] }
-  - { id: payments, label: Payments, at: [760, 0] }
-  - { id: orders, label: Orders, at: [760, 200] }
-  - { id: inventory, label: Inventory, at: [1040, 140] }
-  - { id: shipping, label: Shipping, at: [1040, 260] }
+  - { id: payments, label: Payments, status: active, at: [760, 0] }
+  - { id: orders, label: Orders, status: done, at: [760, 200] }
+  - { id: inventory, label: Inventory, status: blocked, at: [1040, 140] }
+  - { id: shipping, label: Shipping, status: planned, at: [1040, 260] }
   - { id: card, label: Card processor, kind: note, at: [1040, -100] }
   - { id: carrier, label: Carrier, kind: note, at: [1300, 260] }
 edges:
@@ -77,6 +85,7 @@ slides:
   # mndflow's `show`: the stop opens another diagram, so this slide has its own drawing
   - title: The saga, in order
     text: The same checkout as messages between the parts, one turn at a time.
+    transition: zoom
     layout: down
     nodes:
       - { id: customer, label: Customer, kind: actor }
@@ -85,10 +94,10 @@ slides:
       - { id: payments, label: Payments }
       - { id: confirm, label: Confirm order }
     edges:
-      - { from: customer, to: gateway, label: submit cart }
-      - { from: gateway, to: storefront, label: route checkout }
-      - { from: storefront, to: payments, label: authorize }
-      - { from: payments, to: confirm }
+      - { from: customer, to: gateway, label: submit cart, flow: true }
+      - { from: gateway, to: storefront, label: route checkout, flow: true }
+      - { from: storefront, to: payments, label: authorize, flow: true }
+      - { from: payments, to: confirm, flow: true }
     builds:
       - show: [customer->gateway]
         mark: [customer->gateway]
@@ -96,6 +105,7 @@ slides:
       - show: [gateway->storefront, storefront->payments]
         mark: [storefront->payments]
         text: The storefront starts the saga and asks for the charge.
-      - show: [payments->confirm]
+      - show: [confirm, payments->confirm]
+        transition: shift
         mark: [confirm]
         text: The storefront confirms the order once stock is reserved.
