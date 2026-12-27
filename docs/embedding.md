@@ -94,6 +94,21 @@ export default function Deck({ source }) {
   (a node's border: the ink at 32%), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`, `--mm-wash` (behind a picked card or tile), `--mm-unlit` (the opacity of what a build leaves unlit, default .5; what holds a lit item stays lit). Stills take `--mm-node`
   and `--mm-stroke` too, else a tint of the text colour.
 
+## A deck closed
+
+`Stack` draws a deck as a pile of cards, its first drawing on the face. Pressed, it plays the deck over the whole
+window, and Close or Esc gives the page back:
+
+```jsx
+import { read, Stack } from "mndmap";
+
+<Stack deck={read(text)} text="What it is, in a line" />
+```
+
+`unit` and `count` say what it holds when not slides ("12 pages"), `cover` is a picture for its face, and `start`
+the slide it opens at. A host that opens a `Player` over its page itself passes `onLeave`, which Close and Esc call.
+`bar` may be a function: it gets all the bar would show, for a host that draws it elsewhere.
+
 ## A deck that does not read
 
 `read` throws a `DeckError` whose `problems` list each problem by its place

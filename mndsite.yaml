@@ -1,5 +1,5 @@
 # mndmap's site: its docs and the player. `npm run build:site` builds the player into it.
-title: mndmap
+title: MndMap
 description: Presentations that move, written as Markdown pages
 icon: /assets/mark.svg
 icon_mono: true
@@ -11,13 +11,22 @@ components: ./site/components
 assets: ./site/assets
 
 nav_order:
-  "": [play, visuals, format, embedding, pages]
+  "": [play, overview, visuals, format, embedding, pages]
+
+landing_page: /play/   # the project opens on its player; the docs are behind the navbar's icon
 
 display:
   crumbs: false
+  # The mnd projects, each at its own address
+  ribbon:
+    - { title: MndSpace, url: "https://mndspace.io/" }
+    - { title: Projects, url: "https://mndspace.io/projects/" }
+    - { title: MndFlow, url: "https://kotulc.github.io/mndflow/" }
+    - { title: MndMap, url: / }
+    - { title: MndSite, url: "https://kotulc.github.io/mndsite/" }
+    - { title: Studies, url: "https://mndspace.io/studies/" }
   navbar:
-    - { title: Open the player, url: /play/ }
-    - { title: mndspace, url: "https://mndspace.io/" }
+    - { title: Docs, url: /overview/, icon: docs }
     - browse
     - github
     - theme
@@ -26,4 +35,4 @@ theme:
   default: dark
   navbar: background
   footer: background
-footer: mndmap · MIT Licensed
+footer: MndMap · MIT Licensed

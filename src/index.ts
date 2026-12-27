@@ -22,6 +22,7 @@ export { place, type Box, type Drawing, type Point, type Route } from "./layout"
 export { drawn, pages, type PageOptions } from "./pages";
 export { still } from "./still";
 export { Player, type PlayerProps } from "./player/Player";
+export { Stack, type StackProps } from "./player/Stack";
 export { Problems } from "./player/Problems";
 export { lights, type Light, type Lit } from "./lights";
 export { follow, LitLine } from "./player/Line";

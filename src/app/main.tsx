@@ -11,8 +11,9 @@ import { deck_of, rename, source, type Source } from "../source";
 import { gather, id_of, type Found } from "../cards/files";
 import { opens, split } from "../page";
 import { Edit } from "./Edit";
-import { follow_host } from "./host";
-import { Open, Save } from "./Tools";
+import { follow_host, useHostBar } from "./host";
+import { HostBar, type Tool } from "./HostBar";
+import { ICONS, Open, Save, save } from "./Tools";
 import sample from "../../samples/mndsite.md?raw";
 import "../theme.css";
 import "../style.css";
@@ -32,6 +33,9 @@ function App() {
   // Where a slide moved in the page takes the player, until it is there
   const [jump, setJump] = useState<number>();
   const [amiss, setAmiss] = useState<string[]>();
+  // The page holding the app may draw the bar; the file field stays here
+  const hosted = useHostBar();
+  const file = useRef<HTMLDivElement>(null);
   const fail = (e: Error) => setProblems(e instanceof DeckError ? e.problems : [e.message]);
 
   useEffect(() => {
@@ -84,11 +88,17 @@ function App() {
   if (!shown) return null;
   const page = shown.from.page;
   const slide = Math.min(at, shown.deck.slides.length - 1);
+  const own: Tool[] = [
+    ...(page ? [{ id: "edit", label: editing ? "Stop editing" : "Edit this deck", icon: ICONS.edit, pressed: editing, run: () => setEditing((e) => !e) }] : []),
+    { id: "open", label: "Open a deck (.md or .deck.yaml)", icon: ICONS.open, run: () => file.current!.querySelector("input")!.click() },
+    { id: "save", label: `Save this deck as ${shown.from.name}`, icon: ICONS.save, run: () => save(shown.from) },
+  ];
   const player = <Player key={shown.opened} deck={shown.deck} hash focus={!editing} view={editing ? "full" : "overview"} slide={jump}
-    tools={tools} onTitle={retitle} onMove={(to) => { setAt(to.slide); setJump(undefined); }} />;
+    tools={tools} bar={hosted ? (b) => <HostBar {...b} own={own} /> : true} onTitle={retitle} onMove={(to) => { setAt(to.slide); setJump(undefined); }} />;
   return (
     <div className={editing && page ? "mm-desk" : "mm-alone"}>
       {player}
+      {hosted && <div ref={file} hidden><Open onOpen={open} /></div>}
       {editing && page && <Edit text={shown.from.text} slide={shown.deck.slides[slide]!} section={slide - (opens(split(shown.from.text).opening) ? 1 : 0)}
         place={`${slide + 1} of ${shown.deck.slides.length}`} links={links(shown)} problems={amiss} onText={edited} onSlide={(by) => setJump(at + by)} />}
     </div>

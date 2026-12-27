@@ -72,7 +72,8 @@ export function set(html: string, { x, y, w, h }: Box, ink: Ink, step: number, m
 
 /** HTML's blocks as escaped text, items with their bullets. */
 function blocks(html: string): { said: string; figure: boolean }[] {
-  return html.replace(/<p class="mm-figure">/g, "\n\u0001").replace(/<li[^>]*>\s*(<p>)?/g, "\n• ").replace(/<\/t[dh]>/g, " ")
+  // A line broken in the source is a space, but in code
+  return html.replace(/<pre[\s\S]*?<\/pre>/g, (code) => code.replace(/\n/g, "<br>")).replace(/\s*\n\s*/g, " ").replace(/<p class="mm-figure">/g, "\n\u0001").replace(/<li[^>]*>\s*(<p>)?/g, "\n• ").replace(/<\/t[dh]>/g, " ")
     .replace(/<\/?(p|ul|ol|h\d|pre|tr|table|blockquote|hr|br|div)\b[^>]*>/g, "\n").replace(/<[^>]+>/g, "")
     .split("\n").map((s) => s.trim()).filter((s) => s && s !== "•")
     .map((s) => ({ said: s.replace("\u0001", ""), figure: s.startsWith("\u0001") }));

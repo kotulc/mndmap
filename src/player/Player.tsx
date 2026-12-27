@@ -21,7 +21,7 @@ import { flushSync } from "react-dom";
 import { line, opened, ROOT, tree } from "../cards/tree";
 import { carded, type Deck } from "../deck";
 import { frame, step, type Place } from "../frame";
-import { Bar, type Crumb, type Seen } from "./Bar";
+import { Bar, type BarProps, type Crumb, type Seen } from "./Bar";
 import { Caption } from "./Caption";
 import { brief } from "./Cards";
 import { Overview, type Layout } from "./Overview";
@@ -44,8 +44,10 @@ export type PlayerProps = {
   slide?: number;
   step?: number;
   playing?: boolean;
-  /** Show the bar (title, trail, place, views); a host with its own controls hides it. */
-  bar?: boolean;
+  /** Show the bar (title, trail, place, views); a host with its own controls hides it, or draws it. */
+  bar?: boolean | ((bar: BarProps) => ReactNode);
+  /** Opened over a page by the host: Close, and Esc where there is nothing nearer to leave, call it. */
+  onLeave?: () => void;
   /** Part of a page: the stage alone, its views kept for when Present opens it over the window. */
   embed?: boolean;
   /** A host's own buttons, at the bar's top right; the rest of the bar then takes a second line. */
@@ -68,7 +70,7 @@ const SWIPE = 48;
 const CARDS = ".react-flow__node, .mm-cards [data-card]";
 
 
-export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, embed = false, tools, onTitle, onMove,
+export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, embed = false, tools, onLeave, onTitle, onMove,
 }: PlayerProps) {
   // The opening slide: `start`, else the hash's (read only in a browser), else the first
   const named = held !== undefined ? held + 1 : hash && start === undefined && typeof location !== "undefined" && location.hash.length > 1
@@ -119,6 +121,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     if (open !== ROOT) enter(of!.entries.get(open)!.parent!);
     else if (closer) onNear();
     else if (embed) leave();
+    else if (onLeave) onLeave();
     else show(false, at.slide);
   };
 
@@ -211,7 +214,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     ArrowRight: () => pick(at.slide + 1), ArrowLeft: () => pick(at.slide - 1),
     ArrowDown: () => pick(at.slide + row()), ArrowUp: () => pick(at.slide - row()),
     Home: () => pick(0), End: () => pick(deck.slides.length - 1), Enter: () => show(true, at.slide),
-    ...(embed && { Escape: leave }),
+    ...((embed || onLeave) && { Escape: onLeave ?? leave }),
   };
   // A sideways swipe on the stage steps on or back
   const touched = useRef<{ x: number; y: number }>();
@@ -292,13 +295,15 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     </Caption>
   </div>;
 
+  const said: BarProps = { title: deck.title, place: full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slide${deck.slides.length > 1 ? "s" : ""}`,
+    trail: views || trail.length > 1 ? trail : [], seen: full ? "full" : layout, tight, legend: deck.legend, tools, views,
+    onPresent: embed && !over ? present : undefined, onClose: over ? leave : onLeave, onSee: see, onTitle, onDone: keep };
+
   // A player that has the window needs no ring to say the keys are its own
   const player = (
-    <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}${focus || over ? " mm-own" : ""}`} tabIndex={0} onKeyDown={press} ref={root}
+    <div className={`mm-player mm-view-${full ? "full" : layout}${bar === true ? "" : " mm-bare"}${focus || over ? " mm-own" : ""}`} tabIndex={0} onKeyDown={press} ref={root}
       aria-roledescription="presentation" aria-label={deck.title}>
-      {bar && <Bar title={deck.title} place={full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slide${deck.slides.length > 1 ? "s" : ""}`}
-        trail={views || trail.length > 1 ? trail : []} seen={full ? "full" : layout} tight={tight} legend={deck.legend} tools={tools} views={views}
-        onPresent={embed && !over ? present : undefined} onClose={over ? leave : undefined} onSee={see} onTitle={onTitle} onDone={keep} />}
+      {typeof bar === "function" ? bar(said) : bar && <Bar {...said} />}
       {full ? stage
         : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)}
           onPlay={(i) => show(true, i, deck.pace > 0)} />}

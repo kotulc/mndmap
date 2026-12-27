@@ -67,7 +67,7 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${Math.round(w)}" height="${Math.round(h)}" `
-      + `role="img" style="font-family:var(--mm-font, system-ui, sans-serif)">`,
+      + `role="img" style="font-family:var(--mm-font, system-ui, sans-serif);text-rendering:geometricPrecision">`,
     `<title>${escape(slide.title)}</title>`,
     `<defs>${markers.join("")}<mask id="${gaps}" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${w}" height="${h}">`
       + `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="white"/>${cuts.join("")}</mask></defs>`,

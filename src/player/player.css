@@ -54,6 +54,61 @@
 .mm-embed:modal { position: fixed; inset: 0; height: 100dvh; animation: mm-fade-in .25s ease; }
 html:has(.mm-embed:modal) { overflow: hidden; }
 
+/* A deck closed: its face, and the edges of the cards behind it, which fan out when pointed at */
+.mm-pile {
+  --mm-ground: var(--mnd-ground, oklch(.17 .012 250));
+  --mm-fill: var(--mnd-fill, oklch(.21 .014 250));
+  --mm-line: var(--mnd-line, oklch(.38 .02 250));
+  --mm-ink: var(--mnd-ink, oklch(.94 .01 250));
+  --mm-dim: var(--mnd-dim, oklch(.68 .02 250));
+  --mm-accent: var(--mnd-accent, oklch(.78 .14 230));
+  position: relative;
+  isolation: isolate;
+  max-width: 420px;
+  margin: 0 14px 14px 0;
+}
+.mm-pile::before, .mm-pile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--mm-line);
+  border-radius: var(--mnd-radius, 8px);
+  background: var(--mm-fill);
+  transform: translate(calc(min(1, var(--mm-behind)) * 6px), calc(min(1, var(--mm-behind)) * 6px));
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+.mm-pile::after { z-index: -2; transform: translate(calc(var(--mm-behind) * 6px), calc(var(--mm-behind) * 6px)); }
+.mm-pile:is(:hover, :focus-within)::before { transform: translate(calc(min(1, var(--mm-behind)) * 9px), calc(min(1, var(--mm-behind)) * 5px)) rotate(calc(min(1, var(--mm-behind)) * .8deg)); }
+.mm-pile:is(:hover, :focus-within)::after { transform: translate(calc(var(--mm-behind) * 8px), calc(var(--mm-behind) * 5px)) rotate(calc(var(--mm-behind) * .8deg)); }
+.mm-pile-face {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--mm-line);
+  border-radius: var(--mnd-radius, 8px);
+  background: var(--mm-fill);
+  color: var(--mm-ink);
+  font: 14px/1.45 var(--mnd-font, system-ui, sans-serif);
+  text-align: left;
+  cursor: pointer;
+}
+.mm-pile-face:hover { border-color: var(--mm-accent); }
+.mm-pile-face:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
+.mm-pile-art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--mm-line); background: var(--mm-ground); }
+.mm-pile-art > :is(svg, img) { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; }
+.mm-pile-art > svg { padding: 10px; }
+.mm-pile-art > img { object-fit: cover; object-position: top; }
+.mm-pile-art > h2 { margin: 0; padding: 0 24px; font-size: 20px; text-align: center; }
+.mm-pile-told { display: grid; gap: 4px; padding: 12px 14px; }
+.mm-pile-told > b { font-size: 16px; }
+.mm-pile-told > span { color: var(--mm-dim); }
+.mm-pile-told > small { display: flex; justify-content: space-between; margin-top: 4px; color: var(--mm-dim); font-size: 13px; }
+.mm-pile-told i { display: inline-flex; align-items: center; gap: 6px; color: var(--mm-accent); font-style: normal; }
+.mm-pile-told svg { fill: none; stroke: currentColor; stroke-width: 1.4; }
+@media (prefers-reduced-motion: reduce) { .mm-pile::before, .mm-pile::after { transition: none; } }
+
 /* A host with its own controls hides the bar */
 .mm-player.mm-bare { grid-template-rows: minmax(0, 1fr); }
 
@@ -813,6 +868,10 @@ li.mm-ghost { color: transparent; }
 .mm-tile {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
   gap: 4px;
   padding: 8px 8px 10px;
   /* The suite card's anatomy (mndmap/theme.css): an identity edge on the left */
@@ -845,7 +904,9 @@ li.mm-ghost { color: transparent; }
   background: var(--mm-ground);
 }
 
-.mm-art svg { width: 100%; height: 100%; }
+/* Its size is the box's, never the drawing's own */
+.mm-art { position: relative; min-width: 0; min-height: 0; }
+.mm-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .mm-art.mm-art-text {
   display: block;
@@ -868,14 +929,9 @@ li.mm-ghost { color: transparent; }
   font-variant-numeric: tabular-nums;
 }
 
-.mm-tile-line {
-  padding: 0 4px;
-  overflow: hidden;
-  color: var(--mm-dim);
-  font-size: 13px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+/* Wrapped, never on one line: Safari can size a button by its longest line and run out of the column */
+.mm-tile-line { padding: 0 4px; color: var(--mm-dim); font-size: 13px; }
+.mm-tile > * { min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 
 /* The panel: under the grid, a band; beside the stack, the picked slide large over its words */
 
@@ -903,7 +959,10 @@ li.mm-ghost { color: transparent; }
 
 .mm-panel-art {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
   padding: 20px 24px;
   border: none;
   border-bottom: 1px solid var(--mm-line);
@@ -916,7 +975,7 @@ li.mm-ghost { color: transparent; }
 .mm-panel-art > * { animation: mm-fade-in .3s ease; }
 
 .mm-panel-art .mm-art { aspect-ratio: auto; min-height: 0; background: none; }
-div.mm-panel-art { grid-template-rows: minmax(0, 1fr); cursor: auto; }
+div.mm-panel-art { cursor: auto; }
 .mm-panel-art .mm-slide-body { justify-self: start; margin: 0; padding: 0; font-size: 18px; }
 
 .mm-told {

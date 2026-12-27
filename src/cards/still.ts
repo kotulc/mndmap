@@ -33,7 +33,7 @@ export function cards(slide: Slide, step: number): string {
   const drawn = [...places].filter(([id]) => !looks.get(id)?.className.includes("mm-hidden"));
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-MARGIN} ${-MARGIN} ${WIDTH + MARGIN * 2} ${HEIGHT + MARGIN * 2}" `
-      + `width="${WIDTH + MARGIN * 2}" height="${HEIGHT + MARGIN * 2}" role="img" style="font-family:var(--mm-font, system-ui, sans-serif)">`,
+      + `width="${WIDTH + MARGIN * 2}" height="${HEIGHT + MARGIN * 2}" role="img" style="font-family:var(--mm-font, system-ui, sans-serif);text-rendering:geometricPrecision">`,
     `<title>${escape(slide.title)}</title>`,
     ...(top ? [`<text x="4" y="26" style="fill:${INK};font-size:22px;font-weight:700">${escape(open.title)}</text>`] : []),
     ...drawn.map(([id, b]) => card(of, of.entries.get(id)!, { ...b, y: b.y + top }, places, looks.get(id)?.className.includes("mm-marked") ?? false)),
@@ -78,5 +78,7 @@ function card(of: Tree, entry: Entry, { x, y, w, h }: Box, places: Map<string, B
   if (box) drawn.push(set(words(entry), said, { size: 14, colour: INK, faded: true }, 21, head(of, entry.id, w).lines));
   else drawn.push(set(entry.said, said, { size: 15, colour: INK, faded: true }, 21));
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" style="fill:${box ? "none" : FILL};${stroke}"/>`
-    + `<rect ${edge} style="fill:${hue}"/>${drawn.join("")}`;
+    + `<rect ${edge} style="fill:${hue}"/>`
+    // Its own window, so whatever font it is drawn in, no word leaves the card
+    + `<svg x="${x}" y="${y}" width="${Math.max(0, w - 4)}" height="${h}" viewBox="${x} ${y} ${Math.max(0, w - 4)} ${h}">${drawn.join("")}</svg>`;
 }
