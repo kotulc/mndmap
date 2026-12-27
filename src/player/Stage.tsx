@@ -125,7 +125,7 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
   }
 
   // Each head the slide's edges draw, as a marker in each colour its edges need
-  const colours: Record<string, string> = { line: "var(--mm-line)", on: "var(--mm-accent)", past: "var(--mm-past)" };
+  const colours: Record<string, string> = { line: "var(--mm-edge)", on: "var(--mm-accent)", past: "var(--mm-past)" };
   for (const e of slide.edges) if (ink(e)) colours[own(e)] = ink(e)!;
   const used = [...new Set(slide.edges.flatMap((e) => e.heads))].map(head).filter((h) => !!h);
   const markers = used.flatMap((h) => Object.entries(colours).map(([k, c]) => marker(`${ids}-${h.name}-${k}`, h, c))).join("");

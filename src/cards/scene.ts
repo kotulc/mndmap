@@ -5,6 +5,7 @@
  *  as it is built. */
 import type { Box } from "../layout";
 import { escape } from "../markdown";
+import { arrows } from "./arrange";
 import { head, tile } from "./tiles";
 import { words, type Entry, type Tree } from "./tree";
 
@@ -44,7 +45,8 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
   const holds = entry.kids.length > 0;
   const [w, h] = root ? [box.w, box.h] : [box.w - 2, box.h - 2];
   const el = document.createElement("section");
-  el.className = `mm-scene${root ? " mm-scene-root" : ""}`;
+  const visual = root ? of.visual : undefined;
+  el.className = `mm-scene${root ? " mm-scene-root" : ""}${visual ? ` mm-as-${visual}` : ""}`;
   el.dataset.scene = id;
   if (entry.colour) el.style.setProperty("--mm-id", entry.colour);
   Object.assign(el.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
@@ -69,9 +71,15 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
   const pad = root ? 0 : PAD;
   if (holds) {
     const places = tile(of, id, w - pad * 2, h - top - pad);
-    body.innerHTML = entry.kids.map((k) => part(of, k, places, { x: -pad, y: -top })).join("");
+    body.innerHTML = entry.kids.map((k, i) => part(of, k, places, { x: -pad, y: -top }, visual === "steps" ? i + 1 : undefined)).join("")
+      + (visual === "steps" ? arrows(entry.kids, places).map((a) => `<i class="mm-next${a.down ? " mm-next-down" : ""}" style="left:${a.x}px;top:${a.y}px"></i>`).join("") : "");
     const cells = [...el.querySelectorAll<HTMLElement>(".mm-cell")];
     fit(cells, el.querySelector(".mm-group") ? NESTED : LARGE[0]!);
+    // Arranged cards are of one rank, so of one size: the smallest any was fitted at
+    if (visual) for (const same of [cells.filter((c) => !c.closest(".mm-group")), cells.filter((c) => c.closest(".mm-group"))]) {
+      const z = Math.min(...same.map((c) => Number(c.style.getPropertyValue("--z")) || 1));
+      for (const c of same) c.style.setProperty("--z", String(z));
+    }
     // Chips are one size across the scene: the smallest any tile's were fitted at
     const sizes = cells.filter((c) => c.querySelector(".mm-chips:not([hidden])")).map((c) => Number(c.style.getPropertyValue("--z")) || 1);
     if (sizes.length) body.style.setProperty("--chip", String(Math.min(...sizes)));
@@ -106,7 +114,7 @@ export function spot(el: HTMLElement, of: Tree, id: string): { el: HTMLElement; 
 
 /** A card as a tile, or as a box of its own cards' tiles when they were laid; placed from `from`, its
  *  holder's corner. */
-function part(of: Tree, id: string, places: Map<string, Box>, from: { x: number; y: number }): string {
+function part(of: Tree, id: string, places: Map<string, Box>, from: { x: number; y: number }, step?: number): string {
   const entry = of.entries.get(id)!;
   const b = places.get(id)!;
   const style = `${entry.colour ? `--mm-id:${entry.colour};` : ""}left:${b.x - from.x}px;top:${b.y - from.y}px;width:${b.w}px;height:${b.h}px`;
@@ -115,19 +123,19 @@ function part(of: Tree, id: string, places: Map<string, Box>, from: { x: number;
     // A box's cards are placed inside its border
     const inner = { x: b.x + 1, y: b.y + 2 };
     const said = entry.said && `<p class="mm-group-said" style="--n:${head(of, id, b.w).lines}">${words(entry)}</p>`;
-    return `<div class="mm-group" ${target}>${name(entry, true)}${said}${entry.kids.map((k) => part(of, k, places, inner)).join("")}</div>`;
+    return `<div class="mm-group" ${target}>${name(entry, true, step)}${said}${entry.kids.map((k) => part(of, k, places, inner)).join("")}</div>`;
   }
   const chips = entry.kids.map((k) => `<li data-card="${escape(k)}">${escape(of.entries.get(k)!.title)}</li>`).join("");
-  return `<div class="mm-cell" ${target}>${name(entry, false)}<div class="mm-said mm-words">${entry.said}</div>`
+  return `<div class="mm-cell" ${target}>${name(entry, false, step)}<div class="mm-said mm-words">${entry.said}</div>`
     + `${chips ? `<ul class="mm-chips">${chips}</ul>` : ""}</div>`;
 }
 
 
 /** A card's name and, when `told`, how much it holds. A name may break after the joints of an
  *  identifier (`test_sort_array`, `a/b.js`). */
-function name(entry: Entry, told: boolean): string {
+function name(entry: Entry, told: boolean, step?: number): string {
   const broken = entry.title.split(/(?<=[_/.]|\w\()/).map(escape).join("<wbr>");
-  return `<div class="mm-card-name"><span class="mm-card-title">${broken}</span>`
+  return `<div class="mm-card-name">${step ? `<span class="mm-step">${step}</span>` : ""}<span class="mm-card-title">${broken}</span>`
     + `${told && entry.tally ? `<span class="mm-tally">${entry.tally}</span>` : ""}</div>`;
 }
 

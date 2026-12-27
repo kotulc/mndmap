@@ -19,7 +19,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { line, opened, ROOT, tree } from "../cards/tree";
-import type { Deck } from "../deck";
+import { carded, type Deck } from "../deck";
 import { frame, step, type Place } from "../frame";
 import { Bar, type Crumb, type Seen } from "./Bar";
 import { Caption } from "./Caption";
@@ -102,7 +102,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   };
 
   // A slide of cards: the card open on it, the one the reader opened, else its step's
-  const of = useMemo(() => slide.layout === "cards" && slide.nodes.length ? tree(slide) : undefined, [slide]);
+  const of = useMemo(() => carded(slide.layout) && slide.nodes.length ? tree(slide) : undefined, [slide]);
   const open = of ? near ?? opened(of, slide, at.step) : ROOT;
   // The card picked on a slide of cards, told in the caption
   const [card, setCard] = useState<string>();

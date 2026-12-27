@@ -1,11 +1,11 @@
 /** The deck's overview, after mndsite's cards view: every slide a tile (drawn whole as a still,
- *  or its body when it draws nothing, over its title and line) and the picked one told in a panel:
+ *  or its body, or else its title, when it draws nothing, over its title and line) and the picked one told in a panel:
  *  its line, its body, its steps, and the way to play it. Laid out as a `grid` of tiles over the
  *  panel, or a `stack`, a column of tiles beside the picked slide drawn large and told. The picked
  *  slide's art carries the zoom's name, so full screen grows out of it (`Player`). */
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import type { Deck } from "../deck";
-import { markdown } from "../markdown";
+import type { Deck, Slide } from "../deck";
+import { escape, markdown } from "../markdown";
 import { whole } from "../still";
 import { Legend } from "./Legend";
 
@@ -30,7 +30,7 @@ export type OverviewProps = {
 export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen, onPlay }: OverviewProps) {
   // Each slide's art, drawn once per deck; the picked one's named for the zoom
   const arts = useMemo(() => deck.slides.map((s, i) => s.nodes.length
-    ? whole(s, `${name}-${i}`, deck.drawing) : markdown(s.body)), [deck, name]);
+    ? whole(s, `${name}-${i}`, deck.drawing) : s.body ? markdown(s.body) : titled(s)), [deck, name]);
   const art = (i: number, zoom: boolean) => (
     <div className={deck.slides[i]!.nodes.length ? "mm-art" : "mm-art mm-art-text"}
       style={zoom ? { viewTransitionName: `${name}-zoom` } : undefined} dangerouslySetInnerHTML={{ __html: arts[i]! }} />
@@ -74,6 +74,12 @@ export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen, onPl
       <Panel deck={deck} pick={pick} onPick={onPick} onPlay={onPlay} art={stage} />
     </div>
   );
+}
+
+
+/** A slide with nothing but its title and line, as its art. */
+function titled({ title, text }: Slide): string {
+  return `<h2>${escape(title)}</h2>${text ? `<p>${escape(text)}</p>` : ""}`;
 }
 
 

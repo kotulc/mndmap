@@ -15,6 +15,8 @@
  *  Colormaps (`@mnd/glyphs`, re-exported so a host takes one package): `resolve`, `legend`, `tag`. */
 export { check, DeckError, read, type Build, type Dash, type Deck, type Edge, type Layout, type Node, type Row, type Sketch, type Slide } from "./deck";
 export { readPage } from "./page";
+export { gather, type Found } from "./cards/files";
+export { VISUALS, type Visual } from "./cards/arrange";
 export { frame, step, type Frame, type Place, type Steps } from "./frame";
 export { place, type Box, type Drawing, type Point, type Route } from "./layout";
 export { drawn, pages, type PageOptions } from "./pages";

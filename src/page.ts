@@ -2,10 +2,12 @@
  *  slide (its first paragraph the slide's line, the rest its body, a ```mndmap block its drawing
  *  and builds; with `layout: cards`, its `###` sections its cards, each holding those under it), and the page's opening, before its first section, a title slide. A ```mndmap block
  *  before any section is the deck's drawing, for sections that `use` it. */
+import { ID_HUES } from "@mnd/glyphs";
 import { load } from "js-yaml";
 import { Lexer, type Token, type Tokens } from "marked";
-import { check, DeckError, type Deck } from "./deck";
+import { carded, check, DeckError, type Deck } from "./deck";
 import { slug } from "./markdown";
+import { id_of, type Found } from "./cards/files";
 
 
 // A page's frontmatter, and the id mndsite lets a heading carry (`## Name [#id]`)
@@ -26,9 +28,11 @@ export type Split = {
 
 
 /** The deck a Markdown page describes; throws a DeckError listing every problem, each by its
- *  section (`## Name.builds[0]`). */
-export function readPage(text: string): Deck {
+ *  section (`## Name.builds[0]`). `found`: the cards its slides name, read from their files
+ *  (`gather`, in cards/files.ts). */
+export function readPage(text: string, found: Found = new Map()): Deck {
   const { meta, title, opening, parts, drawing, problems } = split(text);
+  const turns = new Map<unknown, number>();
   const slides = [...(opens(opening) ? [slide({ ...opening, title })] : []), ...parts.map(slide)];
   const raw = { ...meta, ...pick(drawing && yaml(drawing.text, "drawing", problems)), title, slides };
 
@@ -50,10 +54,29 @@ export function readPage(text: string): Deck {
     const first = prose[0]?.type === "paragraph" ? prose.shift() : undefined;
     const drawn = p.block ? yaml(p.block.text, `## ${p.title}`, problems) : {};
     const text = first ? plain(first).replace(/\s+/g, " ") : "";
-    const at = drawn.layout === "cards" ? prose.findIndex(headed) : -1;
+    if (Array.isArray(drawn.cards)) return { ...filed(drawn, `## ${p.title}`), title: p.title, text, body: written(prose) };
+    const at = carded(drawn.layout) ? prose.findIndex(headed) : -1;
     const own = at < 0 ? prose : prose.slice(0, at);
     const nodes = at < 0 ? {} : { nodes: cards(prose.slice(at), Array.isArray(drawn.nodes) ? drawn.nodes : []) };
     return { ...drawn, ...nodes, title: p.title, text, body: written(own) };
+  }
+
+  // A slide of cards from files: arranged, or (`links`) drawn as a diagram of the links between them
+  function filed({ cards: names, ...drawn }: Raw, at: string): Raw {
+    const read = (names as unknown[]).map(String).flatMap((name) => {
+      const card = found.get(name);
+      if (!card) problems.push(`${at}.cards: no card "${name}"`);
+      return card ? [card] : [];
+    });
+    const given = Array.isArray(drawn.nodes) ? drawn.nodes as Raw[] : [];
+    // A card keeps its colour on every slide: the next one, the first time it is named
+    for (const c of read) if (!turns.has(c.node.id)) turns.set(c.node.id, turns.size % ID_HUES.length + 1);
+    const add = (n: Raw) => ({ ...n, ...given.find((g) => g?.id === n.id) });
+    if (drawn.layout !== "links") return { ...drawn, layout: drawn.layout ?? "grid", nodes: read.flatMap((c) => [add({ colour: turns.get(c.node.id), ...c.node }), ...c.kids.map(add)]) };
+    const ids = new Set(read.map((c) => c.node.id));
+    const edges = new Map(read.flatMap((c) => c.links.map((l) => ({ from: c.node.id, to: id_of(l.to.replace(/#.*$/, "")), ...(l.label && { label: l.label }) })))
+      .filter((e) => ids.has(e.to) && e.to !== e.from).reverse().map((e) => [`${e.from}->${e.to}`, e]));
+    return { ...drawn, layout: "auto", nodes: read.map((c) => { const { body: _, ...n } = add({ colour: turns.get(c.node.id), ...c.node }) as Raw; return n; }), edges: [...edges.values()].reverse() };
   }
 }
 
@@ -107,6 +130,8 @@ export function split(text: string): Split {
 
   for (const t of tokens) {
     const part = parts.at(-1) ?? opening;
+    // A comment is for whoever writes the page next, not for its readers
+    if (t.type === "html" && /^\s*<!--[\s\S]*-->\s*$/.test(t.raw)) continue;
     if (t.type === "heading" && t.depth === 1) title ||= plain(t);
     else if (t.type === "heading" && t.depth === 2) parts.push({ title: plain(t).replace(ID, ""), prose: [] });
     else if (t.type === "code" && t.lang === "mndmap") {

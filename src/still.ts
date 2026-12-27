@@ -2,18 +2,19 @@
  *  previews and the CLI. Colours come from the player's tokens when the page sets them, else from an
  *  mndsite page's, else from the text colour, so an inlined still follows the page's theme. */
 import { curveBasis, curveLinear, line } from "d3-shape";
-import type { Node, Sketch, Slide } from "./deck";
+import { carded, type Node, type Sketch, type Slide } from "./deck";
 import { frame } from "./frame";
 import { dashes, GRID, head, icon, ink, marker, shape, status_icon, tint, WEIGHT } from "./glyphs";
 import { depthwise, place, SMALL, type Box, type Point } from "./layout";
 import { cards } from "./cards/still";
-import { escape, markdown, xhtml } from "./markdown";
+import { set } from "./lines";
+import { escape, markdown } from "./markdown";
 
 
 // Room round the drawing, and the colours a still draws with
 const MARGIN = 24;
 const INK = "var(--mm-ink, var(--site-gray-900, currentColor))";
-const LINE = "var(--mm-line, currentColor)";
+const LINE = "var(--mm-edge, currentColor)";
 const ACCENT = "var(--mm-accent, var(--site-primary-600, #2563eb))";
 // A node is raised off the ground: filled and outlined a shade stronger than the lines
 const FILL = "var(--mm-node, color-mix(in oklab, currentColor 8%, transparent))";
@@ -27,7 +28,7 @@ const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
 /** `slide` at `step` as SVG text, its ids prefixed with `name`; framed on the whole slide, so its
  *  stills line up when flipped through. `drawing` is the deck's, for a slide that uses it. */
 export function still(slide: Slide, step: number, name: string, drawing?: Sketch): string {
-  if (slide.layout === "cards") return cards(slide, step);
+  if (carded(slide.layout)) return cards(slide, step);
   const { boxes, routes } = place(slide, drawing && place(drawing));
   const { shown, marked } = frame(slide, step);
   const gaps = `${name}-gaps`;
@@ -78,13 +79,13 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
 /** `slide` whole, as its overview shows it: its last frame, or every card of a slide of cards (whose
  *  last build may have opened one). */
 export function whole(slide: Slide, name: string, drawing?: Sketch): string {
-  return slide.layout === "cards" ? cards({ ...slide, builds: [], focus: [] }, 0) : still(slide, slide.builds.length, name, drawing);
+  return carded(slide.layout) ? cards({ ...slide, builds: [], focus: [] }, 0) : still(slide, slide.builds.length, name, drawing);
 }
 
 
 /** A node's card: its box shaped by its role, an identity edge on its left in its hue, ringed when
  *  marked; its icon and label from the left, its status's icon and kind's word over them; a holder's at its top, and a card of text's
- *  at its top, its body's Markdown under it as HTML in the SVG. */
+ *  at its top, its body under it, as text. */
 function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
   const form = shape(n);
   const radius = form === "actor" ? Math.min(b.h / 2, 32) : 6;
@@ -117,9 +118,8 @@ function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
     + `fill-opacity:.6;font-size:${small}px;letter-spacing:.04em" dominant-baseline="central">${escape(n.kind)}</text>` : "");
   if (holder) return box + line(b.y + 4 + font / 2 + 2);
   if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind || n.status ? font * .4 : 0));
-  return box + line(b.y + 28) + `<foreignObject x="${x}" y="${b.y + 48}" width="${b.w - 36}" height="${b.h - 60}">`
-    + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};opacity:.75;font-size:16px;line-height:22px">`
-    + `${xhtml(markdown(n.body))}</div></foreignObject>`;
+  return box + line(b.y + 28)
+    + set(markdown(n.body), { x, y: b.y + 48, w: b.w - 36, h: b.h - 60 }, { size: 16, colour: INK, faded: true }, 22);
 }
 
 

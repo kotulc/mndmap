@@ -4,7 +4,9 @@ import type { Slide } from "../deck";
 import { frame } from "../frame";
 import type { Box } from "../layout";
 import { lights } from "../lights";
-import { escape, xhtml } from "../markdown";
+import { set, text, wide, wrap } from "../lines";
+import { escape } from "../markdown";
+import { arrows } from "./arrange";
 import { head, tile } from "./tiles";
 import { opened, tree, words, type Entry, type Tree } from "./tree";
 
@@ -35,27 +37,46 @@ export function cards(slide: Slide, step: number): string {
     `<title>${escape(slide.title)}</title>`,
     ...(top ? [`<text x="4" y="26" style="fill:${INK};font-size:22px;font-weight:700">${escape(open.title)}</text>`] : []),
     ...drawn.map(([id, b]) => card(of, of.entries.get(id)!, { ...b, y: b.y + top }, places, looks.get(id)?.className.includes("mm-marked") ?? false)),
+    ...(of.visual === "steps" && open.id === of.root ? arrows(open.kids, places) : []).map((a) => `<path d="M-6 -7L4 0L-6 7" transform="translate(${a.x} ${a.y})`
+      + `${a.down ? " rotate(90)" : ""}" style="fill:none;stroke:${INK};stroke-opacity:.6;stroke-width:2"/>`),
     "</svg>",
   ].join("\n");
 }
 
 
 /** A card: a box under its tiles, its edge at the top, what it says cut to its head; else a tile, its
- *  edge on the left, its name over its text and what it holds. */
+ *  edge on the left, its name over what it holds and its text. */
 function card(of: Tree, entry: Entry, { x, y, w, h }: Box, places: Map<string, Box>, mark: boolean): string {
   const box = entry.kids.some((k) => places.has(k));
   const stroke = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${LINE};stroke-width:1`;
   const edge = box ? `x="${x}" y="${y}" width="${w}" height="2"` : `x="${x}" y="${y}" width="3" height="${h}"`;
   const hue = entry.colour ?? LINE;
-  const chips = box ? "" : entry.kids.map((k) => `<span style="display:inline-block;margin:0 5px 4px 0;padding:1px 8px;`
-    + `border:1px solid color-mix(in oklch, ${hue} 55%, transparent);border-radius:999px;font-size:12px;line-height:18px">${escape(of.entries.get(k)!.title)}</span>`).join("");
-  const lines = box ? head(of, entry.id, w).lines : 0;
-  const cut = `display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${lines};overflow:hidden;font-size:14px;`;
-  const said = entry.said && `<div style="${box ? cut : ""}opacity:.75">${box ? words(entry) : xhtml(entry.said)}</div>`;
+  const room = { x: x + 14, w: Math.max(0, w - 26), end: y + h - 8 };
+
+  // The name, on one line over tiles, else wrapped
+  const names = wrap(escape(entry.title), room.w, box ? 1 : 3, 18, true);
+  let at = y + 10;
+  const drawn = names.map((n) => text(n, room.x, (at += 24) - 6, { size: 18, colour: INK, bold: true }));
+  at += 4;
+
+  // The names of the cards it holds, in rows
+  if (!box && entry.kids.length) {
+    let left = room.x;
+    for (const kid of entry.kids) {
+      const name = wrap(escape(of.entries.get(kid)!.title), room.w - 18, 1, 12)[0] ?? "";
+      const across = wide(name, 12) + 18;
+      if (left > room.x && left + across > room.x + room.w) [left, at] = [room.x, at + 25];
+      if (at + 20 > room.end) break;
+      drawn.push(`<rect x="${left}" y="${at}" width="${across}" height="20" rx="10" style="fill:none;stroke:${hue};stroke-opacity:.55"/>`
+        + text(name, left + across / 2, at + 14, { size: 12, colour: INK }, "middle"));
+      left += across + 5;
+    }
+    at += 28;
+  }
+
+  const said = { x: room.x, y: at, w: room.w, h: room.end - at };
+  if (box) drawn.push(set(words(entry), said, { size: 14, colour: INK, faded: true }, 21, head(of, entry.id, w).lines));
+  else drawn.push(set(entry.said, said, { size: 15, colour: INK, faded: true }, 21));
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" style="fill:${box ? "none" : FILL};${stroke}"/>`
-    + `<rect ${edge} style="fill:${hue}"/>`
-    + `<foreignObject x="${x + 14}" y="${y + 10}" width="${Math.max(0, w - 26)}" height="${Math.max(0, h - 18)}">`
-    + `<div xmlns="http://www.w3.org/1999/xhtml" style="color:${INK};font-size:15px;line-height:21px;height:100%;overflow:hidden">`
-    + `<div style="margin:0 0 4px;font-size:18px;font-weight:700;line-height:24px">${escape(entry.title)}</div>`
-    + `${chips && `<div>${chips}</div>`}${said}</div></foreignObject>`;
+    + `<rect ${edge} style="fill:${hue}"/>${drawn.join("")}`;
 }

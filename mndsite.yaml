@@ -11,7 +11,7 @@ components: ./site/components
 assets: ./site/assets
 
 nav_order:
-  "": [play, format, embedding, pages]
+  "": [play, visuals, format, embedding, pages]
 
 display:
   crumbs: false

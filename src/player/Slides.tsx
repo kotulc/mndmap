@@ -4,6 +4,7 @@
  *  crosses as a `fade`. */
 import { ReactFlowProvider } from "@xyflow/react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { glide as carry, stood } from "../cards/glide";
 import type { Tree } from "../cards/tree";
 import type { Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
@@ -41,11 +42,19 @@ export function Slides({ scene, index, still, ...rest }: SlidesProps) {
   // The scene last drawn, to leave by once the slide changes
   const last = useRef(scene);
   useEffect(() => { last.current = scene; });
+  // Cards a `morph` keeps between two slides move from where they stood on the one left
+  const carried = useRef<ReturnType<typeof stood>>();
+  useEffect(() => {
+    if (live.enter === "cards" && carried.current && host.current) carry(host.current.lastElementChild!, carried.current);
+    carried.current = undefined;
+  }, [live]);
   const [way, setWay] = useState(1);
   if (index !== live.index) {
     const { transition } = scene.slide;
     const glide = transition === "morph" && drawn(scene) && drawn(last.current);
-    const enter = glide || transition !== "morph" ? transition : "fade";
+    const kept = transition === "morph" && scene.of && scene.slide.nodes.some((n) => last.current.slide.nodes.some((m) => m.id === n.id));
+    const enter = kept ? "cards" : glide || transition !== "morph" ? transition : "fade";
+    if (kept && !still && host.current) carried.current = stood(host.current);
     setWay(index < live.index ? -1 : 1);
     setGone(glide || still || enter === "none" ? undefined : { key: live.key, scene: last.current });
     setLive({ index, key: glide ? live.key : live.key + 1, enter });

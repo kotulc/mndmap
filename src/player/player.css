@@ -14,6 +14,8 @@
      sets only those gets matching nodes */
   --mm-node: color-mix(in oklch, var(--mm-ink) 8%, var(--mm-ground));
   --mm-stroke: color-mix(in oklch, var(--mm-ink) 32%, var(--mm-ground));
+  /* A drawing's lines: as easy to see as its words (3:1 at least on the ground) */
+  --mm-edge: color-mix(in oklch, var(--mm-ink) 55%, var(--mm-ground));
   --mm-wash: var(--mnd-wash, color-mix(in oklch, var(--mm-accent) 14%, var(--mm-ground)));
   --mm-past: color-mix(in oklch, var(--mm-accent) 45%, var(--mm-line));
   --mm-tray: 25%;
@@ -369,7 +371,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 
 .mm-player .react-flow {
   --xy-background-color: transparent;
-  --xy-edge-stroke: var(--mm-line);
+  --xy-edge-stroke: var(--mm-edge);
   --xy-edge-label-background-color: var(--mm-ground);
   --xy-edge-label-color: var(--mm-dim);
 }
@@ -588,6 +590,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-leave-shift { animation: mm-shift-out .6s cubic-bezier(.45, 0, .15, 1) both; }
 .mm-enter-fade { animation: mm-fade-in .4s ease .15s both; }
 .mm-leave-fade { animation: mm-fade-out .3s ease both; }
+.mm-leave-cards { animation: mm-fade-out .12s linear both; }
 .mm-enter-zoom { animation: mm-zoom-in .45s cubic-bezier(.2, .8, .2, 1) .15s both; }
 .mm-leave-zoom { animation: mm-zoom-out .3s ease-in both; }
 .mm-player .mm-layer:not(.mm-enter-morph) :is(.react-flow__node, .react-flow__edge) { animation-duration: 0s; }
@@ -727,6 +730,15 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 }
 
 .mm-chips li.mm-more { border-color: transparent; background: none; color: var(--mm-dim); }
+
+/* The visuals (src/cards/arrange.ts): one card in each, only what is between and in front of them new */
+.mm-next { position: absolute; width: 9px; height: 9px; margin: -5px 0 0 -7px; border: solid var(--mm-dim); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.mm-next-down { margin: -8px 0 0 -5px; transform: rotate(135deg); }
+.mm-step { flex: none; color: var(--mm-id); font-weight: 700; }
+.mm-words > .mm-figure { margin: 0 0 .1em; color: var(--mm-ink); font-size: 2em; font-weight: 700; line-height: 1.2; }
+.mm-as-numbers .mm-words > .mm-figure { font-size: 2.6em; }
+.mm-as-numbers > .mm-scene-body > .mm-cell > .mm-card-name .mm-card-title { font-weight: 500; }
+.mm-bar-of { height: 6px; margin: .3em 0 .9em; border-radius: 3px; background: linear-gradient(var(--mm-id), var(--mm-id)) 0 / calc(var(--share) * 100%) 100% no-repeat color-mix(in oklch, var(--mm-ink) 8%, transparent); }
 
 /* An excerpt, when a tile's text and chips don't both fit whole */
 .mm-excerpt { display: none; }

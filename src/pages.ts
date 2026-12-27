@@ -2,6 +2,7 @@
  *  slide and a page per slide, its body then a section per frame, each frame shown by its still. With a
  *  `player`, pages are MDX and each also plays the deck full screen through that site component. */
 import type { Deck, Slide } from "./deck";
+import type { Found } from "./cards/files";
 import { slug } from "./markdown";
 import { opens, readPage, split } from "./page";
 import { still, whole } from "./still";
@@ -69,8 +70,8 @@ export function pages(deck: Deck, name: string, { route = "", player }: PageOpti
 /** A Markdown page as a site reads it, its drawings drawn: each ```mndmap block in its place
  *  becomes its section's still at the last frame, the deck's drawing (before any section) a still
  *  of the whole; the rest of the page is kept as written. Files by path, as `pages` gives them. */
-export function drawn(text: string, name: string): Map<string, string> {
-  const deck = readPage(text);
+export function drawn(text: string, name: string, found?: Found): Map<string, string> {
+  const deck = readPage(text, found);
   const { front, opening, parts, drawing, tokens } = split(text);
   const files = new Map<string, string>();
   const shift = opens(opening) ? 1 : 0;

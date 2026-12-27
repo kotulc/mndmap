@@ -3,6 +3,7 @@
  *  reported at once, by its place. */
 import { STATUS_ICON, type Status } from "@mnd/glyphs";
 import { load } from "js-yaml";
+import { VISUALS, type Visual } from "./cards/arrange";
 
 
 /** `role`: its key in mndflow's vocabulary (`@mnd/glyphs`), giving its shape and default icon; `kind`:
@@ -35,8 +36,12 @@ export type Build = { show: string[]; mark: string[]; focus: string[]; text: str
 export type Transition = "morph" | "fade" | "shift" | "zoom" | "none";
 const TRANSITIONS: Transition[] = ["morph", "fade", "shift", "zoom", "none"];
 /** How a drawing is laid out: in layers, its direction given or (`auto`) right on a wide stage and down
- *  on an upright one; or `cards`, its nodes tiled to fill the stage, each opening into those it holds. */
-export type Layout = "right" | "down" | "auto" | "cards";
+ *  on an upright one; or as cards, each opening into those it holds: `cards`, tiled to fill the stage,
+ *  or one of the visuals (`cards/arrange.ts`). */
+export type Layout = "right" | "down" | "auto" | "cards" | Visual;
+
+/** Whether a slide laid out so is a slide of cards. */
+export const carded = (layout: unknown): layout is "cards" | Visual => layout === "cards" || VISUALS.includes(layout as Visual);
 
 /** Nodes and edges, and how they are laid out when not given. */
 export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
@@ -133,7 +138,7 @@ function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition">
   const own = sketch(raw, at, problems, use ? used : undefined);
   if (use && own.nodes.some((n) => !n.at)) problems.push(`${at}: a node added to the deck's drawing needs \`at\``);
 
-  if (use && own.layout === "cards") problems.push(`${at}: a slide of cards holds its own nodes, not the deck's (\`use\`)`);
+  if (use && carded(own.layout)) problems.push(`${at}: a slide of cards holds its own nodes, not the deck's (\`use\`)`);
 
   // The deck's edges come along between the nodes used
   const kept = new Set(used.map((n) => n.id));
@@ -222,8 +227,9 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
   const given = nodes.filter((n) => n.at).length;
   if (!beside && given && given < nodes.length) problems.push(`${at}: give \`at\` on every node or on none`);
 
-  const layout = raw.layout === "down" || raw.layout === "right" || raw.layout === "cards" ? raw.layout : "auto";
-  if (layout === "cards" && edges.length) problems.push(`${at}: a slide of cards draws no edges`);
+  const layout = raw.layout === "down" || raw.layout === "right" || carded(raw.layout) ? raw.layout : "auto";
+  if (raw.layout !== undefined && raw.layout !== layout) problems.push(`${at}.layout: ${["auto", "right", "down", "cards", ...VISUALS].join(", ")} or links, not "${raw.layout}"`);
+  if (carded(layout) && edges.length) problems.push(`${at}: a slide of cards draws no edges`);
   return { layout, nodes, edges };
 }
 

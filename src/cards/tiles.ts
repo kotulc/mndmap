@@ -4,6 +4,7 @@
  *  whatever the stage's shape; a box too small for its tiles is drawn as a tile itself. */
 import { hierarchy, treemap, treemapSquarify, type HierarchyNode, type HierarchyRectangularNode } from "d3-hierarchy";
 import type { Box } from "../layout";
+import { arrange } from "./arrange";
 import { words, type Tree } from "./tree";
 
 
@@ -48,6 +49,7 @@ type Tiling = (node: HierarchyRectangularNode<string>, x0: number, y0: number, x
 /** The box of every card `id` holds in a `w` by `h` space at the origin, and of those held in turn by
  *  each one with room for them and what they say. */
 export function tile(of: Tree, id: string, w: number, h: number): Map<string, Box> {
+  if (of.visual && id === of.root) return arrange(of, of.visual, w, h);
   const boxed = kids(of, id).filter((k) => kids(of, k).length);
 
   // Every choice of boxes to open, most tiles in view first
