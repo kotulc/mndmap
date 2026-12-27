@@ -1,7 +1,12 @@
+---
+title: Embed a deck
+description: Play a deck in your own React page
+---
+
 # Embedding a deck
 
 **A page plays a deck with the `Player` component, one stylesheet and a deck file's text.** The
-contract below is agreed with mndsite (2026-12-04), which embeds decks in site pages.
+contract below is what mndsite uses to embed decks in site pages.
 
 ```jsx
 import "mndmap/style.css";

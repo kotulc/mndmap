@@ -82,6 +82,18 @@ The app's header, and the row under its divider:
 Save downloads the file as it was written, only the title changed; a renamed deck's file is named
 after its title. Nothing is kept in the browser: a reload drops an opened file and an unsaved name.
 
+## The site
+
+The docs and the app, published with [mndsite](https://github.com/kotulc/mndsite) on every push to
+`main` (`.github/workflows/pages.yml`). Settings are in `mndsite.yaml`; `docs/play.md` shows the app,
+which is built into `site/assets/` and ignored by Git. A page in `docs/` with `status: draft` is not
+published.
+
+```
+npm run build:site                 # the app and the samples, into the site
+npx github:kotulc/mndsite dev      # the site: http://localhost:3000
+```
+
 ## Code
 
 | Path | Holds |

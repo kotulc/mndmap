@@ -30,6 +30,7 @@
     "dev": "vite",
     "build": "vite build --mode lib && vite build --mode colormap && tsc -p tsconfig.build.json",
     "build:app": "vite build",
+    "build:site": "vite build --outDir site/assets/app --emptyOutDir && node -e \"require('fs').cpSync('samples', 'site/assets/samples', { recursive: true, filter: f => !f.endsWith('.html') })\"",
     "prepare": "npm run build",
     "preview": "vite preview --outDir dist/app",
     "typecheck": "tsc --noEmit -p tsconfig.json"

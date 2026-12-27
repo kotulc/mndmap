@@ -8,6 +8,7 @@ import { DeckError, type Deck } from "../deck";
 import { Player } from "../player/Player";
 import { Problems } from "../player/Problems";
 import { deck_of, rename, source, type Source } from "../source";
+import { follow_host } from "./host";
 import { Open, Save } from "./Tools";
 import sample from "../../samples/mndsite.md?raw";
 import "../theme.css";
@@ -61,4 +62,5 @@ function start(from: Source, opened = 0): Shown {
 }
 
 
+follow_host();
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

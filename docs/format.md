@@ -1,3 +1,8 @@
+---
+title: Deck format
+description: How a Markdown page or a YAML file becomes slides
+---
+
 # Deck format
 
 **A deck is a Markdown page: each section a slide, a fenced `mndmap` block its drawing and the

@@ -1,3 +1,9 @@
+---
+title: The mnd suite
+description: The contract between mndmap, mndflow and mndsite
+status: draft
+---
+
 # The mnd suite
 
 **One visual communication suite: agents build, present and publish structured information,
