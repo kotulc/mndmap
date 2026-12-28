@@ -7,12 +7,16 @@ import { load } from "js-yaml";
 import { Lexer, type Token, type Tokens } from "marked";
 import { carded, check, DeckError, type Deck } from "./deck";
 import { slug } from "./markdown";
+import { csv, told } from "./plot/data";
 import { id_of, type Found } from "./cards/files";
 
 
 // A page's frontmatter, and the id mndsite lets a heading carry (`## Name [#id]`)
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const ID = /\s*\[#([\w-]+)\]\s*$/;
+
+// The most rows of a data file also written out as a table
+const TOLD = 40;
 
 type Raw = Record<string, unknown>;
 
@@ -58,9 +62,15 @@ export function readPage(text: string, found: Found = new Map()): Deck {
   // A part as a slide: its block's drawing and builds, its first paragraph its line, the rest its body
   function slide(p: Part) {
     const prose = p.prose.filter((t) => t.type !== "space");
+    const block = p.block ? yaml(p.block.text, `## ${p.title}`, problems) : {};
+    // The section's own picture, for a figure; one in a section that draws nothing makes it a figure
+    const shot = p.block && block.layout !== "figure" ? -1 : prose.findIndex(pictured);
+    const seen = shot < 0 || block.image !== undefined ? undefined : prose.splice(shot, 1)[0] as Tokens.Paragraph;
+    const picture = seen?.tokens[0] as Tokens.Image | undefined;
+    const drawn: Raw = picture ? { ...block, layout: "figure", image: picture.href, alt: picture.text } : block;
     const first = prose[0]?.type === "paragraph" ? prose.shift() : undefined;
-    const drawn = p.block ? yaml(p.block.text, `## ${p.title}`, problems) : {};
     const text = first ? plain(first).replace(/\s+/g, " ") : "";
+    if (drawn.layout === "plot") return { ...plotted(drawn, prose, `## ${p.title}`), title: p.title, text };
     if (Array.isArray(drawn.cards)) return { ...filed(drawn, `## ${p.title}`), title: p.title, text, body: written(prose) };
     const at = carded(drawn.layout) ? prose.findIndex(headed) : -1;
     const own = at < 0 ? prose : prose.slice(0, at);
@@ -68,12 +78,24 @@ export function readPage(text: string, found: Found = new Map()): Deck {
     return { ...drawn, ...nodes, title: p.title, text, body: written(own) };
   }
 
+  // A plot of the section's table, which stays in its body, or of a data file, a short one told there too
+  function plotted(drawn: Raw, prose: Token[], at: string): Raw {
+    const table = prose.find((t) => t.type === "table") as Tokens.Table | undefined;
+    const row = (cells: Tokens.TableCell[]) => cells.map((c) => c.tokens.map(plain).join(""));
+    if (typeof drawn.data !== "string") return { ...drawn, ...(table && { data: [row(table.header), ...table.rows.map(row)] }), body: written(prose) };
+    const text = found.get(drawn.data);
+    if (typeof text !== "string") problems.push(`${at}.data: no file "${drawn.data}"`);
+    const rows = typeof text === "string" ? csv(text) : [["", ""], ["0", "0"]];
+    const said = typeof text === "string" && rows.length <= TOLD ? [told(rows)] : [];
+    return { ...drawn, data: rows, body: [written(prose), ...said].filter(Boolean).join("\n\n") };
+  }
+
   // A slide of cards from files: arranged, or (`links`) drawn as a diagram of the links between them
   function filed({ cards: names, ...drawn }: Raw, at: string): Raw {
     const read = (names as unknown[]).map(String).flatMap((name) => {
       const card = found.get(name);
-      if (!card) problems.push(`${at}.cards: no card "${name}"`);
-      return card ? [card] : [];
+      if (!card || typeof card === "string") problems.push(`${at}.cards: no card "${name}"`);
+      return card && typeof card !== "string" ? [card] : [];
     });
     const given = Array.isArray(drawn.nodes) ? drawn.nodes as Raw[] : [];
     // A card keeps its colour on every slide: the next one, the first time it is named
@@ -109,6 +131,12 @@ function cards(prose: Token[], given: Raw[]): Raw[] {
     ...made.map(({ node, prose: said }) => ({ ...node, body: written(said), ...given.find((g) => g?.id === node.id) })),
     ...given.filter((g) => !ids.has(String(g?.id))),
   ];
+}
+
+
+/** Whether a token is a paragraph of one picture alone. */
+function pictured(t: Token): boolean {
+  return t.type === "paragraph" && t.tokens?.length === 1 && t.tokens[0]!.type === "image";
 }
 
 

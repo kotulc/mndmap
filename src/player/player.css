@@ -350,6 +350,59 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-slide-body code,
 .mm-body code { font: .9em ui-monospace, monospace; }
 
+/* A plot: its lines drawn in as they come, its bars grown, what a step does not light dimmed */
+
+.mm-plot { position: relative; min-width: 0; min-height: 0; margin: 28px 48px 8px; font-variant-numeric: tabular-nums; }
+.mm-plot > svg { position: absolute; inset: 0; overflow: visible; }
+.mm-plot [data-item] { transition: opacity .45s ease; }
+.mm-plot .mm-hidden.mm-hidden { opacity: 0; }
+.mm-plot .mm-unlit { opacity: .22; }
+.mm-plot .mm-unlit .mm-unlit { opacity: 1; }
+.mm-plot .mm-line-mark { stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s cubic-bezier(.4, 0, .2, 1), stroke-width .3s; }
+.mm-plot .mm-hidden .mm-line-mark { stroke-dashoffset: 1; }
+.mm-plot .mm-marked > .mm-line-mark { stroke-width: 4; }
+.mm-plot .mm-bar-mark { transform-box: fill-box; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.mm-plot .mm-hidden .mm-bar-mark, .mm-plot .mm-hidden > .mm-bar-mark { transform: scale(0); }
+.mm-plot .mm-at:not(.mm-marked) { opacity: 0; }
+.mm-plot-at { position: absolute; width: 1px; background: var(--mm-ink); opacity: .35; pointer-events: none; }
+.mm-plot-tip {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  padding: 8px 12px;
+  border: 1px solid var(--mm-line);
+  border-radius: 6px;
+  background: var(--mm-fill);
+  color: var(--mm-ink);
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgb(0 0 0 / .25);
+}
+.mm-plot-tip small, .mm-plot-tip span { color: var(--mm-dim); }
+.mm-plot-tip div { display: flex; align-items: center; gap: 8px; }
+.mm-plot-tip i { width: 14px; height: 3px; border-radius: 2px; }
+
+/* A figure: its picture whole, its notes at their places */
+
+.mm-figure-stage { display: grid; place-items: center; min-width: 0; min-height: 0; margin: 20px 48px 8px; }
+.mm-figure-art { position: relative; transition: opacity .3s; }
+.mm-figure-art > img { display: block; width: 100%; height: 100%; border-radius: 6px; }
+.mm-figure-lost { color: var(--mm-dim); }
+.mm-pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 0; background: none; color: var(--mm-ink); font: 600 14px/1.2 var(--mm-font); white-space: nowrap; cursor: pointer; transition: opacity .4s, transform .4s; }
+.mm-pin.mm-flip { flex-direction: row-reverse; margin: -14px -14px 0 0; transform: translateX(-100%); }
+.mm-pin.mm-flip { margin-left: 14px; }
+.mm-pin > b { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; border: 2px solid var(--mm-ground); border-radius: 50%; background: var(--mm-ink); color: var(--mm-ground); font-size: 13px; box-shadow: 0 0 0 1px var(--mm-stroke); }
+.mm-pin.mm-lit > b { background: var(--mm-accent); }
+.mm-pin > span { padding: 4px 9px; border: 1px solid var(--mm-stroke); border-radius: 5px; background: var(--mm-ground); }
+.mm-pin.mm-pin.mm-hidden { opacity: 0; pointer-events: none; }
+.mm-pin.mm-unlit { opacity: .45; }
+.mm-tight .mm-pin:not(.mm-picked, .mm-lit) > span { display: none; }
+.mm-tight .mm-pin { z-index: 1; font-size: 13px; }
+.mm-tight .mm-pin:is(.mm-picked, .mm-lit) { z-index: 2; }
+@container mm-player (max-width: 520px) { .mm-plot, .mm-figure-stage { margin: 14px 16px 4px; } }
+
 /* The deck's cover: its words beside its picture; under it where the stage is narrow or upright */
 
 .mm-cover {
@@ -410,6 +463,10 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   font-size: 17px;
   animation: mm-rise .45s ease-out;
 }
+
+.mm-link { justify-self: center; display: inline-flex; align-items: center; min-height: var(--mnd-target, 32px); color: var(--mm-accent); font-size: 15px; text-underline-offset: 3px; }
+.mm-link:not(:hover) { text-decoration: none; }
+.mm-link:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; border-radius: 4px; }
 
 .mm-full > .mm-caption { display: grid; align-content: center; padding-block: 12px; }
 
@@ -1022,12 +1079,13 @@ div.mm-panel-art { cursor: auto; }
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
-  max-width: 72ch;
   padding: 18px 24px 0;
   animation: mm-turn .26s cubic-bezier(.2, .8, .2, 1);
 }
 
+/* The words keep a readable width; the tray itself spans its panel, so its scrollbar is at the edge */
 .mm-told > * { flex: none; }
+.mm-told > :not(.mm-panel-nav) { max-width: 72ch; }
 .mm-stack .mm-told { overflow: auto; }
 
 .mm-crumbs { color: var(--mm-dim); font-size: 13px; letter-spacing: .04em; }

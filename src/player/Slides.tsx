@@ -11,6 +11,8 @@ import type { Frame } from "../frame";
 import { markdown } from "../markdown";
 import { Cards } from "./Cards";
 import { Cover } from "./Cover";
+import { Figure } from "./Figure";
+import { Plot } from "./Plot";
 import { Stage } from "./Stage";
 
 
@@ -84,10 +86,12 @@ export function Slides({ scene, index, still, ...rest }: SlidesProps) {
 
 type LayerProps = Omit<SlidesProps, "index"> & { size: { width?: number; height?: number } };
 
-/** One slide's stage: the deck's cover, its cards, its drawing, else its body. */
+/** One slide's stage: the deck's cover, its plot, its figure, its cards, its drawing, else its body. */
 function Layer({ scene: { slide, frame, of, open, cover }, drawing, still, size, near, onNear, onOpen, onOut, onPick }: LayerProps) {
   const body = useMemo(() => slide.nodes.length ? "" : markdown(slide.body), [slide]);
   if (cover !== undefined) return <Cover slide={slide} picture={cover} />;
+  if (slide.plot) return <Plot slide={slide} frame={frame} />;
+  if (slide.figure) return <Figure slide={slide} frame={frame} />;
   if (of) return <Cards slide={slide} of={of} frame={frame} still={still} open={open} onOpen={onOpen} onOut={onOut} onPick={onPick} />;
   if (body) return <div className="mm-slide-body" dangerouslySetInnerHTML={{ __html: body }} />;
   if (!slide.nodes.length) return null;
@@ -101,7 +105,7 @@ function Layer({ scene: { slide, frame, of, open, cover }, drawing, still, size,
 }
 
 
-/** Whether a scene is a drawing on the stage: neither cards nor a body alone. */
+/** Whether a scene is a drawing on the stage: not cards, a plot, a figure or a body alone. */
 function drawn({ slide, of }: Scene): boolean {
-  return !of && slide.nodes.length > 0;
+  return !of && !slide.plot && !slide.figure && slide.nodes.length > 0;
 }

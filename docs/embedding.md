@@ -66,7 +66,7 @@ export default function Deck({ source }) {
   are `--mnd-target`. A laid-out drawing runs whichever way draws it larger (down on a phone held up); a given one (`at`) is drawn as
   given, and on a stage under 520px wide where its labels would fall under 12px the camera starts closer in: on
   its first nodes, then on what each step shows or marks (a pinch out shows the whole).
-- **Cards**: as in mndsite's cards view, a click or a tap on a card flies the camera to it (and
+- **Cards**: a click or a tap on a card flies the camera to it (and
   pauses playing); again, the ground, Esc or Backspace goes back, and the next step frames as usual. Tab
   and ↓ ↑ reach the cards, Enter picks one. On a slide of cards (docs/format.md) a click opens the
   card, and goes out a level at a time.
@@ -75,7 +75,7 @@ export default function Deck({ source }) {
   (which skip handled events) never fire for them; unfocused, it takes no key.
 - **Views**: full screen and the overview share the slide: the one picked in the overview opens
   full screen (Enter, a double click, the bar's icon; Play from here also starts it playing), and Esc or Backspace goes back to it; the bar's trail (Overview / slide / card) goes back to any level. The
-  overview, after mndsite's cards view, is a **stack** (a column of tiles beside the picked slide
+  overview is a **stack** (a column of tiles beside the picked slide
   drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
   or upright), until the reader picks one of the bar's icons; under 600px always a grid, the stack not offered.
 - **Zoom**: full screen grows out of the picked slide's art and shrinks back into it, through a
@@ -142,7 +142,7 @@ leave the editor still, and opens the `Player` for a deck.
 
 ## Cards on a host's own page
 
-A host with its own tree of cards (mndsite's cards view) draws them with the player's card code:
+A host with its own tree of cards draws them with the player's card code:
 tiles filling the stage, chips, opening by zoom, in the one look.
 
 | Export | Does |

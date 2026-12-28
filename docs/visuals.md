@@ -65,6 +65,7 @@ Cards can also be written on the slide as `###` headings, in place of a `cards` 
 | `layers` | things that rest on each other, the first on top | six cards at most |
 | `numbers` | a figure each | a card that opens with a bold figure, such as `**4,650**`. Figures in one unit also get bars |
 | `links` | how things connect | cards in files, with links between them |
+| `plot`, `figure` | numbers, and pictures: [Plots and figures](/plots) | a table or a CSV file; a picture |
 | `cards` | everything at once, sized by how much it says | |
 
 - Builds work the same in all of them: `mark` and `show` name cards by id, which is the file's name

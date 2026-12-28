@@ -19,10 +19,14 @@ export function picture(deck: Deck, name: string): string {
 }
 
 
-/** `deck` with its cover's address resolved as the file at `base` gives it: from beside the file, or for
- *  one from `/`, under the site's `root` (`/docs`). */
+/** `deck` with its pictures' addresses (its cover, its figures) and links resolved as the file at `base` gives them:
+ *  from beside the file, or for one from `/`, under the site's `root` (`/docs`). */
 export function placed(deck: Deck, base: string, root = ""): Deck {
-  if (!deck.cover) return deck;
-  const at = /^\/(?!\/)/.test(deck.cover) ? root + deck.cover : deck.cover;
-  return { ...deck, cover: new URL(at, base).href };
+  const at = (src: string) => new URL(/^\/(?!\/)/.test(src) ? root + src : src, base).href;
+  return {
+    ...deck, ...(deck.cover && { cover: at(deck.cover) }),
+    slides: deck.slides.map((s) => ({
+      ...s, ...(s.figure && { figure: { ...s.figure, src: at(s.figure.src) } }), ...(s.link && { link: { ...s.link, url: at(s.link.url) } }),
+    })),
+  };
 }

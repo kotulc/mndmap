@@ -290,7 +290,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
       <Slides scene={{ slide, frame: now, of, open, cover }} index={at.slide} drawing={deck.drawing} still={still} near={near} onNear={onNear}
         onOpen={enter} onOut={() => { if (open !== ROOT) back(); }} onPick={setCard} />
     </div>
-    <Caption title={cover === undefined ? slide.title : ""} text={cover !== undefined && !at.step ? "" : picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
+    <Caption title={cover === undefined ? slide.title : ""} text={cover !== undefined && !at.step ? "" : picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} link={slide.link} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
       onBack={() => setAt((a) => step(deck, a, -1))} onNext={() => setAt((a) => step(deck, a, 1))}>
       {deck.pace > 0 && <button type="button" className="mm-run" aria-label={playing ? "Pause" : "Play"} title={`${playing ? "Pause" : "Play"} (P)`} onClick={play}>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d={playing ? "M4 3h3v10H4zM9 3h3v10H9z" : "M4.5 2.5v11l9-5.5z"} /></svg>

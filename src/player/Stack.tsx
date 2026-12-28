@@ -22,12 +22,25 @@ export type StackProps = {
 };
 
 
+type WindowProps = { deck: Deck; start?: number; onClose: () => void };
+
+
+/** A deck played over the whole window. */
+function Window({ deck, start = 1, onClose }: WindowProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (!dialog.current!.open) dialog.current!.showModal(); }, []);
+  return (
+    <dialog ref={dialog} className="mm-embed" aria-label={deck.title} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <Player deck={deck} start={start} focus onLeave={onClose} />
+    </dialog>
+  );
+}
+
+
 export function Stack({ deck, unit = "slides", count = deck.slides.length, text, cover, start }: StackProps) {
   const [open, setOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
   const face = useRef<HTMLButtonElement>(null);
   const line = text ?? deck.slides[0]!.text;
-  useEffect(() => { if (open) dialog.current!.showModal(); }, [open]);
   const close = () => { setOpen(false); requestAnimationFrame(() => face.current?.focus({ preventScroll: true })); };
 
   // The face is its cover's picture; a deck of words alone has its title there
@@ -46,9 +59,7 @@ export function Stack({ deck, unit = "slides", count = deck.slides.length, text,
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" /></svg>Open</i></small>
         </span>
       </button>
-      {open && <dialog ref={dialog} className="mm-embed" aria-label={deck.title} onCancel={(e) => { e.preventDefault(); close(); }}>
-        <Player deck={deck} start={start ?? 1} focus onLeave={close} />
-      </dialog>}
+      {open && <Window deck={deck} start={start} onClose={close} />}
     </div>
   );
 }

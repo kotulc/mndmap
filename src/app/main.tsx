@@ -107,7 +107,7 @@ function App() {
 
   function links({ found }: Shown): number {
     const ids = new Set(shown!.deck.slides[slide]!.nodes.map((n) => n.id));
-    return [...found.values()].reduce((n, c) => n + (c && ids.has(String(c.node.id)) ? new Set(c.links.map((l) => id_of(l.to)).filter((to) => ids.has(to))).size : 0), 0);
+    return [...found.values()].reduce((n, c) => n + (c && typeof c !== "string" && ids.has(String(c.node.id)) ? new Set(c.links.map((l) => id_of(l.to)).filter((to) => ids.has(to))).size : 0), 0);
   }
 }
 

@@ -3,12 +3,15 @@
  *  mndsite page's, else from the text colour, so an inlined still follows the page's theme. */
 import { curveBasis, curveLinear, line } from "d3-shape";
 import { carded, type Node, type Sketch, type Slide } from "./deck";
+import { image } from "./figure";
 import { frame } from "./frame";
 import { dashes, GRID, head, icon, ink, marker, shape, status_icon, tint, WEIGHT } from "./glyphs";
 import { depthwise, place, SMALL, type Box, type Point } from "./layout";
 import { cards } from "./cards/still";
 import { set } from "./lines";
 import { escape, markdown } from "./markdown";
+import { draw } from "./plot/draw";
+import { looks, marks } from "./plot/looks";
 
 
 // Room round the drawing, and the colours a still draws with
@@ -29,6 +32,7 @@ const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
  *  stills line up when flipped through. `drawing` is the deck's, for a slide that uses it. */
 export function still(slide: Slide, step: number, name: string, drawing?: Sketch): string {
   if (carded(slide.layout)) return cards(slide, step);
+  if (slide.plot) return plotted(slide, step);
   const { boxes, routes } = place(slide, drawing && place(drawing));
   const { shown, marked } = frame(slide, step);
   const gaps = `${name}-gaps`;
@@ -76,9 +80,23 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
 }
 
 
+// A plot's still: its size, and its words', to read when it is drawn small
+const PLOT = { w: 960, h: 560, font: 22 };
+
+/** A slide's plot at a step. */
+function plotted(slide: Slide, step: number): string {
+  const { w, h, font } = PLOT;
+  const { svg } = draw(slide.plot!, w, h, font, marks(slide), looks(slide, frame(slide, step)));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-MARGIN} ${-MARGIN} ${w + MARGIN * 2} ${h + MARGIN * 2}" width="${w + MARGIN * 2}" height="${h + MARGIN * 2}" `
+    + `role="img" style="font-family:var(--mm-font, system-ui, sans-serif);text-rendering:geometricPrecision">\n<title>${escape(slide.title)}</title>${svg}\n</svg>`;
+}
+
+
 /** `slide` whole, as its overview shows it: its last frame, or every card of a slide of cards (whose
- *  last build may have opened one). */
+ *  last build may have opened one), or every line of a plot; a figure's picture. */
 export function whole(slide: Slide, name: string, drawing?: Sketch): string {
+  if (slide.figure) return image(slide.figure);
+  if (slide.plot) return plotted({ ...slide, builds: [] }, 0);
   return carded(slide.layout) ? cards({ ...slide, builds: [], focus: [] }, 0) : still(slide, slide.builds.length, name, drawing);
 }
 
