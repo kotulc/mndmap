@@ -66,16 +66,16 @@ Four themes, one set of colours, one card. mndflow and mndsite take theirs from 
 
 ### mndsite
 
-Turns a **folder of Markdown** into a site: pages, search, feeds and a cards view.
+Turns a **folder of Markdown** into a site: pages, search, feeds and decks.
 
 #### Pages
 
 Every file is a page, every folder a section of the sidebar. The folder is the only thing to
 organise.
 
-#### Cards view
+#### Stacks
 
-The whole site as cards: open a folder, then a page, then its sections.
+A folder shown as a stack: its pages, then their sections.
 
 #### Decks
 
@@ -217,9 +217,9 @@ Every page found from one box.
 
 Dated posts, for readers who subscribe.
 
-#### Cards view
+#### Stacks
 
-The whole site as cards.
+A folder or a deck, opened full screen.
 
 #### Decks
 

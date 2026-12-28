@@ -8,9 +8,11 @@
  *        <out>/_assets; a site copies only its content root's); --route is <out>'s address in the
  *        site, for links; --player writes MDX pages that also play it through `@site/<Component>`
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { gather, type Get } from "./cards/files";
 import { DeckError, read } from "./deck";
 import { readPage } from "./page";
 import { drawn, pages } from "./pages";
@@ -27,11 +29,23 @@ function named(path: string): string {
 }
 
 
+/** A card's file on this disk, or a site's address. */
+const got: Get = async (url) => {
+  if (url.startsWith("file:")) return existsSync(fileURLToPath(url)) ? readFileSync(fileURLToPath(url), "utf8") : null;
+  const r = await fetch(url).catch(() => null);
+  return r?.ok ? r.text() : null;
+};
+
+
+/** The cards the page at `path` names. */
+const cards = (path: string) => gather(readFileSync(path, "utf8"), pathToFileURL(resolve(path)).href, undefined, got);
+
+
 /** The deck at `path` (a Markdown page by its `.md`), or its problems printed and the command ended. */
-function load(path: string) {
+async function load(path: string) {
   try {
     const text = readFileSync(path, "utf8");
-    return path.endsWith(".md") ? readPage(text) : read(text);
+    return path.endsWith(".md") ? readPage(text, await cards(path)) : read(text);
   } catch (e) {
     if (!(e instanceof DeckError)) throw e;
     for (const problem of e.problems) console.error(`${path}: ${problem}`);
@@ -41,17 +55,17 @@ function load(path: string) {
 
 
 /** Write the page at `path` as a site reads it into `out`, its stills into `assets`. */
-function draw(path: string, out: string, assets?: string) {
-  load(path);
-  save(drawn(readFileSync(path, "utf8"), named(path)), out, assets);
+async function draw(path: string, out: string, assets?: string) {
+  await load(path);
+  save(drawn(readFileSync(path, "utf8"), named(path), await cards(path)), out, assets);
 }
 
 
 /** Write `deck`'s pages into `out`, and its stills with the deck file (for full-screen play) into
  *  `assets`. */
-function write(path: string, out: string, options: { route?: string; assets?: string; player?: string }) {
+async function write(path: string, out: string, options: { route?: string; assets?: string; player?: string }) {
   const name = named(path);
-  const files = pages(load(path), name, options);
+  const files = pages(await load(path), name, options);
   files.set(`_assets/${name}${path.endsWith(".md") ? ".md" : ".deck.yaml"}`, readFileSync(path, "utf8"));
   save(files, out, options.assets);
 }
@@ -73,14 +87,19 @@ const { positionals: [command, path, out], values } = parseArgs({
   options: { route: { type: "string" }, assets: { type: "string" }, player: { type: "string" } },
 });
 const option = (key: string) => typeof values[key] === "string" ? values[key] as string : undefined;
-if (command === "check" && path) {
-  const deck = load(path);
-  console.log(`${path}: ${deck.slides.length} slides, no problems`);
-} else if (command === "page" && path?.endsWith(".md") && out) {
-  draw(path, out, option("assets"));
-} else if (command === "pages" && path && out) {
-  write(path, out, { route: option("route"), assets: option("assets"), player: option("player") });
-} else {
-  console.error(USAGE);
-  process.exit(2);
+
+async function main() {
+  if (command === "check" && path) {
+    const deck = await load(path);
+    console.log(`${path}: ${deck.slides.length} slides, no problems`);
+  } else if (command === "page" && path?.endsWith(".md") && out) {
+    await draw(path, out, option("assets"));
+  } else if (command === "pages" && path && out) {
+    await write(path, out, { route: option("route"), assets: option("assets"), player: option("player") });
+  } else {
+    console.error(USAGE);
+    process.exit(2);
+  }
 }
+
+void main();

@@ -36,13 +36,13 @@ export type BarProps = {
   onDone: () => void;
 };
 
-// Each view's icon (16 by 16) and name
-const VIEWS: [Seen, string, JSX.Element][] = [
+// Each view's name and icon (16 by 16), and the icon as one path
+export const VIEWS: [Seen, string, JSX.Element, string][] = [
   ["grid", "Grid of slides", <><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1" /><rect x="9" y="1.5" width="5.5" height="5.5" rx="1" />
-    <rect x="1.5" y="9" width="5.5" height="5.5" rx="1" /><rect x="9" y="9" width="5.5" height="5.5" rx="1" /></>],
+    <rect x="1.5" y="9" width="5.5" height="5.5" rx="1" /><rect x="9" y="9" width="5.5" height="5.5" rx="1" /></>, "M1.5 1.5H7V7H1.5zM9 1.5h5.5V7H9zM1.5 9H7v5.5H1.5zM9 9h5.5v5.5H9z"],
   ["stack", "Stack of slides beside the one picked", <><rect x="1.5" y="1.5" width="4" height="3.5" rx="1" /><rect x="1.5" y="6.25" width="4" height="3.5" rx="1" />
-    <rect x="1.5" y="11" width="4" height="3.5" rx="1" /><rect x="7.5" y="1.5" width="7" height="13" rx="1" /></>],
-  ["full", "Full screen (Enter)", <><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" /></>],
+    <rect x="1.5" y="11" width="4" height="3.5" rx="1" /><rect x="7.5" y="1.5" width="7" height="13" rx="1" /></>, "M1.5 1.5h4V5h-4zM1.5 6.25h4v3.5h-4zM1.5 11h4v3.5h-4zM7.5 1.5h7v13h-7z"],
+  ["full", "Full screen (Enter)", <><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4" /></>, "M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4"],
 ];
 
 

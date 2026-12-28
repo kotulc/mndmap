@@ -26,7 +26,7 @@ export function Title({ title, onTitle, onDone }: TitleProps) {
   };
   return (
     <label className="mm-deck-title mm-title-edit" title="Rename this deck">
-      <input key={title} defaultValue={title} aria-label="Deck title" spellCheck={false}
+      <input key={title} defaultValue={title} size={Math.max(6, title.length)} aria-label="Deck title" spellCheck={false}
         onKeyDown={press} onBlur={(e) => left(e.currentTarget)} />
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden><path d="M10.5 2.5l3 3-8 8H2.5v-3zM8.5 4.5l3 3" /></svg>
     </label>

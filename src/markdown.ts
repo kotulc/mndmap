@@ -11,10 +11,16 @@ const marked = new Marked({
   async: false,
   renderer: {
     html: ({ text }) => escape(text),
-    link: ({ href, text }) => SAFE.test(href) ? false : escape(text),
-    image: ({ href, text }) => SAFE.test(href) ? false : escape(text),
+    link: ({ href, text }) => safe(href) ? false : escape(text),
+    image: ({ href, text }) => safe(href) ? false : escape(text),
   },
 });
+
+
+/** Whether an address may be linked to or shown. */
+export function safe(href: string): boolean {
+  return SAFE.test(href);
+}
 
 
 /** `text` as HTML. */
@@ -26,13 +32,6 @@ export function markdown(text: string): string {
 /** Text made safe inside HTML or SVG. */
 export function escape(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-
-/** HTML from `markdown` as XHTML, so a still also reads as XML: void tags closed, blocks spaced. */
-export function xhtml(html: string): string {
-  return html.replace(/<(br|hr|img|input)([^>]*?)\s*\/?>/g, "<$1$2/>")
-    .replace(/<(ul|ol)>/g, '<$1 style="margin:0;padding-left:1.2em">').replace(/<p>/g, '<p style="margin:0 0 6px">');
 }
 
 

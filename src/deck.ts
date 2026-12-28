@@ -3,6 +3,10 @@
  *  reported at once, by its place. */
 import { STATUS_ICON, type Status } from "@mnd/glyphs";
 import { load } from "js-yaml";
+import { VISUALS, type Visual } from "./cards/arrange";
+import { safe } from "./markdown";
+import { noted, read_figure, type Figure } from "./figure";
+import { items as plotted, read_plot, type Plot } from "./plot/data";
 
 
 /** `role`: its key in mndflow's vocabulary (`@mnd/glyphs`), giving its shape and default icon; `kind`:
@@ -35,8 +39,13 @@ export type Build = { show: string[]; mark: string[]; focus: string[]; text: str
 export type Transition = "morph" | "fade" | "shift" | "zoom" | "none";
 const TRANSITIONS: Transition[] = ["morph", "fade", "shift", "zoom", "none"];
 /** How a drawing is laid out: in layers, its direction given or (`auto`) right on a wide stage and down
- *  on an upright one; or `cards`, its nodes tiled to fill the stage, each opening into those it holds. */
-export type Layout = "right" | "down" | "auto" | "cards";
+ *  on an upright one; or as cards, each opening into those it holds: `cards`, tiled to fill the stage,
+ *  or one of the visuals (`cards/arrange.ts`); or not from nodes at all: a `plot` of a table's numbers, or a
+ *  `figure`, a picture with notes on it. */
+export type Layout = "right" | "down" | "auto" | "cards" | Visual | "plot" | "figure";
+
+/** Whether a slide laid out so is a slide of cards. */
+export const carded = (layout: unknown): layout is "cards" | Visual => layout === "cards" || VISUALS.includes(layout as Visual);
 
 /** Nodes and edges, and how they are laid out when not given. */
 export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
@@ -48,13 +57,18 @@ const HUING: Hues[] = ["group", "card", "none"];
 
 /** A slide's sketch holds what it draws; `use` when part of it is drawn from the deck's drawing;
  *  `body`, Markdown, is its content beside the drawing, or in place of one. */
-/** `focus`: what the camera fits as the slide opens, and for builds naming no focus of their own. */
+/** `plot`, `figure`: what a slide laid out so shows; its nodes are then the plot's series and rows, or the
+ *  figure's notes, for builds to name. */
+/** `focus`: what the camera fits as the slide opens, and for builds naming no focus of their own.
+ *  `link`: where to read more, offered under its line. */
 export type Slide = Sketch & {
+  plot?: Plot; figure?: Figure; link?: Link;
   title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues; transition: Transition;
 };
+export type Link = { title: string; url: string };
 /** `legend`: what the deck's colours and statuses mean, a row each (a name, and its `colour`, `hue` or
- *  `status`). */
-export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
+ *  `status`). `cover`: a picture's address, for its first slide and wherever it shows closed. */
+export type Deck = { title: string; cover?: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
 export type Row = { name: string; colour?: number; hue?: number; status?: Status };
 const STATUSES = Object.keys(STATUS_ICON) as Status[];
 
@@ -98,8 +112,12 @@ export function check(parsed: unknown): Deck {
   const style = {
     hues: one(raw.hues, HUING, "hues", problems) ?? "group", transition: one(raw.transition, TRANSITIONS, "transition", problems) ?? "shift",
   };
+  // As a page of mndsite's gives it: an address, or `{ url, alt }`
+  const cover = typeof raw.cover === "string" ? raw.cover : object(raw.cover).url;
+  if (raw.cover !== undefined && (typeof cover !== "string" || !cover.trim())) problems.push("cover: a picture's address");
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),
+    ...(typeof cover === "string" && { cover: cover.trim() }),
     pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
     transition: style.transition,
     drawing,
@@ -125,7 +143,12 @@ export function check(parsed: unknown): Deck {
 
 /** One slide, its ids checked: builds naming its items; nodes it uses naming the deck's, and its
  *  own nodes given beside them. */
-function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition">, at: string, problems: string[]): Slide {
+function slide(given: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition">, at: string, problems: string[]): Slide {
+  const plot = given.layout === "plot" ? read_plot(given, at, problems) : undefined;
+  const figure = given.layout === "figure" ? read_figure(given, at, problems) : undefined;
+  const shown = plot ? plotted(plot) : figure?.notes.map((n) => ({ id: n.id, label: n.label, kind: "note" }));
+  // A picture alone has no notes: an item stands for it, so the slide draws something
+  const raw = shown ? { ...given, nodes: shown.length ? shown : [{ id: "picture", label: "" }], edges: [] } : given;
   const use = raw.use !== undefined;
   const named = raw.use === "all" ? [] : list(raw.use).map(String);
   const used = raw.use === "all" ? deck.nodes : deck.nodes.filter((n) => named.includes(n.id));
@@ -133,7 +156,7 @@ function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition">
   const own = sketch(raw, at, problems, use ? used : undefined);
   if (use && own.nodes.some((n) => !n.at)) problems.push(`${at}: a node added to the deck's drawing needs \`at\``);
 
-  if (use && own.layout === "cards") problems.push(`${at}: a slide of cards holds its own nodes, not the deck's (\`use\`)`);
+  if (use && carded(own.layout)) problems.push(`${at}: a slide of cards holds its own nodes, not the deck's (\`use\`)`);
 
   // The deck's edges come along between the nodes used
   const kept = new Set(used.map((n) => n.id));
@@ -145,10 +168,15 @@ function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition">
     const build = object(b);
     const ids = (k: string) => list(build[k]).map(String);
     return {
-      show: ids("show"), mark: ids("mark"), focus: ids("focus"), text: string(build.text, "", problems),
+      show: ids("show"), mark: ids("mark"), focus: ids("focus"),
+      // A note says its own text when its build says nothing
+      text: string(build.text, "", problems) || (figure?.notes ?? []).filter((n) => [...ids("show"), ...ids("mark")].includes(n.id)).map((n) => n.text).join(" "),
       transition: one(build.transition, TRANSITIONS, `${at}.builds[${i}].transition`, problems) ?? transition,
     };
   });
+  const { title, url } = object(raw.link);
+  const link = typeof title === "string" && typeof url === "string" && safe(url) ? { title, url } : undefined;
+  if (raw.link !== undefined && !link) problems.push(`${at}.link: a title and a url`);
   const focus = list(raw.focus).map(String);
   for (const id of focus) if (!items.has(id)) problems.push(`${at}.focus: no item "${id}"`);
   builds.forEach((b, i) => {
@@ -157,8 +185,8 @@ function slide(raw: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition">
 
   return {
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
-    body: string(raw.body, "", problems),
-    layout: own.layout, use, nodes, edges, builds, focus,
+    body: [string(raw.body, "", problems), figure ? noted(figure) : ""].filter(Boolean).join("\n\n"),
+    ...(plot && { plot }), ...(figure && { figure }), ...(link && { link }), layout: own.layout, use, nodes, edges, builds, focus,
     hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues, transition,
   };
 }
@@ -222,8 +250,9 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
   const given = nodes.filter((n) => n.at).length;
   if (!beside && given && given < nodes.length) problems.push(`${at}: give \`at\` on every node or on none`);
 
-  const layout = raw.layout === "down" || raw.layout === "right" || raw.layout === "cards" ? raw.layout : "auto";
-  if (layout === "cards" && edges.length) problems.push(`${at}: a slide of cards draws no edges`);
+  const layout = raw.layout === "down" || raw.layout === "right" || raw.layout === "plot" || raw.layout === "figure" || carded(raw.layout) ? raw.layout as Layout : "auto";
+  if (raw.layout !== undefined && raw.layout !== layout) problems.push(`${at}.layout: ${["auto", "right", "down", "cards", ...VISUALS, "plot", "figure"].join(", ")} or links, not "${raw.layout}"`);
+  if (carded(layout) && edges.length) problems.push(`${at}: a slide of cards draws no edges`);
   return { layout, nodes, edges };
 }
 

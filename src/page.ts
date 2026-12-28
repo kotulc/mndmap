@@ -1,16 +1,22 @@
 /** A Markdown page as a deck (docs/format.md): the page's title is the deck's, each `##` section a
  *  slide (its first paragraph the slide's line, the rest its body, a ```mndmap block its drawing
- *  and builds; with `layout: cards`, its `###` sections its cards, each holding those under it), and the page's opening, before its first section, a title slide. A ```mndmap block
+ *  and builds; with `layout: cards`, its `###` sections its cards, each holding those under it), and the page's opening, before its first section, its cover. A ```mndmap block
  *  before any section is the deck's drawing, for sections that `use` it. */
+import { ID_HUES } from "@mnd/glyphs";
 import { load } from "js-yaml";
 import { Lexer, type Token, type Tokens } from "marked";
-import { check, DeckError, type Deck } from "./deck";
+import { carded, check, DeckError, type Deck } from "./deck";
 import { slug } from "./markdown";
+import { csv, told } from "./plot/data";
+import { id_of, type Found } from "./cards/files";
 
 
 // A page's frontmatter, and the id mndsite lets a heading carry (`## Name [#id]`)
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const ID = /\s*\[#([\w-]+)\]\s*$/;
+
+// The most rows of a data file also written out as a table
+const TOLD = 40;
 
 type Raw = Record<string, unknown>;
 
@@ -26,10 +32,13 @@ export type Split = {
 
 
 /** The deck a Markdown page describes; throws a DeckError listing every problem, each by its
- *  section (`## Name.builds[0]`). */
-export function readPage(text: string): Deck {
-  const { meta, title, opening, parts, drawing, problems } = split(text);
-  const slides = [...(opens(opening) ? [slide({ ...opening, title })] : []), ...parts.map(slide)];
+ *  section (`## Name.builds[0]`). `found`: the cards its slides name, read from their files
+ *  (`gather`, in cards/files.ts). */
+export function readPage(text: string, found: Found = new Map()): Deck {
+  const page = split(text);
+  const { meta, title, opening, parts, drawing, problems } = page;
+  const turns = new Map<unknown, number>();
+  const slides = [...(opens(page) ? [cover()] : []), ...parts.map(slide)];
   const raw = { ...meta, ...pick(drawing && yaml(drawing.text, "drawing", problems)), title, slides };
 
   // The deck's own checks, their places named by section
@@ -44,16 +53,59 @@ export function readPage(text: string): Deck {
   if (problems.length || !deck) throw new DeckError(problems);
   return deck;
 
+  // The opening as a slide, its line the page's description when it gives none
+  function cover() {
+    const own = slide({ ...opening, title });
+    return own.text || typeof meta.description !== "string" ? own : { ...own, text: meta.description };
+  }
+
   // A part as a slide: its block's drawing and builds, its first paragraph its line, the rest its body
   function slide(p: Part) {
     const prose = p.prose.filter((t) => t.type !== "space");
+    const block = p.block ? yaml(p.block.text, `## ${p.title}`, problems) : {};
+    // The section's own picture, for a figure; one in a section that draws nothing makes it a figure
+    const shot = p.block && block.layout !== "figure" ? -1 : prose.findIndex(pictured);
+    const seen = shot < 0 || block.image !== undefined ? undefined : prose.splice(shot, 1)[0] as Tokens.Paragraph;
+    const picture = seen?.tokens[0] as Tokens.Image | undefined;
+    const drawn: Raw = picture ? { ...block, layout: "figure", image: picture.href, alt: picture.text } : block;
     const first = prose[0]?.type === "paragraph" ? prose.shift() : undefined;
-    const drawn = p.block ? yaml(p.block.text, `## ${p.title}`, problems) : {};
     const text = first ? plain(first).replace(/\s+/g, " ") : "";
-    const at = drawn.layout === "cards" ? prose.findIndex(headed) : -1;
+    if (drawn.layout === "plot") return { ...plotted(drawn, prose, `## ${p.title}`), title: p.title, text };
+    if (Array.isArray(drawn.cards)) return { ...filed(drawn, `## ${p.title}`), title: p.title, text, body: written(prose) };
+    const at = carded(drawn.layout) ? prose.findIndex(headed) : -1;
     const own = at < 0 ? prose : prose.slice(0, at);
     const nodes = at < 0 ? {} : { nodes: cards(prose.slice(at), Array.isArray(drawn.nodes) ? drawn.nodes : []) };
     return { ...drawn, ...nodes, title: p.title, text, body: written(own) };
+  }
+
+  // A plot of the section's table, which stays in its body, or of a data file, a short one told there too
+  function plotted(drawn: Raw, prose: Token[], at: string): Raw {
+    const table = prose.find((t) => t.type === "table") as Tokens.Table | undefined;
+    const row = (cells: Tokens.TableCell[]) => cells.map((c) => c.tokens.map(plain).join(""));
+    if (typeof drawn.data !== "string") return { ...drawn, ...(table && { data: [row(table.header), ...table.rows.map(row)] }), body: written(prose) };
+    const text = found.get(drawn.data);
+    if (typeof text !== "string") problems.push(`${at}.data: no file "${drawn.data}"`);
+    const rows = typeof text === "string" ? csv(text) : [["", ""], ["0", "0"]];
+    const said = typeof text === "string" && rows.length <= TOLD ? [told(rows)] : [];
+    return { ...drawn, data: rows, body: [written(prose), ...said].filter(Boolean).join("\n\n") };
+  }
+
+  // A slide of cards from files: arranged, or (`links`) drawn as a diagram of the links between them
+  function filed({ cards: names, ...drawn }: Raw, at: string): Raw {
+    const read = (names as unknown[]).map(String).flatMap((name) => {
+      const card = found.get(name);
+      if (!card || typeof card === "string") problems.push(`${at}.cards: no card "${name}"`);
+      return card && typeof card !== "string" ? [card] : [];
+    });
+    const given = Array.isArray(drawn.nodes) ? drawn.nodes as Raw[] : [];
+    // A card keeps its colour on every slide: the next one, the first time it is named
+    for (const c of read) if (!turns.has(c.node.id)) turns.set(c.node.id, turns.size % ID_HUES.length + 1);
+    const add = (n: Raw) => ({ ...n, ...given.find((g) => g?.id === n.id) });
+    if (drawn.layout !== "links") return { ...drawn, layout: drawn.layout ?? "grid", nodes: read.flatMap((c) => [add({ colour: turns.get(c.node.id), ...c.node }), ...c.kids.map(add)]) };
+    const ids = new Set(read.map((c) => c.node.id));
+    const edges = new Map(read.flatMap((c) => c.links.map((l) => ({ from: c.node.id, to: id_of(l.to.replace(/#.*$/, "")), ...(l.label && { label: l.label }) })))
+      .filter((e) => ids.has(e.to) && e.to !== e.from).reverse().map((e) => [`${e.from}->${e.to}`, e]));
+    return { ...drawn, layout: "auto", nodes: read.map((c) => { const { body: _, ...n } = add({ colour: turns.get(c.node.id), ...c.node }) as Raw; return n; }), edges: [...edges.values()].reverse() };
   }
 }
 
@@ -82,6 +134,12 @@ function cards(prose: Token[], given: Raw[]): Raw[] {
 }
 
 
+/** Whether a token is a paragraph of one picture alone. */
+function pictured(t: Token): boolean {
+  return t.type === "paragraph" && t.tokens?.length === 1 && t.tokens[0]!.type === "image";
+}
+
+
 /** Whether a token is a heading. */
 function headed(t: Token): t is Tokens.Heading {
   return t.type === "heading";
@@ -107,6 +165,8 @@ export function split(text: string): Split {
 
   for (const t of tokens) {
     const part = parts.at(-1) ?? opening;
+    // A comment is for whoever writes the page next, not for its readers
+    if (t.type === "html" && /^\s*<!--[\s\S]*-->\s*$/.test(t.raw)) continue;
     if (t.type === "heading" && t.depth === 1) title ||= plain(t);
     else if (t.type === "heading" && t.depth === 2) parts.push({ title: plain(t).replace(ID, ""), prose: [] });
     else if (t.type === "code" && t.lang === "mndmap") {
@@ -120,9 +180,9 @@ export function split(text: string): Split {
 }
 
 
-/** Whether a page's opening says anything, and so is a slide of its own. */
-export function opens(opening: Part): boolean {
-  return opening.prose.some((t) => t.type !== "space");
+/** Whether a page opens with a slide of its own: its opening says something, or it names a `cover`. */
+export function opens({ opening, meta }: Pick<Split, "opening" | "meta">): boolean {
+  return !!meta.cover || opening.prose.some((t) => t.type !== "space");
 }
 
 

@@ -2,6 +2,7 @@
  *  holds. Its nodes' `parent`s give the tree; the slide itself is the root, an entry without a name. */
 import { ID_HUES } from "@mnd/glyphs";
 import type { Node, Slide } from "../deck";
+import { VISUALS, type Visual } from "./arrange";
 import { ink } from "../glyphs";
 import { markdown } from "../markdown";
 
@@ -10,7 +11,8 @@ import { markdown } from "../markdown";
 export type Entry = {
   id: string; title: string; said: string; tally: string; parent?: string; kids: string[]; colour?: string;
 };
-export type Tree = { root: string; entries: Map<string, Entry> };
+/** `visual`: how the slide's own cards are arranged, when not tiled. */
+export type Tree = { root: string; entries: Map<string, Entry>; visual?: Visual };
 
 /** The root's id: no card has an empty one. */
 export const ROOT = "";
@@ -19,7 +21,7 @@ export const ROOT = "";
 
 /** The tree of `slide`'s nodes, in their order. A card without a `colour` or `hue` takes the next identity
  *  among those beside it (every card, or only the top level's, by `hues`), else its holder's. */
-export function tree(slide: Pick<Slide, "nodes" | "hues">): Tree {
+export function tree(slide: Pick<Slide, "nodes" | "hues"> & { layout?: Slide["layout"] }): Tree {
   const kids = (id?: string) => slide.nodes.filter((n) => n.parent === id);
   const entries = new Map<string, Entry>();
   const turn = (i: number) => ink({ colour: i % ID_HUES.length + 1 });
@@ -27,7 +29,7 @@ export function tree(slide: Pick<Slide, "nodes" | "hues">): Tree {
     const held = kids(n.id);
     const colour = ink(n) ?? given;
     entries.set(n.id, {
-      id: n.id, title: n.label, said: n.body && markdown(n.body), parent, kids: held.map((k) => k.id), ...(colour && { colour }),
+      id: n.id, title: n.label, said: figured(n.body && markdown(n.body)), parent, kids: held.map((k) => k.id), ...(colour && { colour }),
       tally: held.length ? `${held.length} card${held.length > 1 ? "s" : ""}` : "",
     });
     held.forEach((k, i) => add(k, n.id, slide.hues === "card" ? turn(i) : colour));
@@ -35,7 +37,35 @@ export function tree(slide: Pick<Slide, "nodes" | "hues">): Tree {
   const top = kids();
   entries.set(ROOT, { id: ROOT, title: "", said: "", tally: "", kids: top.map((n) => n.id) });
   top.forEach((n, i) => add(n, ROOT, slide.hues === "none" ? undefined : turn(i)));
-  return { root: ROOT, entries };
+  const visual = VISUALS.find((v) => v === slide.layout);
+  if (visual === "numbers") measure(top.map((n) => entries.get(n.id)!));
+  return { root: ROOT, entries, ...(visual && { visual }) };
+}
+
+
+// A card that opens with a line all in bold opens with a figure: `**12,400**`
+const FIGURE = /^<p><strong>([^<]*)<\/strong><\/p>/;
+
+function figured(said: string): string {
+  return said.replace(FIGURE, '<p class="mm-figure">$1</p>');
+}
+
+
+/** The figure a card's Markdown opens with, if it does. */
+export function figure(body: string): string | undefined {
+  return /^\s*\*\*([^*\n]*\d[^*\n]*)\*\*\s*(\n|$)/.exec(body)?.[1];
+}
+
+
+/** Under each figure, a bar for its share of the largest, where all of them are in one unit. */
+function measure(cards: Entry[]) {
+  const read = cards.map((c) => /^<p class="mm-figure">([^\d-]*)([\d,]*\.?\d+)\s*([^<]*)</.exec(c.said));
+  if (cards.length < 2 || read.some((r) => !r || r[1] !== read[0]![1] || r[3] !== read[0]![3])) return;
+  const values = read.map((r) => Number(r![2]!.replace(/,/g, "")));
+  const most = Math.max(...values);
+  if (most > 0) cards.forEach((c, i) => {
+    c.said = c.said.replace("</p>", `</p><div class="mm-bar-of" style="--share:${(values[i]! / most).toFixed(3)}"></div>`);
+  });
 }
 
 

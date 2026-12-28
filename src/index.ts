@@ -13,13 +13,17 @@
  *  The cards, for a host drawing its own tree of cards (docs/embedding.md, "Cards"): `table`.
  *
  *  Colormaps (`@mnd/glyphs`, re-exported so a host takes one package): `resolve`, `legend`, `tag`. */
-export { check, DeckError, read, type Build, type Dash, type Deck, type Edge, type Layout, type Node, type Row, type Sketch, type Slide } from "./deck";
+export { check, DeckError, read, type Build, type Dash, type Deck, type Edge, type Layout, type Link, type Node, type Row, type Sketch, type Slide } from "./deck";
 export { readPage } from "./page";
+export { placed } from "./cover";
+export { gather, type Found } from "./cards/files";
+export { VISUALS, type Visual } from "./cards/arrange";
 export { frame, step, type Frame, type Place, type Steps } from "./frame";
 export { place, type Box, type Drawing, type Point, type Route } from "./layout";
 export { drawn, pages, type PageOptions } from "./pages";
 export { still } from "./still";
 export { Player, type PlayerProps } from "./player/Player";
+export { Stack, type StackProps } from "./player/Stack";
 export { Problems } from "./player/Problems";
 export { lights, type Light, type Lit } from "./lights";
 export { follow, LitLine } from "./player/Line";

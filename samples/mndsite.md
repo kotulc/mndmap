@@ -11,7 +11,7 @@ A site from a folder you already keep.
 You write **Markdown**, the way you already do, and mndsite turns the folder into a site:
 
 - a page for every file, in the folder's order
-- search, and the whole site as cards
+- search, tags and stacks of cards
 - nothing to host but static files
 
 This page walks through what happens between the folder and the site.
@@ -73,7 +73,7 @@ builds:
 
 Every reader-facing index comes from the same pass.
 
-Because one pass writes them all, the sidebar, search and the cards view never disagree about
+Because one pass writes them all, the sidebar, search and stacks of pages never disagree about
 what the site holds.
 
 ```mndmap
@@ -96,13 +96,13 @@ nodes:
     icon: data_file
     body: Every page's words, for search.
   - id: cards
-    label: cards.json
+    label: stacks.json
     kind: file
     icon: data_file
     body: |
-      Each page and section as a card:
-      - its title and excerpt
-      - where it sits
+      Each page's sections, as cards:
+      - a title
+      - an opening line
 edges:
   - { from: ingest, to: pages }
   - { from: ingest, to: meta }
@@ -116,30 +116,30 @@ builds:
   - show: [cards, ingest->cards]
     mark: [cards]
     focus: [ingest, cards]
-    text: And the whole site as a deck of cards.
+    text: And each page's sections, for stacks of cards.
 ```
 
 ## The reader's side
 
-Pages, search and the cards view all read those files.
+Pages, search and stacks all read those files.
 
 A reader lands on a page. Search reads `search-index.json` in the browser, with no server to ask.
-**Browse Pages** opens the same site as cards, from `cards.json`: every page and section a card,
-laid out by the folder's shape.
+A page can show a folder as a stack of cards, from `stacks.json`: its pages first, then each
+page's sections.
 
 ```mndmap
 nodes:
   - { id: reader, label: Reader, kind: actor }
   - { id: site, label: Static site }
   - { id: search, label: search-index.json, kind: file, icon: data_file }
-  - { id: cards, label: cards.json, kind: file, icon: data_file }
+  - { id: cards, label: stacks.json, kind: file, icon: data_file }
 edges:
   - { from: reader, to: site }
   - { from: site, to: search, label: search }
-  - { from: site, to: cards, label: Browse Pages }
+  - { from: site, to: cards, label: Cards }
 builds:
   - mark: [site->cards]
-    text: Browse Pages opens the site as cards.
+    text: A folder shows as a stack of cards.
 ```
 
 ## Where to go next

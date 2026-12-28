@@ -2,6 +2,8 @@
  *  slide and a page per slide, its body then a section per frame, each frame shown by its still. With a
  *  `player`, pages are MDX and each also plays the deck full screen through that site component. */
 import type { Deck, Slide } from "./deck";
+import type { Found } from "./cards/files";
+import { noted } from "./figure";
 import { slug } from "./markdown";
 import { opens, readPage, split } from "./page";
 import { still, whole } from "./still";
@@ -33,7 +35,7 @@ export function pages(deck: Deck, name: string, { route = "", player }: PageOpti
 
   // Every frame's still, for slides that draw
   deck.slides.forEach((slide, i) => {
-    if (slide.nodes.length) for (let step = 0; step <= slide.builds.length; step++) {
+    if (slide.nodes.length && !slide.figure) for (let step = 0; step <= slide.builds.length; step++) {
       files.set(asset(i, step), still(slide, step, `${name}-${i + 1}-${step}`, deck.drawing));
     }
   });
@@ -44,7 +46,7 @@ export function pages(deck: Deck, name: string, { route = "", player }: PageOpti
     ...play(1),
     ...deck.slides.map((slide, i) => [
       `## ${slide.title} [#${page(i)}]`,
-      ...(slide.nodes.length ? [image(slide.title, asset(i, slide.builds.length))] : []),
+      ...(slide.figure ? [seen(slide)] : slide.nodes.length ? [image(slide.title, asset(i, slide.builds.length))] : []),
       ...(slide.text ? [slide.text] : []),
       `[Open the slide](${link(i)})`,
     ].join("\n\n")),
@@ -55,8 +57,9 @@ export function pages(deck: Deck, name: string, { route = "", player }: PageOpti
   deck.slides.forEach((slide, i) => files.set(`${page(i)}.${ext}`, [
     ...head(slide.title, slide.text),
     ...play(i + 1),
+    ...(slide.figure ? [seen(slide)] : []),
     ...(slide.body ? [slide.body.trim()] : []),
-    ...(slide.nodes.length ? frames(slide) : []).map(([title, line], step) => [
+    ...(slide.nodes.length && !slide.figure ? frames(slide) : []).map(([title, line], step) => [
       `## ${title} [#frame-${step}]`, image(line || title, asset(i, step)), ...(line && step ? [line] : []),
     ].join("\n\n")),
     i + 1 < deck.slides.length ? `[Next: ${deck.slides[i + 1]!.title}](${link(i + 1)})` : `[Back to the overview](${link()})`,
@@ -69,15 +72,18 @@ export function pages(deck: Deck, name: string, { route = "", player }: PageOpti
 /** A Markdown page as a site reads it, its drawings drawn: each ```mndmap block in its place
  *  becomes its section's still at the last frame, the deck's drawing (before any section) a still
  *  of the whole; the rest of the page is kept as written. Files by path, as `pages` gives them. */
-export function drawn(text: string, name: string): Map<string, string> {
-  const deck = readPage(text);
-  const { front, opening, parts, drawing, tokens } = split(text);
+export function drawn(text: string, name: string, found?: Found): Map<string, string> {
+  const deck = readPage(text, found);
+  const page = split(text);
+  const { front, parts, drawing, tokens } = page;
   const files = new Map<string, string>();
-  const shift = opens(opening) ? 1 : 0;
+  const shift = opens(page) ? 1 : 0;
 
   // Each block's still, by its token
   const stills = new Map<unknown, string>();
   const figure = (key: unknown, slide: Slide, at: string) => {
+    // A picture is the page's own already; its block becomes its notes
+    if (slide.figure) return void stills.set(key, noted(slide.figure));
     const path = `_assets/${name}/${at}.svg`;
     files.set(path, whole(slide, `${name}-${at}`, deck.drawing));
     stills.set(key, image(slide.title, path));
@@ -126,6 +132,12 @@ function front(title: string, description: string, folder?: string): string {
   const quote = (s: string) => JSON.stringify(s);
   return ["---", `title: ${quote(title)}`, ...(description ? [`description: ${quote(description)}`] : []),
     ...(folder ? [`folder_title: ${quote(folder)}`] : []), "---"].join("\n");
+}
+
+
+/** A figure's picture, as the page's own. */
+function seen({ figure, title }: Slide): string {
+  return `![${(figure!.alt || title).replace(/[[\]]/g, "")}](${figure!.src})`;
 }
 
 

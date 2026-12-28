@@ -20,7 +20,7 @@ pace: 2
 
 # How mndsite builds a site
 
-A site from a folder you already keep.           <- the opening: a title slide, this its line
+A site from a folder you already keep.           <- the opening: the deck's cover, this its line
 
 ## Markdown in, a static site out                <- a slide
 
@@ -43,7 +43,7 @@ builds:
 | Page | Deck |
 |---|---|
 | frontmatter `title`, else `# Title` | the deck's title; `pace` from the frontmatter |
-| the opening, before the first `##` | a title slide, when it says anything |
+| the opening, before the first `##` | the deck's cover, when it says anything or the frontmatter has a `cover`; with no paragraph, its line is the `description` |
 | `## Section` (an mndsite `[#id]` dropped) | a slide titled by it |
 | its first paragraph | the slide's line |
 | the rest of its prose (lists, `###` headings, code) | the slide's body |
@@ -52,7 +52,9 @@ builds:
 | `###` and deeper headings in a section whose block says `layout: cards` | its cards (below, "A slide of cards") |
 
 Full screen shows a slide's drawing and its line, kept clean; its body shows in the overview's
-panel and on the page, and on full screen only for a slide that draws nothing. Problems are named
+panel and on the page, and on full screen only for a slide that draws nothing. The first slide, when it draws nothing, is
+the cover: its title large, its line and body, and beside them the deck's `cover` or its first
+drawing. Problems are named
 by section (`## What ingest writes.builds[0]: no item "x"`).
 
 ## A YAML deck
@@ -80,6 +82,8 @@ slides:
 | Key | On | Required | Means |
 |---|---|---|---|
 | `title` | deck, slide | yes | the deck's name; the slide's one point |
+| `link` | slide | no | `{ title, url }`: where to read more, offered under the slide's line |
+| `cover` | deck | no | a picture's address (or `{ url }`), relative to the deck's file: shown on the cover and wherever the deck shows closed; default: its first drawing |
 | `nodes`, `edges`, `layout` | deck | no | the deck's drawing: placed once, for slides that `use` it |
 | `use` | slide | no | `all`, or ids of the deck's nodes this slide draws, at their places; the deck's edges between them come along |
 | `hues` | deck, slide | no | a slide of cards' colours (below); a slide's own override the deck's |
@@ -88,7 +92,7 @@ slides:
 | `legend` | deck | no | what the deck's colours and statuses mean: rows of `name` and `colour`, `hue` or `status` (never a status and a colour); with a legend, every status the deck shows needs its row; shown under Key in the overview's panel and, in full screen, behind the bar's Key |
 | `text` | slide, build | no | one line: under the slide's title as it opens, then each build's |
 | `body` | slide | no | Markdown: the slide's content, in the overview's panel and its page; on full screen only when it draws nothing |
-| `layout` | slide | no | `cards` (below), or `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
+| `layout` | slide | no | `cards` (below), a visual ([Cards and visuals](/visuals)), a `plot` or a `figure` ([Plots and figures](/plots)), or `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
 | `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `colour` (1–8: the theme's identity `--mnd-id-N`, following the theme) or `hue` (0–360, an exact hue; never both), tints it, `status` (`done`, `active`, `blocked` or `planned`: where its work stands, an icon in ink left of its kind's word), `parent` (the node holding it, drawn under it), `at: [x, y]`, `w`, `h` (its size, else estimated from its text), `size` (its label in px); `portrait: { at, w, h }` (its place on an upright stage: a drawing given twice, every node then giving one, is drawn so where the stage is taller than wide); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
 | `edges` | slide | no | `from`, `to`, `label`, `type` (its relation's name), `heads: [start, end]` (vocabulary head shapes or `none`; default `[none, arrow]`), `dash` (`dashed`, `dotted`), `colour` or `hue`, `flow: true` (a dataflow: a datum travels it when its build plays), `points: [[x, y], …]` (its line, end to end), `label_at: [x, y]`; `portrait: { points, label_at }` (its line in the drawing's portrait); its id is `id` when given, else `from->to`, or `from->to: label` for a pair drawn again |
 | `focus` | slide | no | items the camera fits as the slide opens and for builds naming no focus; default: every shown node |

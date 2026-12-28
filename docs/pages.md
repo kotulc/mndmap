@@ -71,7 +71,7 @@ whole slide), so they line up when flipped through.
 
 | Card | Player | Still | Page |
 |---|---|---|---|
-| a node's `body` | Markdown under its label | the same, as HTML in the SVG (`foreignObject`) | in its stills |
+| a node's `body` | Markdown under its label | its words, as SVG text cut to the card | in its stills |
 | a slide's `body` | a column beside its drawing, or the whole stage | not drawn | Markdown under the page's title, before its frames; a slide that draws nothing has no stills |
 
 A slide's body stays out of the overview: there, each slide is its line and its last frame.

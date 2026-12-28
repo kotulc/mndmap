@@ -2,6 +2,7 @@
  *  time. A click on a card opens it; on the ground, or its ×, goes back out. The card picked by the
  *  keys is told by the host (`onPick`). */
 import { useEffect, useMemo, useRef, type MouseEvent } from "react";
+import { glide, stood, type Stood } from "../cards/glide";
 import { table } from "../cards/table";
 import { words, type Tree } from "../cards/tree";
 import type { Slide } from "../deck";
@@ -31,12 +32,22 @@ export function Cards({ slide, of, frame, still, open, onOpen, onOut, onPick }: 
   const cards = useRef<ReturnType<typeof table>>();
   const looks = useMemo(() => lights(frame, slide.nodes), [frame, slide]);
 
+  // Where the cards stood before the slide was arranged anew under the reader
+  const last = useRef<Stood>();
   useEffect(() => {
+    const el = host.current!;
     cards.current = table(host.current!, of, still);
-    return () => cards.current?.close();
+    return () => {
+      last.current = stood(host.current ?? el);
+      cards.current?.close();
+    };
   }, [of, still]);
   useEffect(() => { cards.current?.light(looks); }, [looks, of, still]);
-  useEffect(() => { void cards.current?.show(open); }, [open, of, still]);
+  useEffect(() => {
+    void cards.current?.show(open);
+    if (last.current && !still && !open) glide(host.current!, last.current);
+    last.current = undefined;
+  }, [open, of, still]);
 
   // A pick lasts until the card open changes
   useEffect(() => onPick?.(), [open, of]);

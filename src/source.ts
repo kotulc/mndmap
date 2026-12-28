@@ -4,6 +4,7 @@ import { dump, load } from "js-yaml";
 import type { Tokens } from "marked";
 import { read, type Deck } from "./deck";
 import { slug } from "./markdown";
+import type { Found } from "./cards/files";
 import { readPage, split } from "./page";
 
 
@@ -21,8 +22,8 @@ export function source(text: string, name: string): Source {
 
 
 /** The deck a source describes; throws a DeckError listing every problem found. */
-export function deck_of({ text, page }: Source): Deck {
-  return page ? readPage(text) : read(text);
+export function deck_of({ text, page }: Source, found?: Found): Deck {
+  return page ? readPage(text, found) : read(text);
 }
 
 
