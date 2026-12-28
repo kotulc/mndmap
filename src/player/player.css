@@ -96,7 +96,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 }
 .mm-pile-face:hover { border-color: var(--mm-accent); }
 .mm-pile-face:focus-visible { outline: 2px solid var(--mm-accent); outline-offset: 2px; }
-.mm-pile-art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--mm-line); background: var(--mm-ground); }
+.mm-pile-art { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--mm-line); background: var(--mm-ground); }
 .mm-pile-art > :is(svg, img) { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; }
 .mm-pile-art > svg { padding: 10px; }
 .mm-pile-art > img { object-fit: cover; object-position: top; }
@@ -350,6 +350,45 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-slide-body code,
 .mm-body code { font: .9em ui-monospace, monospace; }
 
+/* The deck's cover: its words beside its picture; under it where the stage is narrow or upright */
+
+.mm-cover {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 48px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1500px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 40px 48px 12px;
+}
+.mm-cover-words { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.mm-cover-said { max-height: 100%; overflow: auto; touch-action: pan-y; }
+.mm-cover-said h2 { margin: 0 0 16px; font-size: clamp(26px, 4.4cqw, 60px); font-weight: 700; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
+.mm-cover-line { margin: 0; font-size: clamp(16px, 1.7cqw, 23px); line-height: 1.45; }
+.mm-cover-body { margin-top: 20px; color: var(--mm-dim); font-size: 16px; line-height: 1.55; }
+/* Spaced here: a site's reset may have taken the margins away */
+.mm-cover-body > * { margin: 0 0 .8em; }
+.mm-cover-body > :last-child { margin-bottom: 0; }
+.mm-cover-art { position: relative; align-self: stretch; min-height: 0; }
+.mm-cover-art > :is(svg, img) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mm-cover-art > img, .mm-art > img { object-fit: contain; }
+.mm-art > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+@container mm-slides (max-width: 760px) or (max-aspect-ratio: 1) {
+  .mm-cover { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 20px; padding: 20px 20px 4px; }
+  .mm-cover-words { grid-template-rows: minmax(0, 1fr); }
+  .mm-cover-art { order: -1; }
+  .mm-cover-said { max-height: 55cqh; }
+}
+/* A short stage (a player in a page) keeps the title and its line */
+@container mm-slides (max-height: 380px) {
+  .mm-cover { padding-block: 16px 4px; }
+  .mm-cover-body { display: none; }
+}
+
 .mm-caption {
   padding: 8px 48px 28px;
   text-align: center;
@@ -547,8 +586,8 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-body ul, .mm-body ol { padding-left: 1.2em; }
 
 /* Markdown's lists keep their marks under a host's reset (Tailwind's preflight drops them) */
-.mm-player :is(.mm-body, .mm-slide-body, .mm-panel-body, .mm-tile) ul { list-style: disc; padding-left: 1.4em; }
-.mm-player :is(.mm-body, .mm-slide-body, .mm-panel-body, .mm-tile) ol { list-style: decimal; padding-left: 1.4em; }
+.mm-player :is(.mm-body, .mm-slide-body, .mm-cover-body, .mm-panel-body, .mm-tile) ul { list-style: disc; padding-left: 1.4em; }
+.mm-player :is(.mm-body, .mm-slide-body, .mm-cover-body, .mm-panel-body, .mm-tile) ol { list-style: decimal; padding-left: 1.4em; }
 
 .mm-player .react-flow__edge-text {
   font-size: 16px;
@@ -904,8 +943,9 @@ li.mm-ghost { color: transparent; }
   background: var(--mm-ground);
 }
 
-/* Its size is the box's, never the drawing's own */
-.mm-art { position: relative; min-width: 0; min-height: 0; }
+/* Its size is the box's, never the drawing's own. Given, not stretched: Safari does not stretch what a
+   button lays out, and a drawing, which has no size of its own, would then have none */
+.mm-art { position: relative; box-sizing: border-box; width: 100%; min-width: 0; min-height: 0; }
 .mm-art > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 .mm-art.mm-art-text {
@@ -974,7 +1014,7 @@ li.mm-ghost { color: transparent; }
 /* What it holds fades in, never its ground: the panel would show through */
 .mm-panel-art > * { animation: mm-fade-in .3s ease; }
 
-.mm-panel-art .mm-art { aspect-ratio: auto; min-height: 0; background: none; }
+.mm-panel-art .mm-art { height: 100%; aspect-ratio: auto; min-height: 0; background: none; }
 div.mm-panel-art { cursor: auto; }
 .mm-panel-art .mm-slide-body { justify-self: start; margin: 0; padding: 0; font-size: 18px; }
 

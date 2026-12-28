@@ -20,6 +20,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type P
 import { flushSync } from "react-dom";
 import { line, opened, ROOT, tree } from "../cards/tree";
 import { carded, type Deck } from "../deck";
+import { covers, picture } from "../cover";
 import { frame, step, type Place } from "../frame";
 import { Bar, type BarProps, type Crumb, type Seen } from "./Bar";
 import { Caption } from "./Caption";
@@ -105,6 +106,8 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
 
   // A slide of cards: the card open on it, the one the reader opened, else its step's
   const of = useMemo(() => carded(slide.layout) && slide.nodes.length ? tree(slide) : undefined, [slide]);
+  // On the cover, the deck's picture; its title and line are on the stage, not in the caption
+  const cover = useMemo(() => covers(deck, at.slide) ? picture(deck, name) : undefined, [deck, at.slide, name]);
   const open = of ? near ?? opened(of, slide, at.step) : ROOT;
   // The card picked on a slide of cards, told in the caption
   const [card, setCard] = useState<string>();
@@ -284,10 +287,10 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const stage = <div className="mm-full" onPointerDown={down} onPointerUp={up}
     onPointerCancel={() => { touched.current = undefined; }}>
     <div style={{ viewTransitionName: `${name}-zoom` }} className="mm-stage">
-      <Slides scene={{ slide, frame: now, of, open }} index={at.slide} drawing={deck.drawing} still={still} near={near} onNear={onNear}
+      <Slides scene={{ slide, frame: now, of, open, cover }} index={at.slide} drawing={deck.drawing} still={still} near={near} onNear={onNear}
         onOpen={enter} onOut={() => { if (open !== ROOT) back(); }} onPick={setCard} />
     </div>
-    <Caption title={slide.title} text={picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
+    <Caption title={cover === undefined ? slide.title : ""} text={cover !== undefined && !at.step ? "" : picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
       onBack={() => setAt((a) => step(deck, a, -1))} onNext={() => setAt((a) => step(deck, a, 1))}>
       {deck.pace > 0 && <button type="button" className="mm-run" aria-label={playing ? "Pause" : "Play"} title={`${playing ? "Pause" : "Play"} (P)`} onClick={play}>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d={playing ? "M4 3h3v10H4zM9 3h3v10H9z" : "M4.5 2.5v11l9-5.5z"} /></svg>

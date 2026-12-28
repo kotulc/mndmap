@@ -1,6 +1,6 @@
 /** A Markdown page as a deck (docs/format.md): the page's title is the deck's, each `##` section a
  *  slide (its first paragraph the slide's line, the rest its body, a ```mndmap block its drawing
- *  and builds; with `layout: cards`, its `###` sections its cards, each holding those under it), and the page's opening, before its first section, a title slide. A ```mndmap block
+ *  and builds; with `layout: cards`, its `###` sections its cards, each holding those under it), and the page's opening, before its first section, its cover. A ```mndmap block
  *  before any section is the deck's drawing, for sections that `use` it. */
 import { ID_HUES } from "@mnd/glyphs";
 import { load } from "js-yaml";
@@ -31,9 +31,10 @@ export type Split = {
  *  section (`## Name.builds[0]`). `found`: the cards its slides name, read from their files
  *  (`gather`, in cards/files.ts). */
 export function readPage(text: string, found: Found = new Map()): Deck {
-  const { meta, title, opening, parts, drawing, problems } = split(text);
+  const page = split(text);
+  const { meta, title, opening, parts, drawing, problems } = page;
   const turns = new Map<unknown, number>();
-  const slides = [...(opens(opening) ? [slide({ ...opening, title })] : []), ...parts.map(slide)];
+  const slides = [...(opens(page) ? [cover()] : []), ...parts.map(slide)];
   const raw = { ...meta, ...pick(drawing && yaml(drawing.text, "drawing", problems)), title, slides };
 
   // The deck's own checks, their places named by section
@@ -47,6 +48,12 @@ export function readPage(text: string, found: Found = new Map()): Deck {
   }
   if (problems.length || !deck) throw new DeckError(problems);
   return deck;
+
+  // The opening as a slide, its line the page's description when it gives none
+  function cover() {
+    const own = slide({ ...opening, title });
+    return own.text || typeof meta.description !== "string" ? own : { ...own, text: meta.description };
+  }
 
   // A part as a slide: its block's drawing and builds, its first paragraph its line, the rest its body
   function slide(p: Part) {
@@ -145,9 +152,9 @@ export function split(text: string): Split {
 }
 
 
-/** Whether a page's opening says anything, and so is a slide of its own. */
-export function opens(opening: Part): boolean {
-  return opening.prose.some((t) => t.type !== "space");
+/** Whether a page opens with a slide of its own: its opening says something, or it names a `cover`. */
+export function opens({ opening, meta }: Pick<Split, "opening" | "meta">): boolean {
+  return !!meta.cover || opening.prose.some((t) => t.type !== "space");
 }
 
 

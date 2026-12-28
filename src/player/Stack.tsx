@@ -1,9 +1,9 @@
 /** A deck closed: a card with the rest of the deck piled behind it, so it reads as something to open.
  *  Pressed, it plays over the whole window, and Close or Esc gives the page back with the focus on it. */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Deck } from "../deck";
+import { picture } from "../cover";
 import { escape } from "../markdown";
-import { whole } from "../still";
 import { Player } from "./Player";
 
 
@@ -15,7 +15,7 @@ export type StackProps = {
   count?: number;
   /** A line under its title; else its first slide's. */
   text?: string;
-  /** A picture for its face (an address); else its first drawing. */
+  /** A picture for its face (an address); else the deck's `cover`, else its first drawing. */
   cover?: string;
   /** The slide it opens at, from 1. */
   start?: number;
@@ -30,11 +30,9 @@ export function Stack({ deck, unit = "slides", count = deck.slides.length, text,
   useEffect(() => { if (open) dialog.current!.showModal(); }, [open]);
   const close = () => { setOpen(false); requestAnimationFrame(() => face.current?.focus({ preventScroll: true })); };
 
-  // The face is its first drawing; a deck of words alone has its title there
-  const art = useMemo(() => {
-    const drawn = deck.slides.find((s) => s.nodes.length);
-    return drawn ? whole(drawn, `stack-${drawn.nodes.length}-${deck.title.length}`, deck.drawing) : `<h2>${escape(deck.title)}</h2>`;
-  }, [deck]);
+  // The face is its cover's picture; a deck of words alone has its title there
+  const name = `mm${useId().replace(/[^\w-]/g, "")}`;
+  const art = useMemo(() => picture(deck, name) || `<h2>${escape(deck.title)}</h2>`, [deck, name]);
 
   return (
     <div className="mm-pile" style={{ "--mm-behind": Math.min(2, count - 1) } as React.CSSProperties}>

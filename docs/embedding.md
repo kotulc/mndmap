@@ -105,7 +105,8 @@ import { read, Stack } from "mndmap";
 <Stack deck={read(text)} text="What it is, in a line" />
 ```
 
-`unit` and `count` say what it holds when not slides ("12 pages"), `cover` is a picture for its face, and `start`
+`unit` and `count` say what it holds when not slides ("12 pages"), `cover` is a picture for its face (default: the deck's own `cover`; `placed(deck, url, root)` resolves that
+from where the deck was fetched), and `start`
 the slide it opens at. A host that opens a `Player` over its page itself passes `onLeave`, which Close and Esc call.
 `bar` may be a function: it gets all the bar would show, for a host that draws it elsewhere.
 

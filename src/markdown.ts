@@ -11,10 +11,16 @@ const marked = new Marked({
   async: false,
   renderer: {
     html: ({ text }) => escape(text),
-    link: ({ href, text }) => SAFE.test(href) ? false : escape(text),
-    image: ({ href, text }) => SAFE.test(href) ? false : escape(text),
+    link: ({ href, text }) => safe(href) ? false : escape(text),
+    image: ({ href, text }) => safe(href) ? false : escape(text),
   },
 });
+
+
+/** Whether an address may be linked to or shown. */
+export function safe(href: string): boolean {
+  return SAFE.test(href);
+}
 
 
 /** `text` as HTML. */

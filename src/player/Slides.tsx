@@ -10,12 +10,13 @@ import type { Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
 import { markdown } from "../markdown";
 import { Cards } from "./Cards";
+import { Cover } from "./Cover";
 import { Stage } from "./Stage";
 
 
-/** What one slide's stage shows: the slide at a frame and, on a slide of cards, its tree and the
- *  card open. */
-export type Scene = { slide: Slide; frame: Frame; of?: Tree; open: string };
+/** What one slide's stage shows: the slide at a frame, on a slide of cards its tree and the card open,
+ *  and on the deck's cover its picture ("" for none). */
+export type Scene = { slide: Slide; frame: Frame; of?: Tree; open: string; cover?: string };
 
 export type SlidesProps = {
   scene: Scene;
@@ -83,9 +84,10 @@ export function Slides({ scene, index, still, ...rest }: SlidesProps) {
 
 type LayerProps = Omit<SlidesProps, "index"> & { size: { width?: number; height?: number } };
 
-/** One slide's stage: its cards, its drawing, else its body. */
-function Layer({ scene: { slide, frame, of, open }, drawing, still, size, near, onNear, onOpen, onOut, onPick }: LayerProps) {
+/** One slide's stage: the deck's cover, its cards, its drawing, else its body. */
+function Layer({ scene: { slide, frame, of, open, cover }, drawing, still, size, near, onNear, onOpen, onOut, onPick }: LayerProps) {
   const body = useMemo(() => slide.nodes.length ? "" : markdown(slide.body), [slide]);
+  if (cover !== undefined) return <Cover slide={slide} picture={cover} />;
   if (of) return <Cards slide={slide} of={of} frame={frame} still={still} open={open} onOpen={onOpen} onOut={onOut} onPick={onPick} />;
   if (body) return <div className="mm-slide-body" dangerouslySetInnerHTML={{ __html: body }} />;
   if (!slide.nodes.length) return null;

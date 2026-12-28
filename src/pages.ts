@@ -72,9 +72,10 @@ export function pages(deck: Deck, name: string, { route = "", player }: PageOpti
  *  of the whole; the rest of the page is kept as written. Files by path, as `pages` gives them. */
 export function drawn(text: string, name: string, found?: Found): Map<string, string> {
   const deck = readPage(text, found);
-  const { front, opening, parts, drawing, tokens } = split(text);
+  const page = split(text);
+  const { front, parts, drawing, tokens } = page;
   const files = new Map<string, string>();
-  const shift = opens(opening) ? 1 : 0;
+  const shift = opens(page) ? 1 : 0;
 
   // Each block's still, by its token
   const stills = new Map<unknown, string>();

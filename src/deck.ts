@@ -58,8 +58,8 @@ export type Slide = Sketch & {
   title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues; transition: Transition;
 };
 /** `legend`: what the deck's colours and statuses mean, a row each (a name, and its `colour`, `hue` or
- *  `status`). */
-export type Deck = { title: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
+ *  `status`). `cover`: a picture's address, for its first slide and wherever it shows closed. */
+export type Deck = { title: string; cover?: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
 export type Row = { name: string; colour?: number; hue?: number; status?: Status };
 const STATUSES = Object.keys(STATUS_ICON) as Status[];
 
@@ -103,8 +103,12 @@ export function check(parsed: unknown): Deck {
   const style = {
     hues: one(raw.hues, HUING, "hues", problems) ?? "group", transition: one(raw.transition, TRANSITIONS, "transition", problems) ?? "shift",
   };
+  // As a page of mndsite's gives it: an address, or `{ url, alt }`
+  const cover = typeof raw.cover === "string" ? raw.cover : object(raw.cover).url;
+  if (raw.cover !== undefined && (typeof cover !== "string" || !cover.trim())) problems.push("cover: a picture's address");
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),
+    ...(typeof cover === "string" && { cover: cover.trim() }),
     pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
     transition: style.transition,
     drawing,

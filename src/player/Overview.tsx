@@ -1,10 +1,11 @@
 /** The deck's overview, after mndsite's cards view: every slide a tile (drawn whole as a still,
- *  or its body, or else its title, when it draws nothing, over its title and line) and the picked one told in a panel:
+ *  the cover as its picture, else its body or its title when it draws nothing, over its title and line) and the picked one told in a panel:
  *  its line, its body, its steps, and the way to play it. Laid out as a `grid` of tiles over the
  *  panel, or a `stack`, a column of tiles beside the picked slide drawn large and told. The picked
  *  slide's art carries the zoom's name, so full screen grows out of it (`Player`). */
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { Deck, Slide } from "../deck";
+import { covers, picture } from "../cover";
 import { escape, markdown } from "../markdown";
 import { whole } from "../still";
 import { Legend } from "./Legend";
@@ -30,16 +31,17 @@ export type OverviewProps = {
 export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen, onPlay }: OverviewProps) {
   // Each slide's art, drawn once per deck; the picked one's named for the zoom
   const arts = useMemo(() => deck.slides.map((s, i) => s.nodes.length
-    ? whole(s, `${name}-${i}`, deck.drawing) : s.body ? markdown(s.body) : titled(s)), [deck, name]);
+    ? whole(s, `${name}-${i}`, deck.drawing) : covers(deck, i) && picture(deck, name) || (s.body ? markdown(s.body) : titled(s))), [deck, name]);
+  // Drawn, or the cover's picture; else words
+  const pictured = (i: number) => deck.slides[i]!.nodes.length > 0 || covers(deck, i) && !!picture(deck, name);
   const art = (i: number, zoom: boolean) => (
-    <div className={deck.slides[i]!.nodes.length ? "mm-art" : "mm-art mm-art-text"}
+    <div className={pictured(i) ? "mm-art" : "mm-art mm-art-text"}
       style={zoom ? { viewTransitionName: `${name}-zoom` } : undefined} dangerouslySetInnerHTML={{ __html: arts[i]! }} />
   );
   // In a stack, the picked slide large: its drawing, which opens it, or its body as the stage shows it
-  const picked = deck.slides[pick]!;
   const large = layout === "stack";
   const stage = !large ? undefined
-    : picked.nodes.length ? <button className="mm-panel-art" key={pick} onClick={() => onOpen(pick)} title="Full screen (Enter)">{art(pick, true)}</button>
+    : pictured(pick) ? <button className="mm-panel-art" key={pick} onClick={() => onOpen(pick)} title="Full screen (Enter)">{art(pick, true)}</button>
     : <div className="mm-panel-art" key={pick}><div className="mm-slide-body" style={{ viewTransitionName: `${name}-zoom` }}
       dangerouslySetInnerHTML={{ __html: arts[pick]! }} /></div>;
 
@@ -71,7 +73,7 @@ export function Overview({ deck, layout, pick, name, tiles, onPick, onOpen, onPl
           </button>
         ))}
       </div>
-      <Panel deck={deck} pick={pick} onPick={onPick} onPlay={onPlay} art={stage} />
+      <Panel deck={deck} pick={pick} onPick={onPick} onPlay={onPlay} art={stage} told={large && !pictured(pick)} />
     </div>
   );
 }
@@ -83,15 +85,14 @@ function titled({ title, text }: Slide): string {
 }
 
 
-type PanelProps = Pick<OverviewProps, "deck" | "pick" | "onPick" | "onPlay"> & { art?: JSX.Element };
+type PanelProps = Pick<OverviewProps, "deck" | "pick" | "onPick" | "onPlay"> & { art?: JSX.Element; told: boolean };
 
-/** The picked slide told: its art drawn large (in a stack), its line, its body (unless that is its
- *  art) and its steps; then the slides beside it. */
-function Panel({ deck, pick, onPick, onPlay, art }: PanelProps) {
+/** The picked slide told: its art drawn large (in a stack), its line, its body (unless that is `told`
+ *  by its art) and its steps; then the slides beside it. */
+function Panel({ deck, pick, onPick, onPlay, art, told }: PanelProps) {
   const slide = deck.slides[pick]!;
   const steps = slide.builds.map((b) => b.text).filter(Boolean);
-  const shown = !!art && !slide.nodes.length;
-  const body = useMemo(() => !shown && slide.body && markdown(slide.body), [slide, shown]);
+  const body = useMemo(() => !told && slide.body && markdown(slide.body), [slide, told]);
   return (
     <aside className="mm-panel" aria-live="polite">
       {art}

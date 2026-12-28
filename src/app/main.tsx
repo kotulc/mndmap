@@ -8,6 +8,7 @@ import { DeckError, type Deck } from "../deck";
 import { Player } from "../player/Player";
 import { Problems } from "../player/Problems";
 import { deck_of, rename, source, type Source } from "../source";
+import { placed } from "../cover";
 import { gather, id_of, type Found } from "../cards/files";
 import { opens, split } from "../page";
 import { Edit } from "./Edit";
@@ -57,7 +58,7 @@ function App() {
     setProblems(undefined);
     setShown(next);
   }).catch((e: Error) => fail(e instanceof DeckError ? new DeckError(e.problems.map((p) => `${file.name}: ${p}`)) : e));
-  const retitle = (title: string) => setShown((s) => { if (!s) return s; const from = rename(s.from, title); return { ...s, from, deck: deck_of(from, s.found) }; });
+  const retitle = (title: string) => setShown((s) => { if (!s) return s; const from = rename(s.from, title); return { ...s, from, deck: placed(deck_of(from, s.found), s.base) }; });
 
   // The page as edited: shown once it reads, its last good deck until then; the text is kept either way
   const turn = useRef(0);
@@ -69,7 +70,7 @@ function App() {
     const found = await gather(text, s.base, s.found);
     if (mine !== turn.current) return;
     try {
-      setShown({ ...s, from, found, deck: deck_of(from, found) });
+      setShown({ ...s, from, found, deck: placed(deck_of(from, found), s.base) });
       setAmiss(undefined);
     } catch (e) {
       setAmiss(e instanceof DeckError ? e.problems : [(e as Error).message]);
@@ -99,7 +100,7 @@ function App() {
     <div className={editing && page ? "mm-desk" : "mm-alone"}>
       {player}
       {hosted && <div ref={file} hidden><Open onOpen={open} /></div>}
-      {editing && page && <Edit text={shown.from.text} slide={shown.deck.slides[slide]!} section={slide - (opens(split(shown.from.text).opening) ? 1 : 0)}
+      {editing && page && <Edit text={shown.from.text} slide={shown.deck.slides[slide]!} section={slide - (opens(split(shown.from.text)) ? 1 : 0)}
         place={`${slide + 1} of ${shown.deck.slides.length}`} links={links(shown)} problems={amiss} onText={edited} onSlide={(by) => setJump(at + by)} />}
     </div>
   );
@@ -115,7 +116,7 @@ function App() {
  *  found. */
 async function start(from: Source, base: string, opened = 0): Promise<Shown> {
   const found: Found = from.page ? await gather(from.text, base) : new Map();
-  return { from, deck: deck_of(from, found), opened, found, base };
+  return { from, deck: placed(deck_of(from, found), base), opened, found, base };
 }
 
 

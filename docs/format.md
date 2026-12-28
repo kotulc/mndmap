@@ -20,7 +20,7 @@ pace: 2
 
 # How mndsite builds a site
 
-A site from a folder you already keep.           <- the opening: a title slide, this its line
+A site from a folder you already keep.           <- the opening: the deck's cover, this its line
 
 ## Markdown in, a static site out                <- a slide
 
@@ -43,7 +43,7 @@ builds:
 | Page | Deck |
 |---|---|
 | frontmatter `title`, else `# Title` | the deck's title; `pace` from the frontmatter |
-| the opening, before the first `##` | a title slide, when it says anything |
+| the opening, before the first `##` | the deck's cover, when it says anything or the frontmatter has a `cover`; with no paragraph, its line is the `description` |
 | `## Section` (an mndsite `[#id]` dropped) | a slide titled by it |
 | its first paragraph | the slide's line |
 | the rest of its prose (lists, `###` headings, code) | the slide's body |
@@ -52,7 +52,9 @@ builds:
 | `###` and deeper headings in a section whose block says `layout: cards` | its cards (below, "A slide of cards") |
 
 Full screen shows a slide's drawing and its line, kept clean; its body shows in the overview's
-panel and on the page, and on full screen only for a slide that draws nothing. Problems are named
+panel and on the page, and on full screen only for a slide that draws nothing. The first slide, when it draws nothing, is
+the cover: its title large, its line and body, and beside them the deck's `cover` or its first
+drawing. Problems are named
 by section (`## What ingest writes.builds[0]: no item "x"`).
 
 ## A YAML deck
@@ -80,6 +82,7 @@ slides:
 | Key | On | Required | Means |
 |---|---|---|---|
 | `title` | deck, slide | yes | the deck's name; the slide's one point |
+| `cover` | deck | no | a picture's address (or `{ url }`), relative to the deck's file: shown on the cover and wherever the deck shows closed; default: its first drawing |
 | `nodes`, `edges`, `layout` | deck | no | the deck's drawing: placed once, for slides that `use` it |
 | `use` | slide | no | `all`, or ids of the deck's nodes this slide draws, at their places; the deck's edges between them come along |
 | `hues` | deck, slide | no | a slide of cards' colours (below); a slide's own override the deck's |
