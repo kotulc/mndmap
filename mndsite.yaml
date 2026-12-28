@@ -11,7 +11,7 @@ components: ./site/components
 assets: ./site/assets
 
 nav_order:
-  "": [play, overview, visuals, plots, format, embedding, pages]
+  "": [play, overview, charts, visuals, plots, format, embedding, pages]
 
 landing_page: /play/   # the project opens on its player; its docs are behind the navbar's icon
 
