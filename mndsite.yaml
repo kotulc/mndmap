@@ -11,7 +11,7 @@ components: ./site/components
 assets: ./site/assets
 
 nav_order:
-  "": [play, overview, charts, visuals, plots, format, embedding, pages]
+  "": [play, overview, charts, system-cards, visuals, plots, system, format, embedding, pages]
 
 landing_page: /play/   # the project opens on its player; its docs are behind the navbar's icon
 
@@ -19,10 +19,9 @@ display:
   crumbs: false
   ribbon: app   # the player's own title and tools, and no links
   navbar:
-    - { title: Docs, url: /overview/, icon: docs }
-    - browse
-    - github
     - theme
+    - { title: Docs, url: /overview/, icon: docs }
+    - github
 
 theme:
   default: dark

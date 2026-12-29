@@ -8,7 +8,8 @@ import { Lexer, type Token, type Tokens } from "marked";
 import { carded, check, DeckError, type Deck } from "./deck";
 import { slug } from "./markdown";
 import { csv, told } from "./plot/data";
-import { id_of, type Found } from "./cards/files";
+import { id_of, type Card, type Found } from "./cards/files";
+import { board, card_of, compared, depth, flowing, lines_between, named_in, profile } from "./cards/system";
 
 
 // A page's frontmatter, and the id mndsite lets a heading carry (`## Name [#id]`)
@@ -38,8 +39,11 @@ export function readPage(text: string, found: Found = new Map()): Deck {
   const page = split(text);
   const { meta, title, opening, parts, drawing, problems } = page;
   const turns = new Map<unknown, number>();
+  const { system } = found;
   const slides = [...(opens(page) ? [cover()] : []), ...parts.map(slide)];
-  const raw = { ...meta, ...pick(drawing && yaml(drawing.text, "drawing", problems)), title, slides };
+  // What the system's colours and statuses mean, said once for the deck
+  const legend = system?.legend.filter((r) => r.status || r.ink).map(({ name, ink, status }) => ({ name, ...(status ? { status } : ink) }));
+  const raw = { ...(legend?.length && { legend }), ...meta, ...pick(drawing && yaml(drawing.text, "drawing", problems)), title, slides };
 
   // The deck's own checks, their places named by section
   const named = slides.map((s) => s.title === title ? "opening" : `## ${s.title}`);
@@ -71,6 +75,7 @@ export function readPage(text: string, found: Found = new Map()): Deck {
     const first = prose[0]?.type === "paragraph" ? prose.shift() : undefined;
     const text = first ? plain(first).replace(/\s+/g, " ") : "";
     if (drawn.layout === "plot") return { ...plotted(drawn, prose, `## ${p.title}`), title: p.title, text };
+    if (drawn.layout === "flow") return { ...flow(drawn, `## ${p.title}`), title: p.title, text, body: written(prose) };
     if (Array.isArray(drawn.cards)) return { ...filed(drawn, `## ${p.title}`), title: p.title, text, body: written(prose) };
     const at = carded(drawn.layout) ? prose.findIndex(headed) : -1;
     const own = at < 0 ? prose : prose.slice(0, at);
@@ -90,22 +95,59 @@ export function readPage(text: string, found: Found = new Map()): Deck {
     return { ...drawn, data: rows, body: [written(prose), ...said].filter(Boolean).join("\n\n") };
   }
 
+  // How work moves through a system, or through one of its cards (`inside`)
+  function flow({ inside, ...drawn }: Raw, at: string): Raw {
+    const own = { ...drawn, layout: "auto", hues: "none" };
+    const holder = system && inside !== undefined ? named_in(system, String(inside)) : undefined;
+    if (!system) problems.push(`${at}: a flow needs a system's cards, by \`system:\` in the frontmatter`);
+    else if (inside !== undefined && !holder) problems.push(`${at}.inside: no card "${inside}"`);
+    const made = system && flowing(system, holder?.id);
+    if (system && !made) problems.push(`${at}: nothing passes between these cards. One's \`outputs\` has to name what another has in \`inputs\``);
+    return { ...own, ...(made ?? { nodes: [{ id: "none", label: "" }], edges: [] }) };
+  }
+
   // A slide of cards from files: arranged, or (`links`) drawn as a diagram of the links between them
-  function filed({ cards: names, ...drawn }: Raw, at: string): Raw {
+  function filed({ cards: names, by, ...drawn }: Raw, at: string): Raw {
     const read = (names as unknown[]).map(String).flatMap((name) => {
       const card = found.get(name);
-      if (!card || typeof card === "string") problems.push(`${at}.cards: no card "${name}"`);
+      if (!card || typeof card === "string") problems.push(`${at}.cards: no card "${name}"${system ? `. The cards are ${system.cards.map((c) => c.id).join(", ")}` : ""}`);
       return card && typeof card !== "string" ? [card] : [];
     });
     const given = Array.isArray(drawn.nodes) ? drawn.nodes as Raw[] : [];
     // A card keeps its colour on every slide: the next one, the first time it is named
     for (const c of read) if (!turns.has(c.node.id)) turns.set(c.node.id, turns.size % ID_HUES.length + 1);
     const add = (n: Raw) => ({ ...n, ...given.find((g) => g?.id === n.id) });
+    if (system && read.some((c) => named_in(system, String(c.node.id)))) return described(system, read, { by, ...drawn }, add, at);
+    if (drawn.layout === "profile") problems.push(`${at}: a profile needs a system card, with inputs, outputs or a purpose`);
     if (drawn.layout !== "links") return { ...drawn, layout: drawn.layout ?? "grid", nodes: read.flatMap((c) => [add({ colour: turns.get(c.node.id), ...c.node }), ...c.kids.map(add)]) };
     const ids = new Set(read.map((c) => c.node.id));
     const edges = new Map(read.flatMap((c) => c.links.map((l) => ({ from: c.node.id, to: id_of(l.to.replace(/#.*$/, "")), ...(l.label && { label: l.label }) })))
       .filter((e) => ids.has(e.to) && e.to !== e.from).reverse().map((e) => [`${e.from}->${e.to}`, e]));
     return { ...drawn, layout: "auto", nodes: read.map((c) => { const { body: _, ...n } = add({ colour: turns.get(c.node.id), ...c.node }) as Raw; return n; }), edges: [...edges.values()].reverse() };
+  }
+
+  // The cards of a system, in their own colours: a profile, a board, their lines, or any other visual
+  function described(sys: NonNullable<typeof system>, read: Card[], { by, ...drawn }: Raw, add: (n: Raw) => Raw, at: string): Raw {
+    const ids = new Set(read.map((c) => String(c.node.id)));
+    const own = { ...drawn, hues: "none" };
+    if (drawn.layout === "profile") {
+      if (read.length > 1) problems.push(`${at}: a profile is of one card`);
+      return { ...own, nodes: read[0] ? profile(sys, named_in(sys, String(read[0].node.id))!).map(add) : [] };
+    }
+    if (drawn.layout === "board") {
+      const nodes = board(read, String(by ?? "status"));
+      if (typeof nodes === "string") problems.push(`${at}.${nodes}`);
+      return { ...own, nodes: typeof nodes === "string" ? [] : nodes.map(add) };
+    }
+    if (drawn.layout === "compare") return { ...own, nodes: compared(sys, read.map((c) => named_in(sys, String(c.node.id))!)).map(add) };
+    if (drawn.layout === "links") {
+      // All that one card holds stand in that card
+      const held = new Set(sys.cards.filter((c) => ids.has(c.id)).map((c) => c.parent));
+      const up = held.size === 1 ? sys.cards.find((c) => held.has(c.id) && !ids.has(c.id)) : undefined;
+      const node = (n: Raw) => { const { body: _, tags: _t, ...bare } = add(n); return bare; };
+      return { ...own, layout: "auto", snug: true, nodes: [...(up ? [node(card_of(sys, up).node)] : []), ...read.map((c) => ({ ...node(c.node), ...depth(sys, named_in(sys, String(c.node.id))!), ...(up && { parent: up.id }) }))], edges: lines_between(sys, ids) };
+    }
+    return { ...own, layout: drawn.layout ?? "grid", nodes: read.flatMap((c) => [add(c.node), ...c.kids.map(add)]) };
   }
 }
 

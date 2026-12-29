@@ -1,10 +1,10 @@
 /** mndflow's vocabulary (`@mnd/glyphs`) as mndmap draws it: a node's icon, shape and hue, and an
  *  edge's heads, shared by the stage and stills. mndmap keeps no vocabulary of its own. */
-import { GRID, HEAD_SHAPES, ID_HUES, known, paths, role_icon, STATUS_ICON, WEIGHT, type Status } from "@mnd/glyphs";
+import { drawn, GRID, HEAD_SHAPES, ID_HUES, known, paths, role_icon, STATUS_ICON, WEIGHT, type Status } from "@mnd/glyphs";
 import type { Edge, Node } from "./deck";
 
 
-export { GRID, WEIGHT };
+export { drawn, GRID, WEIGHT };
 
 /** The shapes a card is drawn in; every other role is a block, and an unlabelled node a pixel or two
  *  wide is a point (a port or a lifeline's end), drawn as nothing. */

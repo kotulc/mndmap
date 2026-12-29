@@ -56,7 +56,7 @@ export function Edit({ text, slide, section, place, links, problems, onText, onS
       {carded && <section>
         <h3>Show as</h3>
         <div className="mm-visuals" role="radiogroup" aria-label="Show as">
-          {suited(slide, filed, links).map((c) => (
+          {suited(slide, filed, links, slide.hues === "none").map((c) => (
             <button key={c.layout} type="button" role="radio" aria-checked={now === c.layout} disabled={!!c.not && now !== c.layout}
               title={c.not ?? c.why} onClick={() => onText(arranged(text, section, c.layout))}>
               <Art of={c.layout} /><span>{NAMES[c.layout]}</span>{c.best && <em>fits best</em>}
@@ -95,7 +95,7 @@ export function Edit({ text, slide, section, place, links, problems, onText, onS
 }
 
 const NAMES: Record<string, string> = {
-  grid: "Grid", steps: "Steps", compare: "Compare", layers: "Layers", numbers: "Numbers", links: "Links", cards: "Tiles",
+  grid: "Grid", steps: "Steps", compare: "Compare", layers: "Layers", numbers: "Numbers", links: "Links", profile: "Profile", board: "Board", cards: "Tiles",
 };
 
 // Each visual as a small drawing of itself
@@ -103,6 +103,7 @@ const ART: Record<string, string> = {
   grid: "M2 3h10v8H2zM14 3h10v8H14zM2 13h10v8H2zM14 13h10v8H14z", steps: "M1 8h6v8H1zM10 8h6v8h-6zM19 8h6v8h-6zM7 12h3M16 12h3",
   compare: "M2 3h6v18H2zM10 3h6v18h-6zM18 3h6v18h-6zM2 9h6M10 9h6M18 9h6", layers: "M2 3h22v5H2zM2 10h22v5H2zM2 17h22v5H2z",
   numbers: "M3 21V12h5v9M10.500 21V7h5v14M18 21V3h5v18", links: "M2 9h7v6H2zM17 3h7v6h-7zM17 15h7v6h-7zM9 12h4V6h4M13 12v6h4",
+  profile: "M1 5h6v14H1zM10 3h6v18h-6zM19 5h6v14h-6z", board: "M2 3h6v7H2zM2 13h6v7H2zM10 3h6v7h-6zM18 3h6v7h-6zM18 13h6v7h-6z",
   cards: "M2 3h13v18H2zM17 3h7v7h-7zM17 12h7v9h-7z",
 };
 

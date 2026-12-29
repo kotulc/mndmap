@@ -4,8 +4,9 @@
  *  read, so nothing is added, dropped or moved while the camera zooms. Plain DOM: a scene is measured
  *  as it is built. */
 import type { Box } from "../layout";
+import { drawn, GRID, status_icon } from "../glyphs";
 import { escape } from "../markdown";
-import { arrows } from "./arrange";
+import { arrows, passed } from "./arrange";
 import { head, tile } from "./tiles";
 import { words, type Entry, type Tree } from "./tree";
 
@@ -53,7 +54,7 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
   const told = holds && entry.said
     ? `<div class="mm-scene-told mm-words" style="max-height:${Math.round(h * TOLD)}px">${entry.said}</div>` : "";
   el.innerHTML = `<div class="mm-scene-body" style="width:${w}px;height:${h}px"></div>`
-    + (root ? "" : `<header class="mm-scene-head" style="width:${w}px">${name(entry, true)}${told}</header>`
+    + (root ? "" : `<header class="mm-scene-head" style="width:${w}px">${name(entry, true)}${told}${entry.tags ? `<ul class="mm-chips mm-scene-tags">${tags(entry)}</ul>` : ""}</header>`
       + `<button type="button" class="mm-out" aria-label="Back out">×</button>`);
   host.append(el);
 
@@ -72,7 +73,7 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
   if (holds) {
     const places = tile(of, id, w - pad * 2, h - top - pad);
     body.innerHTML = entry.kids.map((k, i) => part(of, k, places, { x: -pad, y: -top }, visual === "steps" ? i + 1 : undefined)).join("")
-      + (visual === "steps" ? arrows(entry.kids, places).map((a) => `<i class="mm-next${a.down ? " mm-next-down" : ""}" style="left:${a.x}px;top:${a.y}px"></i>`).join("") : "");
+      + (visual === "steps" || visual === "profile" ? arrows(visual === "profile" ? passed(of) : entry.kids, places).map((a) => `<i class="mm-next${a.down ? " mm-next-down" : ""}" style="left:${a.x}px;top:${a.y}px"></i>`).join("") : "");
     const cells = [...el.querySelectorAll<HTMLElement>(".mm-cell")];
     fit(cells, el.querySelector(".mm-group") ? NESTED : LARGE[0]!);
     // Arranged cards are of one rank, so of one size: the smallest any was fitted at
@@ -123,20 +124,30 @@ function part(of: Tree, id: string, places: Map<string, Box>, from: { x: number;
     // A box's cards are placed inside its border
     const inner = { x: b.x + 1, y: b.y + 2 };
     const said = entry.said && `<p class="mm-group-said" style="--n:${head(of, id, b.w).lines}">${words(entry)}</p>`;
-    return `<div class="mm-group" ${target}>${name(entry, true, step)}${said}${entry.kids.map((k) => part(of, k, places, inner)).join("")}</div>`;
+    return `<div class="mm-group${entry.plain ? " mm-plain" : ""}" ${entry.plain ? `style="${style}"` : target}>${name(entry, true, step)}${said}${entry.kids.map((k) => part(of, k, places, inner)).join("")}</div>`;
   }
-  const chips = entry.kids.map((k) => `<li data-card="${escape(k)}">${escape(of.entries.get(k)!.title)}</li>`).join("");
+  // Its parts, to open, then its tags; what it says of itself is inside it
+  const chips = entry.kids.filter((k) => !of.entries.get(k)!.facet).map((k) => `<li data-card="${escape(k)}">${escape(of.entries.get(k)!.title)}</li>`).join("") + tags(entry);
   return `<div class="mm-cell" ${target}>${name(entry, false, step)}<div class="mm-said mm-words">${entry.said}</div>`
     + `${chips ? `<ul class="mm-chips">${chips}</ul>` : ""}</div>`;
 }
 
 
-/** A card's name and, when `told`, how much it holds. A name may break after the joints of an
+/** A card's tags, as chips that open nothing. */
+function tags({ tags = [] }: Entry): string {
+  return tags.map((t) => `<li class="mm-tag"${t.colour ? ` style="--mm-id:${t.colour}"` : ""}>${escape(t.name)}</li>`).join("");
+}
+
+
+const glyph = (path: string, name: string, title?: string) => `<svg class="${name}" viewBox="0 0 ${GRID} ${GRID}" ${title ? `role="img" aria-label="${title}"><title>${title}</title>` : "aria-hidden=\"true\">"}${drawn(path)}</svg>`;
+
+/** A card's name over its status and kind, its icon at the right, as mndflow's cards wear theirs; and, when `told`, how much it holds. A name may break after the joints of an
  *  identifier (`test_sort_array`, `a/b.js`). */
 function name(entry: Entry, told: boolean, step?: number): string {
   const broken = entry.title.split(/(?<=[_/.]|\w\()/).map(escape).join("<wbr>");
-  return `<div class="mm-card-name">${step ? `<span class="mm-step">${step}</span>` : ""}<span class="mm-card-title">${broken}</span>`
-    + `${told && entry.tally ? `<span class="mm-tally">${entry.tally}</span>` : ""}</div>`;
+  const mark = entry.kind || entry.status ? `<span class="mm-card-mark">${entry.status ? glyph(status_icon(entry.status), "mm-status", entry.status) : ""}${entry.kind ? `<span>${escape(entry.kind)}</span>` : ""}</span>` : "";
+  return `<div class="mm-card-name">${step ? `<span class="mm-step">${step}</span>` : ""}<span class="mm-card-names"><span class="mm-card-title">${broken}</span>${mark}</span>`
+    + `${told && entry.tally ? `<span class="mm-tally">${entry.tally}</span>` : ""}${entry.icon ? glyph(entry.icon, "mm-card-icon") : ""}</div>`;
 }
 
 

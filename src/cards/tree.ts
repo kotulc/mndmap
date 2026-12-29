@@ -1,15 +1,18 @@
 /** A slide of cards as a tree (docs/format.md, "Cards"): each card what it says and the cards it
  *  holds. Its nodes' `parent`s give the tree; the slide itself is the root, an entry without a name. */
 import { ID_HUES } from "@mnd/glyphs";
+import type { Status } from "@mnd/glyphs";
 import type { Node, Slide } from "../deck";
 import { VISUALS, type Visual } from "./arrange";
-import { ink } from "../glyphs";
+import { icon, ink } from "../glyphs";
 import { markdown } from "../markdown";
 
 
-/** A card: `said`, its text as HTML; `tally`, how much it holds, in words; `colour`, its identity. */
+/** A card: `said`, its text as HTML; `tally`, how much it holds, in words; `colour`, its identity;
+ *  `icon`, its path; `facet`, whether it is one of the things its holder says, not a part of it. */
 export type Entry = {
   id: string; title: string; said: string; tally: string; parent?: string; kids: string[]; colour?: string;
+  icon?: string; kind?: string; status?: Status; tags?: { name: string; colour?: string }[]; facet?: boolean; plain?: boolean;
 };
 /** `visual`: how the slide's own cards are arranged, when not tiled. */
 export type Tree = { root: string; entries: Map<string, Entry>; visual?: Visual };
@@ -30,7 +33,10 @@ export function tree(slide: Pick<Slide, "nodes" | "hues"> & { layout?: Slide["la
     const colour = ink(n) ?? given;
     entries.set(n.id, {
       id: n.id, title: n.label, said: figured(n.body && markdown(n.body)), parent, kids: held.map((k) => k.id), ...(colour && { colour }),
-      tally: held.length ? `${held.length} card${held.length > 1 ? "s" : ""}` : "",
+      ...(n.icon && { icon: icon(n) }), ...(n.kind && { kind: n.kind }), ...(n.status && { status: n.status }), ...(n.facet && { facet: true }), ...(n.plain && { plain: true }),
+      ...(n.tags && { tags: n.tags.map((t) => ({ name: t.name, ...(ink(t) && { colour: ink(t) }) })) }),
+      // What it says of itself is no card to count
+      tally: n.plain ? "" : count(held.filter((k) => !k.facet).length),
     });
     held.forEach((k, i) => add(k, n.id, slide.hues === "card" ? turn(i) : colour));
   };
@@ -41,6 +47,9 @@ export function tree(slide: Pick<Slide, "nodes" | "hues"> & { layout?: Slide["la
   if (visual === "numbers") measure(top.map((n) => entries.get(n.id)!));
   return { root: ROOT, entries, ...(visual && { visual }) };
 }
+
+
+const count = (n: number) => n ? `${n} card${n > 1 ? "s" : ""}` : "";
 
 
 // A card that opens with a line all in bold opens with a figure: `**12,400**`

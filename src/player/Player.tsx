@@ -12,6 +12,7 @@
  *  | → Space PageDown | the next build, else the next slide | → the next slide, ↓ the one below |
  *  | ← PageUp | back the same way | ← the one before, ↑ the one above |
  *  | Home End | the first slide, the last | the same |
+ *  | (entered) | it plays by itself, slowly, until the reader moves; not for one who asks for less motion | |
  *  | P | play from here at the deck's pace (at the end, from the start), or pause | |
  *  | ↓ ↑ | the next card on the stage, the one before | by a row |
  *  | Enter | on a card: closer (opened, on a slide of cards), or back | full screen at the picked slide |
@@ -67,6 +68,8 @@ const NARROW = 980;
 const TIGHT = 600;
 // A sideways swipe at least this long, in pixels, steps through the slides
 const SWIPE = 48;
+// How much of a player in a page is in sight before it plays
+const IN_SIGHT = .6;
 // What the keys reach on the stage: a drawing's cards, or a slide of cards' tiles
 const CARDS = ".react-flow__node, .mm-cards [data-card]";
 
@@ -78,6 +81,8 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     ? Number(location.hash.slice(1)) : start;
   const [place, setPlace] = useState<Place>(() => ({ slide: (named ?? 1) - 1, step: build ?? 0 }));
   const at = fit(deck, place);
+  const placed = useRef(at);
+  placed.current = at;
   const setAt = (to: Place | ((a: Place) => Place)) => setPlace((a) => typeof to === "function" ? to(fit(deck, a)) : to);
   const [full, setFull] = useState(() => embed || named !== undefined && hash || first === "full");
   const [chosenLayout, setLayout] = useState<Layout>(first === "grid" ? "grid" : "stack");
@@ -136,6 +141,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     dialog.current!.close();
     dialog.current!.showModal();
     setOver(true);
+    setPlaying(enters(at));
     keep();
   };
   const leave = () => {
@@ -154,8 +160,26 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     (from < 0 ? cards[0] : cards[from + by])?.focus({ preventScroll: true });
   };
 
-  // On mount: the reader's motion setting
-  useEffect(() => { setStill(matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
+  // Entered, a deck plays by itself from where it opens, unless the host plays it, the reader asks for less
+  // motion, or it is at its end already
+  const enters = (from: Place) => run === undefined && deck.pace > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches && step(deck, from, 1) !== from;
+
+  // On mount: the reader's motion setting; a player that takes the window is entered then
+  useEffect(() => {
+    setStill(matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (focus && full && !embed) setPlaying(enters(at));
+  }, []);
+
+  // In a page, it plays once most of it is in sight, and waits while it is out of it, until the reader takes over
+  const waits = useRef(embed);
+  useEffect(() => {
+    if (!embed) return;
+    const seen = new IntersectionObserver(([e]) => {
+      if (waits.current && !dialog.current!.matches(":modal")) setPlaying(e!.intersectionRatio >= IN_SIGHT && enters(placed.current));
+    }, { threshold: IN_SIGHT });
+    seen.observe(root.current!);
+    return () => seen.disconnect();
+  }, [deck]);
 
   // The overview's layout follows the player's own shape (not the window's: it may sit in a
   // column) until the reader picks one; and the player takes the focus when asked
@@ -186,13 +210,16 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // Playing steps on at the deck's pace, and stops at the end
   useEffect(() => {
     if (!playing || !deck.pace) return;
-    const timer = setInterval(() => setPlace((a) => {
-      const next = step(deck, fit(deck, a), 1);
-      if (next === a) setPlaying(false);
-      return next;
-    }), deck.pace * 1000);
-    return () => clearInterval(timer);
-  }, [playing, deck]);
+    const timer = setTimeout(() => {
+      const next = step(deck, at, 1);
+      if (next === at || next.slide === at.slide && next.step === at.step) setPlaying(false);
+      else setPlace(next);
+    }, held_for(deck, at) * 1000);
+    return () => clearTimeout(timer);
+  }, [playing, deck, at.slide, at.step]);
+
+  // Moved by hand, it stops playing: the reader has it now
+  const move = (by: 1 | -1) => { setPlaying(false); setAt((a) => step(deck, a, by)); };
 
   // Play, or pause; from the start again once at the end
   const play = () => {
@@ -202,10 +229,8 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
 
   // Keys move through the deck while it has the focus
   const keys: Record<string, () => void> = {
-    ArrowRight: () => setAt((a) => step(deck, a, 1)), " ": () => setAt((a) => step(deck, a, 1)),
-    PageDown: () => setAt((a) => step(deck, a, 1)), ArrowLeft: () => setAt((a) => step(deck, a, -1)),
-    PageUp: () => setAt((a) => step(deck, a, -1)),
-    Home: () => setAt({ slide: 0, step: 0 }), End: () => setAt({ slide: deck.slides.length - 1, step: 0 }),
+    ArrowRight: () => move(1), " ": () => move(1), PageDown: () => move(1), ArrowLeft: () => move(-1), PageUp: () => move(-1),
+    Home: () => { setPlaying(false); setAt({ slide: 0, step: 0 }); }, End: () => { setPlaying(false); setAt({ slide: deck.slides.length - 1, step: 0 }); },
     p: play, Escape: back, Backspace: back,
     ArrowDown: () => beside(1), ArrowUp: () => beside(-1),
   };
@@ -226,7 +251,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     touched.current = undefined;
     if (!from) return;
     const [dx, dy] = [e.clientX - from.x, e.clientY - from.y];
-    if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) setAt((a) => step(deck, a, dx < 0 ? 1 : -1));
+    if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1);
   };
   const press = (e: KeyboardEvent) => {
     const card = full ? (e.target as Element).closest<HTMLElement>(CARDS) : null;
@@ -241,8 +266,8 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   };
 
   // Full screen or the overview opened at a slide, zooming between the picked slide's art and the
-  // stage where the browser can (a view transition); it plays from there only when asked
-  function show(open: boolean, slide: number, playing = false) {
+  // stage where the browser can (a view transition); a slide entered plays from there
+  function show(open: boolean, slide: number, playing = open && !full && enters({ slide, step: 0 })) {
     setPlaying(playing);
     keep();
     const doc = document as Document & { startViewTransition?: (swap: () => void) => { finished: Promise<void> } };
@@ -291,9 +316,10 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
         onOpen={enter} onOut={() => { if (open !== ROOT) back(); }} onPick={setCard} />
     </div>
     <Caption title={cover === undefined ? slide.title : ""} text={cover !== undefined && !at.step ? "" : picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} link={slide.link} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
-      onBack={() => setAt((a) => step(deck, a, -1))} onNext={() => setAt((a) => step(deck, a, 1))}>
+      onBack={() => move(-1)} onNext={() => move(1)}>
       {deck.pace > 0 && <button type="button" className="mm-run" aria-label={playing ? "Pause" : "Play"} title={`${playing ? "Pause" : "Play"} (P)`} onClick={play}>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d={playing ? "M4 3h3v10H4zM9 3h3v10H9z" : "M4.5 2.5v11l9-5.5z"} /></svg>
+        {playing && <span key={`${at.slide}.${at.step}`} style={{ animationDuration: `${held_for(deck, at)}s` }} />}
       </button>}
     </Caption>
   </div>;
@@ -305,6 +331,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // A player that has the window needs no ring to say the keys are its own
   const player = (
     <div className={`mm-player mm-view-${full ? "full" : layout}${bar === true ? "" : " mm-bare"}${focus || over ? " mm-own" : ""}`} tabIndex={0} onKeyDown={press} ref={root}
+      onPointerDownCapture={() => { waits.current = false; }} onKeyDownCapture={() => { waits.current = false; }}
       aria-roledescription="presentation" aria-label={deck.title}>
       {typeof bar === "function" ? bar(said) : bar && <Bar {...said} />}
       {full ? stage
@@ -315,6 +342,18 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   // The browser may close a modal dialog itself (a phone's back): the page's again then too
   return embed ? <dialog open ref={dialog} className="mm-embed" role={over ? "dialog" : "group"} aria-label={deck.title}
     onCancel={(e) => { e.preventDefault(); leave(); }} onClose={() => { if (!dialog.current!.open) leave(); }}>{player}</dialog> : player;
+}
+
+
+/** Seconds a step is held while playing: the deck's own pace, or, where it leaves that to us, as long as what is
+ *  new takes to read, between the pace and twice it; a cover, a picture and a title, the pace. */
+function held_for(deck: Deck, at: Place): number {
+  if (!deck.reads || !at.step && covers(deck, at.slide)) return deck.pace;
+  const slide = deck.slides[at.slide]!;
+  const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+  const said = words(frame(slide, at.step).text);
+  const drawn = at.step ? 0 : slide.nodes.reduce((sum, n) => sum + words(`${n.label} ${n.body}`), 0);
+  return Math.min(deck.pace * 2, Math.max(deck.pace, 1.5 + said / 3 + drawn / 5));
 }
 
 

@@ -18,6 +18,7 @@ export { readPage } from "./page";
 export { placed } from "./cover";
 export { gather, type Found } from "./cards/files";
 export { VISUALS, type Visual } from "./cards/arrange";
+export { visual, type VisualOptions } from "./cards/visual";
 export { frame, step, type Frame, type Place, type Steps } from "./frame";
 export { place, type Box, type Drawing, type Point, type Route } from "./layout";
 export { drawn, pages, type PageOptions } from "./pages";

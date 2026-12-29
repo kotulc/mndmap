@@ -82,7 +82,9 @@ export default function Deck({ source }) {
   view transition (`document.startViewTransition`); without one, or for a reader who asks for less
   motion, it cuts. It adds `mm-zooming` to `<html>` while it runs.
 - **Playing**: Play from here, P, or the button by the steps, which pauses it too; at the end it plays
-  from the start. A deck with `pace: 0` has no button.
+  from the start. A deck with `pace: 0` has no button. A deck plays by itself when it is opened, and one in a page (`embed`)
+  when most of it is in sight, until the reader takes over; `playing={false}` turns that off, as does a reader's
+  setting for less motion. A line under the button shows how long until the next step.
 - **Presented** (`embed`): a modal `<dialog>`, over whatever the page stacks or clips, holding the focus;
   the page behind does not scroll. In the page, Esc is left to the page unless a card is open.
 - **Attribution**: React Flow's corner mark is hidden (`hideAttribution`); React Flow is MIT. A
@@ -164,3 +166,17 @@ first giving a status), `legend(map, used)` (colour rows, then status rows), `ST
 as `mndmap/colormap`, in ESM and CommonJS: for a host that resolves tags on every page. A deck carries the result, not the map: a node's
 `colour` or `hue` and `status`, and the deck's `legend`. The types name `@mnd/glyphs`: a TypeScript host without it
 sees them as `any`.
+
+## A side panel
+
+`mndmap/theme.css` holds the suite's one side panel, which mndsite's sidebar and mndflow's explorer both use: plain HTML, no script.
+
+| Class | Is |
+|---|---|
+| `.mnd-side` | the panel: a column of blocks |
+| `.mnd-side-head` | its title: an `svg`, then a `div` with an `h2` and the line under it |
+| `.mnd-block` | a block that folds: `<details>`, its `<summary>` an `svg`, a name and a `.mnd-count` |
+| `.mnd-rows` | a list in a block, each row a link or a button with an `svg`, a `span`, and a `small` under its words; `aria-current` or `aria-pressed` marks one |
+| `.mnd-switch` | an empty `span`, last in a row with `role="switch"` |
+
+A host that keeps what is folded keeps the blocks' names in `localStorage`, under `mnd.folded`.

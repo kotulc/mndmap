@@ -61,7 +61,7 @@ by section (`## What ingest writes.builds[0]: no item "x"`).
 
 ```yaml
 title: How mndsite builds
-pace: 1.7                       # seconds between builds while playing; 0 waits for a key
+pace: 3.5                       # seconds between builds while playing; 0 waits for a key
 slides:
   - title: One file configures it
     text: Only the title is required.
@@ -87,13 +87,13 @@ slides:
 | `nodes`, `edges`, `layout` | deck | no | the deck's drawing: placed once, for slides that `use` it |
 | `use` | slide | no | `all`, or ids of the deck's nodes this slide draws, at their places; the deck's edges between them come along |
 | `hues` | deck, slide | no | a slide of cards' colours (below); a slide's own override the deck's |
-| `pace` | deck | no | seconds between builds while playing; default 1.7; `0` only moves on a key |
+| `pace` | deck | no | seconds between builds while playing; unsaid, 3.5 or longer where there is more to read; `0` only moves on a key |
 | `transition` | deck, slide, build | no | how a slide, or what a step shows, comes in, the slide before going out as it does: `shift` (default: the two pass as one strip, forward from the right, back from the left), `fade` (one into the other), `zoom` (growing in), `morph` (between two drawings, what both share glides to its new place and the rest fades: for stops on one drawing; elsewhere, and for a step, a fade), `none` (at once). The deck's sets every slide's and step's; a slide's its own and its steps'; a build's its own |
 | `legend` | deck | no | what the deck's colours and statuses mean: rows of `name` and `colour`, `hue` or `status` (never a status and a colour); with a legend, every status the deck shows needs its row; shown under Key in the overview's panel and, in full screen, behind the bar's Key |
 | `text` | slide, build | no | one line: under the slide's title as it opens, then each build's |
 | `body` | slide | no | Markdown: the slide's content, in the overview's panel and its page; on full screen only when it draws nothing |
 | `layout` | slide | no | `cards` (below), a visual ([Cards and visuals](/visuals)), a `plot` or a `figure` ([Plots and figures](/plots)), or `auto` (default: whichever way draws it larger on the stage, so down on a phone held up; right in stills), `right` or `down`: mndmap lays the drawing out in layers |
-| `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `colour` (1–8: the theme's identity `--mnd-id-N`, following the theme) or `hue` (0–360, an exact hue; never both), tints it, `status` (`done`, `active`, `blocked` or `planned`: where its work stands, an icon in ink left of its kind's word), `parent` (the node holding it, drawn under it), `at: [x, y]`, `w`, `h` (its size, else estimated from its text), `size` (its label in px); `portrait: { at, w, h }` (its place on an upright stage: a drawing given twice, every node then giving one, is drawn so where the stage is taller than wide); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
+| `nodes` | slide | no | `id`, `label` (default: the id), `body` (Markdown under the label, making it a card of text), `role` (a key of mndflow's vocabulary: its shape and default icon; default `block`), `kind` (a word shown over the label), `icon` (a vocabulary icon in place of the role's), `colour` (1–8: the theme's identity `--mnd-id-N`, following the theme) or `hue` (0–360, an exact hue; never both), tints it, `status` (`done`, `active`, `blocked` or `planned`: where its work stands, an icon in ink left of its kind's word), `parent` (the node holding it, drawn under it, and round what it holds where places are not given), `end` (`in` or `out`: drawn before or after all the rest), `holds` (what is inside it and not drawn, as words or `{ name, colour }`: small cards in its own, three at most, or two and how many more), `deck` (`true`: it has a presentation, and stands as a stack of slides), `at: [x, y]`, `w`, `h` (its size, else estimated from its text), `size` (its label in px); `portrait: { at, w, h }` (its place on an upright stage: a drawing given twice, every node then giving one, is drawn so where the stage is taller than wide); on a slide that `use`s the deck's drawing, added beside it and each needs `at` |
 | `edges` | slide | no | `from`, `to`, `label`, `type` (its relation's name), `heads: [start, end]` (vocabulary head shapes or `none`; default `[none, arrow]`), `dash` (`dashed`, `dotted`), `colour` or `hue`, `flow: true` (a dataflow: a datum travels it when its build plays), `points: [[x, y], …]` (its line, end to end), `label_at: [x, y]`; `portrait: { points, label_at }` (its line in the drawing's portrait); its id is `id` when given, else `from->to`, or `from->to: label` for a pair drawn again |
 | `focus` | slide | no | items the camera fits as the slide opens and for builds naming no focus; default: every shown node |
 | `builds` | slide | no | in order; each names items by id |
@@ -140,7 +140,8 @@ Models a system as blocks and relations.         <- what it says
 | a slide opens | nodes it shares with the last slide (same `id`) move and resize to their new place, their edges bending with them; the rest fade out or in; the camera eases to the new view |
 | a build | its items fade in, its marks ring, the camera stays (or eases to its focus), its text replaces the line |
 | → or Space | the next build, else the next slide; ← goes back the same way (while the player has the focus) |
-| P | play: a build every `pace` seconds, to the end |
+| (entering) | it plays by itself, slowly; any move by hand stops it. It waits for a reader who asks for less motion |
+| P | play: a build every `pace` seconds, to the end; or pause |
 
 ## Drawings
 
@@ -148,7 +149,8 @@ Models a system as blocks and relations.         <- what it says
   on the deck's drawing keep every node where it is; opening a box is the box leaving and its parts
   arriving (`samples/mndflow-shop.deck.yaml`).
 - **Laid out**: without `at`, mndmap places nodes in layers along the edges (`layout`); each edge
-  is routed round the nodes between its ends, with room kept for its label, and ends in an arrow.
+  runs straight where it can, else with square corners round the nodes between its ends, clear of the
+  other lines and labels, and ends in an arrow.
 - **Cards**: a node or a slide with a `body` holds Markdown (CommonMark and GitHub's tables and
   lists). A node's box grows to hold it, sized by estimate; raw HTML shows as text and links keep
   to web, mail and in-site addresses, since the app opens any deck it is given.

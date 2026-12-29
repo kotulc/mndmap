@@ -19,6 +19,8 @@ export type StackProps = {
   cover?: string;
   /** The slide it opens at, from 1. */
   start?: number;
+  /** Whether it is open at once. */
+  open?: boolean;
 };
 
 
@@ -37,8 +39,8 @@ function Window({ deck, start = 1, onClose }: WindowProps) {
 }
 
 
-export function Stack({ deck, unit = "slides", count = deck.slides.length, text, cover, start }: StackProps) {
-  const [open, setOpen] = useState(false);
+export function Stack({ deck, unit = "slides", count = deck.slides.length, text, cover, start, open: opened = false }: StackProps) {
+  const [open, setOpen] = useState(opened);
   const face = useRef<HTMLButtonElement>(null);
   const line = text ?? deck.slides[0]!.text;
   const close = () => { setOpen(false); requestAnimationFrame(() => face.current?.focus({ preventScroll: true })); };

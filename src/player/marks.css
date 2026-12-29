@@ -1,0 +1,25 @@
+/* What a card wears (src/cards/scene.ts): its status and kind under its name, its icon at the top right, its tags as chips */
+.mm-card-icon { flex: none; align-self: flex-start; width: 1.35em; height: 1.35em; margin-left: auto; fill: none; stroke: var(--mm-id, var(--mm-dim)); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mm-card-names { display: grid; flex: 0 1 auto; min-width: 0; }
+.mm-tally + .mm-card-icon { margin-left: 0; }
+.mm-tally { margin-left: auto; }
+.mm-card-mark { display: inline-flex; align-items: center; gap: .35em; color: var(--mm-dim); font-size: max(.76em, 12px); font-weight: 400; line-height: 1.4; white-space: nowrap; }
+.mm-card-mark > .mm-status { width: 1.15em; height: 1.15em; }
+/* The icon is as tall as the name and the line under it */
+.mm-card-name:has(.mm-card-mark) > .mm-card-icon { width: 2.15em; height: 2.15em; stroke-width: 1.5; }
+/* A box's head is one line */
+.mm-group > .mm-card-name .mm-card-names { display: flex; align-items: baseline; gap: .7em; }
+.mm-group > .mm-card-name > .mm-card-icon { align-self: center; width: 1.35em; height: 1.35em; }
+.mm-chips li.mm-tag { background: color-mix(in oklch, var(--mm-ink) 10%, transparent); color: var(--mm-dim); cursor: inherit; }
+.mm-chips li.mm-tag[style] { background: color-mix(in oklch, var(--mm-id) 24%, transparent); color: var(--mm-ink); }
+.mm-scene-tags { padding-top: 4px; }
+/* A heading over cards, no card itself */
+.mm-plain { cursor: default; border-top-color: var(--mm-line); border-top-width: 1px; }
+.mm-plain > .mm-card-name { padding-bottom: 0; font-size: 14px; }
+.mm-plain > .mm-card-name .mm-card-title { color: var(--mm-dim); font-weight: 600; }
+
+/* A card of a drawing (Card.tsx), the same way */
+.mm-card:not(.mm-given, .mm-holder, .mm-note.mm-text-card) .mm-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; }
+.mm-names { display: grid; min-width: 0; }
+.mm-card .mm-label { display: block; }
+.mm-card:not(.mm-given, .mm-holder) .mm-head:has(.mm-kind) .mm-icon { width: 36px; height: 36px; }

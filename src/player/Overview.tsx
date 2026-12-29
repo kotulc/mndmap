@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { Deck, Slide } from "../deck";
 import { covers, picture } from "../cover";
+import { drawn, GRID } from "../glyphs";
 import { escape, markdown } from "../markdown";
 import { whole } from "../still";
 import { Legend } from "./Legend";
@@ -96,13 +97,15 @@ function Panel({ deck, pick, onPick, onPlay, art, told }: PanelProps) {
   return (
     <aside className="mm-panel" aria-live="polite">
       {art}
-      <div className="mm-told" key={`told${pick}`}>
-        <div className="mm-crumbs">{deck.title} · slide {pick + 1} of {deck.slides.length}</div>
-        <h2 className="mm-panel-title">{slide.title}</h2>
+      <div className="mm-told mnd-side" key={`told${pick}`}>
+        <header className="mnd-side-head">
+          <svg viewBox={`0 0 ${GRID} ${GRID}`} className="mm-panel-icon" aria-hidden dangerouslySetInnerHTML={{ __html: drawn("about_slides") }} />
+          <div><h2>{slide.title}</h2><div className="mm-crumbs">{deck.title} · slide {pick + 1} of {deck.slides.length}</div></div>
+        </header>
         {slide.text && <p className="mm-lead">{slide.text}</p>}
         {body && <div className="mm-panel-body" dangerouslySetInnerHTML={{ __html: body }} />}
-        {steps.length > 0 && <><h3>Steps</h3><ol className="mm-panel-steps">{steps.map((t, i) => <li key={i}>{t}</li>)}</ol></>}
-        {deck.legend.length > 0 && <><h3>Key</h3><Legend rows={deck.legend} /></>}
+        {steps.length > 0 && <details className="mnd-block" open><summary>Steps<span className="mnd-count">{steps.length}</span></summary><ol className="mm-panel-steps">{steps.map((t, i) => <li key={i}>{t}</li>)}</ol></details>}
+        {deck.legend.length > 0 && <details className="mnd-block" open><summary>Key</summary><div><Legend rows={deck.legend} /></div></details>}
         <div className="mm-panel-nav">
           <button disabled={pick === 0} onClick={() => onPick(pick - 1)} aria-label="Previous slide">←</button>
           <button className="mm-play" onClick={() => onPlay(pick)}>Play from here ▸</button>

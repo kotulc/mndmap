@@ -6,11 +6,14 @@
 import { load } from "js-yaml";
 import { Lexer, type Token, type Tokens } from "marked";
 import { slug } from "../markdown";
+import { card_of, is_system_card, named_in, parsed, system_of } from "./system";
+import type { System } from "../../vendor/mnd-cards";
 
 /** A card read: as a node of the slide, the cards inside it, and the addresses it links to. */
 export type Card = { node: Record<string, unknown>; kids: Record<string, unknown>[]; links: { to: string; label: string }[] };
-/** What was found, by the name a slide gives it: a card, or a data file's text; null when there is none. */
-export type Found = Map<string, Card | string | null>;
+/** What was found, by the name a slide gives it: a card, or a data file's text; null when there is none.
+ *  `system`: the one its cards belong to, where they belong to one. */
+export type Found = Map<string, Card | string | null> & { system?: System };
 
 type Site = { cards: Record<string, { title: string; summary?: string; kids?: string[]; to?: (string | { id?: string })[] }> };
 
@@ -19,13 +22,13 @@ const BLOCK = /^```mndmap[^\n]*\n([\s\S]*?)^```/gm;
 
 
 /** The cards and data files a page's slides name, and the site it takes pages from. */
-export function named(page: string): { names: string[]; data: string[]; site?: string } {
+export function named(page: string): { names: string[]; data: string[]; site?: string; system?: string } {
   const yaml = (text: string) => { try { return (load(text) ?? {}) as Record<string, unknown>; } catch { return {}; } };
-  const site = yaml(FRONT.exec(page)?.[1] ?? "").site;
+  const { site, system } = yaml(FRONT.exec(page)?.[1] ?? "");
   const blocks = [...page.matchAll(BLOCK)].map((m) => yaml(m[1]!));
   const names = blocks.flatMap((b) => Array.isArray(b.cards) ? b.cards.map(String) : []);
   const data = blocks.flatMap((b) => typeof b.data === "string" ? [b.data] : []);
-  return { names: [...new Set(names)], data: [...new Set(data)], ...(typeof site === "string" && { site: site.replace(/\/*$/, "/") }) };
+  return { names: [...new Set(names)], data: [...new Set(data)], ...(typeof site === "string" && { site: site.replace(/\/*$/, "/") }), ...(typeof system === "string" && { system }) };
 }
 
 
@@ -41,8 +44,11 @@ const fetched: Get = async (url) => {
 /** Read every card and data file `page` names and `have` does not hold, from beside `base` (the page's own
  *  address). */
 export async function gather(page: string, base: string, have: Found = new Map(), get = fetched): Promise<Found> {
-  const { names, data, site } = named(page);
-  const out = new Map(have);
+  const { names, data, site, system: at } = named(page);
+  const out: Found = new Map(have);
+  let system = have.system ?? (at ? parsed(await get(new URL(at, base).href) ?? "") ?? undefined : undefined);
+  // Card files with `key: value` lines are read together, so each knows the others
+  const files = new Map<string, string>();
   let pages: Promise<Site | null> | undefined;
   await Promise.all(data.filter((n) => !out.get(n)).map(async (n) => { out.set(n, await get(new URL(n, base).href)); }));
   await Promise.all(names.filter((n) => !out.get(n)).map(async (name) => {
@@ -52,9 +58,20 @@ export async function gather(page: string, base: string, have: Found = new Map()
       return;
     }
     const [file, part] = name.split("#");
+    if (at && system && !part) {
+      const own = named_in(system, name);
+      if (own) return void out.set(name, card_of(system, own));
+    }
     const text = await get(new URL(/\.mdx?$/.test(file!) ? file! : `${file}.md`, base).href);
+    if (text !== null && !part && is_system_card(text)) files.set(name, text);
     out.set(name, text === null ? null : card(text, name, part));
   }));
+  if (files.size) {
+    const own = system_of(files);
+    system ??= own;
+    for (const name of files.keys()) { const c = named_in(own, name) ?? own.cards.find((k) => k.file === `${name}.md`); if (c) out.set(name, card_of(own, c)); }
+  }
+  if (system) out.system = system;
   return out;
 }
 

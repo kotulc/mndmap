@@ -15,12 +15,18 @@ import { items as plotted, read_plot, type Plot } from "./plot/data";
  *  `parent`: the node holding it; `body`: Markdown under the label, making it a card of text; `w`,
  *  `h`: its size, given (as a generated deck gives it) in place of the one estimated from its text;
  *  `size`: its label's size in px; `portrait`: its place and size on an upright stage, for a drawing
- *  given twice (every node then gives one). */
+ *  given twice (every node then gives one); `end`: what goes into the drawing or comes out of it, drawn
+ *  before or after all the rest; `holds`: what is inside it and not drawn, as small cards in its own; `deck`: it has a
+ *  presentation, so it stands before two more slides. */
 export type Node = {
   id: string; label: string; body: string; role: string; kind: string; icon?: string; colour?: number; hue?: number; status?: Status;
-  parent?: string;
+  parent?: string; end?: "in" | "out"; holds?: Tagged[]; deck?: boolean;
+  /** On a slide of cards: its tags, as chips; `facet`, one of the things its holder says, not a part of it;
+   *  `plain`, a heading over the cards it holds, with no edge of its own. */
+  tags?: Tagged[]; facet?: boolean; plain?: boolean;
   at?: [number, number]; w?: number; h?: number; size?: number; portrait?: Pick<Node, "at" | "w" | "h">;
 };
+export type Tagged = { name: string; colour?: number; hue?: number };
 
 
 /** `type`: its relation's name; `heads`: the shapes at its start and end (vocabulary names, `none`);
@@ -47,8 +53,9 @@ export type Layout = "right" | "down" | "auto" | "cards" | Visual | "plot" | "fi
 /** Whether a slide laid out so is a slide of cards. */
 export const carded = (layout: unknown): layout is "cards" | Visual => layout === "cards" || VISUALS.includes(layout as Visual);
 
-/** Nodes and edges, and how they are laid out when not given. */
-export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[] };
+/** Nodes and edges, and how they are laid out when not given. `snug`: in whichever order of layers fills a
+ *  stage best, for a drawing whose lines run in circles, as a system's do. */
+export type Sketch = { layout: Layout; nodes: Node[]; edges: Edge[]; snug?: boolean };
 
 /** Which cards take an identity hue in turn: each top-level `group` (what it holds wears it), each
  *  `card` among those beside it, or `none`. */
@@ -66,9 +73,12 @@ export type Slide = Sketch & {
   title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues; transition: Transition;
 };
 export type Link = { title: string; url: string };
-/** `legend`: what the deck's colours and statuses mean, a row each (a name, and its `colour`, `hue` or
+/** Seconds between builds while playing, when a deck does not say: slow enough to follow. */
+const PACE = 3.5;
+
+/** `reads`: the pace is ours, so what has more to read is held longer. `legend`: what the deck's colours and statuses mean, a row each (a name, and its `colour`, `hue` or
  *  `status`). `cover`: a picture's address, for its first slide and wherever it shows closed. */
-export type Deck = { title: string; cover?: string; pace: number; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
+export type Deck = { title: string; cover?: string; pace: number; reads?: true; drawing: Sketch; slides: Slide[]; legend: Row[]; transition: Transition };
 export type Row = { name: string; colour?: number; hue?: number; status?: Status };
 const STATUSES = Object.keys(STATUS_ICON) as Status[];
 
@@ -118,7 +128,7 @@ export function check(parsed: unknown): Deck {
   const deck: Deck = {
     title: string(raw.title, "title", problems, true),
     ...(typeof cover === "string" && { cover: cover.trim() }),
-    pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : 1.7,
+    pace: typeof raw.pace === "number" && raw.pace >= 0 ? raw.pace : PACE, ...(typeof raw.pace !== "number" && { reads: true as const }),
     transition: style.transition,
     drawing,
     slides: list(raw.slides).map((s, i) => slide(object(s), drawing, style, `slides[${i}]`, problems)),
@@ -186,7 +196,7 @@ function slide(given: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition
   return {
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
     body: [string(raw.body, "", problems), figure ? noted(figure) : ""].filter(Boolean).join("\n\n"),
-    ...(plot && { plot }), ...(figure && { figure }), ...(link && { link }), layout: own.layout, use, nodes, edges, builds, focus,
+    ...(plot && { plot }), ...(figure && { figure }), ...(link && { link }), layout: own.layout, ...(own.snug && { snug: true }), use, nodes, edges, builds, focus,
     hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues, transition,
   };
 }
@@ -210,7 +220,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const upright = up && { ...(pair(up.at) && { at: pair(up.at) }), ...size("w", up), ...size("h", up) };
     return {
       id, label: node.label === undefined ? id : string(node.label, "", problems), body: string(node.body, "", problems), role, kind,
-      ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...status(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(place && { at: place }), ...size("w"), ...size("h"),
+      ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...status(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(node.end === "in" || node.end === "out" ? { end: node.end as "in" | "out" } : {}), ...tagged(node), ...(node.deck === true && { deck: true }), ...(node.facet === true && { facet: true }), ...(node.plain === true && { plain: true }), ...(place && { at: place }), ...size("w"), ...size("h"),
       ...size("size"), ...(upright && { portrait: upright }),
     };
   });
@@ -251,9 +261,9 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
   if (!beside && given && given < nodes.length) problems.push(`${at}: give \`at\` on every node or on none`);
 
   const layout = raw.layout === "down" || raw.layout === "right" || raw.layout === "plot" || raw.layout === "figure" || carded(raw.layout) ? raw.layout as Layout : "auto";
-  if (raw.layout !== undefined && raw.layout !== layout) problems.push(`${at}.layout: ${["auto", "right", "down", "cards", ...VISUALS, "plot", "figure"].join(", ")} or links, not "${raw.layout}"`);
+  if (raw.layout !== undefined && raw.layout !== layout) problems.push(`${at}.layout: ${["auto", "right", "down", "cards", ...VISUALS, "plot", "figure"].join(", ")}, links or flow, not "${raw.layout}"`);
   if (carded(layout) && edges.length) problems.push(`${at}: a slide of cards draws no edges`);
-  return { layout, nodes, edges };
+  return { layout, nodes, edges, ...(raw.snug === true && { snug: true }) };
 }
 
 
@@ -287,6 +297,19 @@ function paint(raw: Raw, at: string, problems: string[], needed = false): { colo
 function status(raw: Raw, at: string, problems: string[]): { status?: Status } {
   const st = one(raw.status, STATUSES, `${at}.status`, problems);
   return st ? { status: st } : {};
+}
+
+/** Names, each a word, or a word and its colour. */
+const named = (raw: unknown): Tagged[] => list(raw).flatMap((t): Tagged[] => {
+  const { name, colour, hue } = typeof t === "string" ? { name: t } as Raw : object(t);
+  if (typeof name !== "string" || !name) return [];
+  return [{ name, ...(typeof colour === "number" && colour >= 1 && colour <= 8 ? { colour } : typeof hue === "number" ? { hue } : {}) }];
+});
+
+/** A node's tags, and the names of what it holds, as keys to spread. */
+function tagged(raw: Raw): Pick<Node, "tags" | "holds"> {
+  const [tags, holds] = [named(raw.tags), named(raw.holds)];
+  return { ...(tags.length && { tags }), ...(holds.length && { holds }) };
 }
 
 /** A value as a point (`[x, y]`); anything else as none. */
