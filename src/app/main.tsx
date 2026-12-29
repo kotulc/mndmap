@@ -15,7 +15,8 @@ import { Edit } from "./Edit";
 import { follow_host, useHostBar } from "./host";
 import { HostBar, type Tool } from "./HostBar";
 import { ICONS, Open, Save, save } from "./Tools";
-import sample from "../../samples/mndsite.md?raw";
+import sample from "../../samples/mndmap/deck.md?raw";
+import picture from "../../samples/mndmap/player.png";
 import "../theme.css";
 import "../style.css";
 import "./edit.css";
@@ -41,7 +42,7 @@ function App() {
 
   useEffect(() => {
     const url = new URLSearchParams(location.search).get("deck");
-    if (!url) return void start(source(sample, "mndsite.md"), location.href).then(setShown);
+    if (!url) return void start(source(sample, "mndmap.md"), new URL(picture, location.href).href).then(setShown);
     // A host that answers a missing file with its own page has no deck there either
     const found = (r: Response) => r.ok && !r.headers.get("content-type")?.includes("html");
     const name = new URL(url, location.href).pathname.split("/").at(-1)!;

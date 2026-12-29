@@ -89,4 +89,4 @@ Open a page in the player and press **Edit**, or add `&edit` to its address:
 **Save** downloads the page. Only the lines you changed differ. Text inside a card file is edited in
 that file.
 
-`samples/shop/deck.md` shows every visual, and `samples/site.md` uses a live site's pages.
+`samples/mndmap/deck.md` presents MndMap itself. `samples/shop/deck.md` shows every visual, and `samples/site.md` uses a live site's pages.
