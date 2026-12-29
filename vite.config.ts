@@ -32,4 +32,9 @@ export default defineConfig(({ mode }) => mode === "colormap"
       },
     },
   }
-  : { base: "./", plugins: [react()], build: { outDir: "dist/app" } });
+  : {
+    base: "./",
+    plugins: [react()],
+    // The sample deck finds its picture beside it, by its own name
+    build: { outDir: "dist/app", rollupOptions: { output: { assetFileNames: ({ name, names }) => (names?.[0] ?? name)?.endsWith(".png") ? "assets/[name][extname]" : "assets/[name]-[hash][extname]" } } },
+  });

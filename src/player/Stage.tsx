@@ -8,7 +8,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Edge, Node as Item, Sketch, Slide } from "../deck";
 import type { Frame } from "../frame";
 import { dashes, head, icon, ink, marker, shape } from "../glyphs";
-import { depthwise, direction, place, type Box } from "../layout";
+import { depthwise, direction, place, within, type Box } from "../layout";
 import { lights } from "../lights";
 import { useCamera } from "./camera";
 import { Card, type CardNode } from "./Card";
@@ -86,7 +86,7 @@ export function Stage({ slide, drawing, frame, still, near, onNear }: StageProps
       ...(holders.has(id) && { zIndex: -1 }),
       data: {
         label: n.label, body: n.body, kind: n.kind, status: n.status, icon: icon(n), shape: shape(n), ink: ink(n), holder: holders.has(id),
-        given: !!(n.w && n.h), down: direction(slide, upright) === "down", size: n.size,
+        given: !!(n.w && n.h), end: !!n.end, down: direction(slide, upright) === "down", size: n.size, deck: n.deck, ...(n.holds && !holders.has(id) && { holds: within(n).map((k) => ({ name: k.name, ink: ink(k) })) }),
       },
     };
   };

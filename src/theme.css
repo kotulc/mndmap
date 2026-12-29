@@ -232,15 +232,15 @@
 .mnd-id-8 { --mnd-card-id: var(--mnd-id-8); }
 
 
-/* A chip: a label, a target's height on touch */
+/* A chip: a plain filled block with square corners and no outline; a target's height on touch */
 .mnd-chip {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
   padding: 0 var(--mnd-space-2);
-  border: 1px solid var(--mnd-line);
-  border-radius: 999px;
-  background: var(--mnd-fill);
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--mnd-ink) 10%, transparent);
   color: var(--mnd-dim);
   font: var(--mnd-text-xs)/1 var(--mnd-font);
 }
@@ -257,6 +257,49 @@
     height: max(100%, var(--mnd-target));
     transform: translate(-50%, -50%);
   }
+}
+
+
+/* A side panel, in every app and beside every page: a head (icon, name, what it is), then its sections, each a
+   quiet heading that folds (`<details class="mnd-block">`) over plain rows to go to (`.mnd-rows`), a hairline
+   between them. Everything in it starts on its left edge, so it can stand under whatever is over it */
+.mnd-side { display: flex; flex-direction: column; gap: var(--mnd-space-3); color: var(--mnd-ink); font: var(--mnd-text-sm)/1.5 var(--mnd-font); overflow-wrap: anywhere; }
+.mnd-side > * { flex: none; margin: 0; }
+.mnd-side-head { display: flex; align-items: center; gap: var(--mnd-space-3); }
+.mnd-side-head > svg { flex: none; width: 40px; height: 40px; }
+.mnd-side-head > div { flex: 1; min-width: 0; }
+.mnd-side-head h2 { margin: 0; font-size: var(--mnd-text-lg); font-weight: 700; line-height: 1.25; letter-spacing: normal; }
+
+.mnd-side > * + .mnd-block { margin-top: var(--mnd-space-1); padding-top: var(--mnd-space-4); border-top: 1px solid var(--mnd-line); }
+.mnd-block > summary { display: flex; align-items: baseline; gap: var(--mnd-space-2); color: var(--mnd-ink); font-weight: 600; line-height: 1.4; cursor: pointer; user-select: none; list-style: none; }
+.mnd-block > summary::-webkit-details-marker { display: none; }
+/* Its mark is seen where it says something: on one that is folded, or under the pointer */
+.mnd-block > summary::after { content: ""; flex: none; align-self: center; width: 5px; height: 5px; margin: 0 3px 0 auto; border: solid var(--mnd-dim); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s, opacity .15s; }
+.mnd-block[open] > summary::after { opacity: 0; transform: translateY(-2px) rotate(45deg); }
+.mnd-block > summary:focus-visible { outline: 2px solid var(--mnd-accent); outline-offset: 2px; }
+.mnd-block > summary:focus-visible::after { opacity: 1; }
+.mnd-count { color: var(--mnd-dim); font-size: var(--mnd-text-xs); font-weight: 400; }
+.mnd-block > :not(summary) { margin: var(--mnd-space-2) 0 0; }
+
+.mnd-rows { margin: 0; padding: 0; list-style: none; }
+.mnd-rows > li { margin: 0; }
+.mnd-rows > li > :is(a, button) { display: flex; align-items: flex-start; gap: var(--mnd-space-2); box-sizing: border-box; width: 100%; padding: var(--mnd-space-1) 0; border: 0; background: none; color: var(--mnd-dim); font: inherit; line-height: 1.4; text-align: start; text-decoration: none; cursor: pointer; }
+.mnd-rows > li > :is(a, button) > svg { flex: none; width: 16px; height: 16px; margin-top: 1px; color: var(--mnd-dim); }
+.mnd-rows > li > :is(a, button) > span:not(.mnd-count, .mnd-switch) { flex: 1; min-width: 0; }
+.mnd-rows small { display: block; color: var(--mnd-dim); font-size: var(--mnd-text-xs); }
+.mnd-rows > li > :is([aria-current], [aria-pressed="true"]) { color: var(--mnd-accent); font-weight: 600; }
+.mnd-switch { position: relative; flex: none; width: 28px; height: 16px; margin-top: 1px; border-radius: 8px; background: var(--mnd-line); transition: background .15s; }
+.mnd-switch::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 12px; border-radius: 50%; background: var(--mnd-ground); transition: transform .15s; }
+[aria-checked="true"] > .mnd-switch { background: var(--mnd-accent); }
+[aria-checked="true"] > .mnd-switch::before { transform: translateX(12px); }
+.mnd-rows > li > :is(a, button):focus-visible { outline: 2px solid var(--mnd-accent); outline-offset: 1px; }
+
+@media (hover: hover) {
+  .mnd-block > summary:hover::after { opacity: 1; }
+  .mnd-rows > li > :is(a, button):hover { color: var(--mnd-ink); }
+}
+@media (pointer: coarse) {
+  .mnd-block > summary, .mnd-rows > li > :is(a, button) { min-height: var(--mnd-target); align-items: center; }
 }
 
 
@@ -299,5 +342,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mnd-card, .mnd-tool { transition: none; }
+  .mnd-card, .mnd-tool, .mnd-block > summary::after, .mnd-switch, .mnd-switch::before { transition: none; }
 }

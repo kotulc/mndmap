@@ -30,7 +30,8 @@ export function Caption({ title, text, link, slide, slides, step, steps, onBack,
       {title && <h2 className="mm-title" key={`title${slide}`}>{title}</h2>}
       <p className="mm-text" key={`${slide}.${step}`} aria-live="polite">{text}</p>
       {link && <a className="mm-link" href={link.url}>{link.title}</a>}
-      <div className="mm-steps">
+      {/* One slide of one step has nowhere to go */}
+      {(slides > 1 || steps > 1) && <div className="mm-steps">
         <button type="button" aria-label="Back" onClick={onBack}>‹</button>
         <span className="mm-dots" role="img" aria-label={`Slide ${slide + 1} of ${slides}, step ${step + 1} of ${steps}`}>
           {Array.from({ length: slides }, (_, i) => i === slide
@@ -39,7 +40,7 @@ export function Caption({ title, text, link, slide, slides, step, steps, onBack,
         </span>
         <button type="button" aria-label="Next" onClick={onNext}>›</button>
         {children}
-      </div>
+      </div>}
     </div>
   );
 }

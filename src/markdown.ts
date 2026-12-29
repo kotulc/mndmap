@@ -11,8 +11,13 @@ const marked = new Marked({
   async: false,
   renderer: {
     html: ({ text }) => escape(text),
-    link: ({ href, text }) => safe(href) ? false : escape(text),
-    image: ({ href, text }) => safe(href) ? false : escape(text),
+    // Written here, every part escaped: Marked passes on a character reference (`javascript&#58;`) and an
+    // image's words as they come, and a browser would read either as more than text
+    link({ href, title, tokens }) {
+      const words = this.parser.parseInline(tokens);
+      return safe(whole(href)) ? `<a href="${escape(whole(href))}"${title ? ` title="${escape(title)}"` : ""}>${words}</a>` : words;
+    },
+    image: ({ href, title, text }) => safe(whole(href)) ? `<img src="${escape(whole(href))}" alt="${escape(text)}"${title ? ` title="${escape(title)}"` : ""}>` : escape(text),
   },
 });
 
@@ -21,6 +26,10 @@ const marked = new Marked({
 export function safe(href: string): boolean {
   return SAFE.test(href);
 }
+
+
+/** An address as it was meant: `&amp;` is an ampersand; no other reference is read, so none can hide a scheme. */
+const whole = (href: string): string => href.replace(/&amp;/g, "&").trim();
 
 
 /** `text` as HTML. */

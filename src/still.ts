@@ -1,12 +1,11 @@
 /** A frame drawn as a still: one SVG of a slide at one step, without React or React Flow, for pages,
  *  previews and the CLI. Colours come from the player's tokens when the page sets them, else from an
  *  mndsite page's, else from the text colour, so an inlined still follows the page's theme. */
-import { curveBasis, curveLinear, line } from "d3-shape";
 import { carded, type Node, type Sketch, type Slide } from "./deck";
 import { image } from "./figure";
 import { frame } from "./frame";
-import { dashes, GRID, head, icon, ink, marker, shape, status_icon, tint, WEIGHT } from "./glyphs";
-import { depthwise, place, SMALL, type Box, type Point } from "./layout";
+import { dashes, drawn, GRID, head, icon, ink, marker, shape, status_icon, tint, WEIGHT } from "./glyphs";
+import { depthwise, HEIGHT, HELD, path, place, SMALL, within, type Box } from "./layout";
 import { cards } from "./cards/still";
 import { set } from "./lines";
 import { escape, markdown } from "./markdown";
@@ -22,10 +21,6 @@ const ACCENT = "var(--mm-accent, var(--site-primary-600, #2563eb))";
 // A node is raised off the ground: filled and outlined a shade stronger than the lines
 const FILL = "var(--mm-node, color-mix(in oklab, currentColor 8%, transparent))";
 const STROKE = "var(--mm-stroke, color-mix(in oklab, currentColor 55%, transparent))";
-
-// A laid-out route is smoothed; a given one is drawn as written
-const smooth = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
-const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
 
 
 /** `slide` at `step` as SVG text, its ids prefixed with `name`; framed on the whole slide, so its
@@ -50,15 +45,18 @@ export function still(slide: Slide, step: number, name: string, drawing?: Sketch
   const half = (text: string) => text.length * SMALL / 2 + 6;
   const cuts = labelled.map((l) => `<rect x="${l.x - half(l.text)}" y="${l.y - 11}" width="${half(l.text) * 2}" height="22" fill="black"/>`);
   const lines = slide.edges.filter((e) => shown.has(e.id));
-  const ends = new Set(lines.flatMap((e) => e.heads));
-  const markers = [...ends].map((h) => head(h)).filter((h) => !!h).map((h) => marker(`${name}-${h.name}`, h, LINE));
+  // A head for each colour its lines have
+  const paint = (e: typeof lines[number]) => marked.has(e.id) ? ACCENT : ink(e) ?? LINE;
+  const colours = [...new Set(lines.map(paint))];
+  const ends = [...new Set(lines.flatMap((e) => e.heads))].map((h) => head(h)).filter((h) => !!h);
+  const markers = ends.flatMap((h) => colours.map((c, i) => marker(`${name}-${h.name}-${i}`, h, c)));
   const edges = lines.map((e) => {
     const route = routes.get(e.id)!;
-    const colour = marked.has(e.id) ? ACCENT : ink(e) ?? LINE;
+    const colour = paint(e);
     const stroke = `stroke:${colour};stroke-width:${marked.has(e.id) ? 2.5 : 1.5}${!ink(e) && !marked.has(e.id) ? ";stroke-opacity:.55" : ""}`;
     const dash = dashes(e.dash) ? `;stroke-dasharray:${dashes(e.dash)}` : "";
-    const at = (h: string, side: string) => head(h) ? ` marker-${side}="url(#${name}-${h})"` : "";
-    return `<path d="${(route.given ? exact : smooth)(route.points)}" style="fill:none;${stroke}${dash}"`
+    const at = (h: string, side: string) => head(h) ? ` marker-${side}="url(#${name}-${h}-${colours.indexOf(colour)})"` : "";
+    return `<path d="${path(route.points)}" style="fill:none;${stroke}${dash}"`
       + `${at(e.heads[0], "start")}${at(e.heads[1], "end")}/>`;
   });
   const labels = labelled.map((l) => `<text x="${l.x}" y="${l.y}" style="fill:${INK};fill-opacity:.7;font-size:16px" `
@@ -102,7 +100,7 @@ export function whole(slide: Slide, name: string, drawing?: Sketch): string {
 
 
 /** A node's card: its box shaped by its role, an identity edge on its left in its hue, ringed when
- *  marked; its icon and label from the left, its status's icon and kind's word over them; a holder's at its top, and a card of text's
+ *  marked; its label from the left, its status and kind under it, its icon at the right; a holder's at its top, and a card of text's
  *  at its top, its body under it, as text. */
 function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
   const form = shape(n);
@@ -113,29 +111,40 @@ function card(b: Box, n: Node, mark: boolean, holder: boolean): string {
   const plain = form === "block";
   const ring = mark ? `stroke:${ACCENT};stroke-width:2.5` : `stroke:${plain ? LINE : own};stroke-width:1`;
   const fill = form === "note" ? "none" : FILL;
-  const box = `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:${fill};${dash}${ring}"/>`
-    + (plain ? edge(b, radius, mark ? ACCENT : own) : "");
+  // Before two more slides, each narrower and further up; whole, so what is behind does not show through
+  const slides = n.deck ? [2, 1].map((i) => `<rect x="${b.x + i * 6}" y="${b.y - i * 5}" width="${b.w - i * 12}" height="24" rx="4" style="fill:var(--mm-ground, var(--mnd-surface, #fff));stroke:${i === 1 ? own : STROKE};stroke-width:1"/>`).join("")
+    + `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:var(--mm-ground, var(--mnd-surface, #fff))"/>` : "";
+  const box = slides + `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${radius}" style="fill:${fill};${dash}${ring}"/>`
+    + (plain ? edge(b, radius, mark ? ACCENT : own) : "")
+    // A thick border: it holds more than is drawn
+    + (n.holds && !holder ? `<rect x="${b.x + 1.5}" y="${b.y + 1.5}" width="${b.w - 3}" height="${b.h - 3}" rx="${radius - 1.5}" style="fill:none;stroke:${mark ? ACCENT : own};stroke-width:3"/>` : "");
 
-  // The icon and label as one line, from the left; a given size (a generated deck's)
-  // and a holder's head draw smaller, to fit
-  const font = holder || n.w && n.h ? 13 : 20;
-  const x = b.x + (font === 13 ? 10 : 18);
-  const line = (y: number) => {
-    const gap = font * 1.4;
-    return `<path d="${icon(n)}" transform="translate(${x} ${y - font / 2}) scale(${font / GRID})" `
-      + `style="fill:none;stroke:${hued?.stroke ?? INK};stroke-opacity:.8;stroke-width:${WEIGHT};stroke-linecap:round;stroke-linejoin:round"/>`
-      + `<text x="${x + gap}" y="${y}" style="fill:${INK};font-size:${font}px;font-weight:${form === "note" ? 400 : 600}" `
-      + `dominant-baseline="central">${escape(n.label)}</text>`;
-  };
-  // The status's icon and the kind's word over them, small and dim
+  // The label from the left, its status and kind under it, and its icon at the right, as tall as both; a given
+  // size (a generated deck's) and a holder's head draw smaller, to fit
+  const given = !!(n.w && n.h);
+  const font = given ? 13 : 20;
+  const pad = given ? 10 : n.end ? 16 : 18;
+  const x = b.x + pad;
+  const worn = !!(n.kind || n.status);
+  const glyph = (d: string, gx: number, y: number, px: number, colour: string, faint: number, weight = WEIGHT) => `<g transform="translate(${gx} ${y - px / 2}) scale(${px / GRID})" `
+    + `style="fill:none;color:${INK};stroke:${colour};stroke-opacity:${faint};stroke-width:${weight};stroke-linecap:round;stroke-linejoin:round">${drawn(d)}</g>`;
+  const line = (y: number, px = font) => (n.end ? "" : glyph(icon(n), b.x + b.w - pad - px, y + (px > font ? font * .4 : 0), px, hued?.stroke ?? INK, .9))
+    + `<text x="${x}" y="${y}" style="fill:${INK};font-size:${font}px;font-weight:${form === "note" ? 400 : 600}" dominant-baseline="central">${escape(n.label)}</text>`;
   const small = font * .65;
-  const badge = (y: number) => n.status ? `<path d="${status_icon(n.status)}" transform="translate(${x} ${y - small / 2}) `
-    + `scale(${small / GRID})" style="fill:none;stroke:${INK};stroke-opacity:.7;stroke-width:${WEIGHT * 1.4};`
-    + `stroke-linecap:round;stroke-linejoin:round"><title>${n.status}</title></path>` : "";
-  const word = (y: number) => badge(y) + (n.kind ? `<text x="${x + (n.status ? small * 1.4 : 0)}" y="${y}" style="fill:${INK};`
+  const word = (y: number) => (n.status ? glyph(status_icon(n.status), x, y, small, INK, .7, WEIGHT * 1.4) : "")
+    + (n.kind ? `<text x="${x + (n.status ? small * 1.4 : 0)}" y="${y}" style="fill:${INK};`
     + `fill-opacity:.6;font-size:${small}px;letter-spacing:.04em" dominant-baseline="central">${escape(n.kind)}</text>` : "");
-  if (holder) return box + line(b.y + 4 + font / 2 + 2);
-  if (!n.body) return box + word(b.y + b.h / 2 - font * .8) + line(b.y + b.h / 2 + (n.kind || n.status ? font * .4 : 0));
+  if (holder) return box + line(b.y + (given ? 4 : 12) + font / 2 + 2);
+  if (!n.body && n.holds) {
+    const mid = b.y + HEIGHT / 2;
+    return box + line(mid - (worn ? font * .45 : 0), worn ? font * 1.8 : font) + (worn ? word(mid + font * .7) : "") + within(n).map((k, i) => {
+      const y = b.y + HEIGHT + i * HELD;
+      return `<rect x="${b.x + 14}" y="${y}" width="${b.w - 26}" height="${HELD - 4}" rx="3" style="fill:${FILL};stroke:${LINE};stroke-opacity:.3"/>`
+        + `<path d="M${b.x + 15} ${y}v${HELD - 4}" style="stroke:${tint(k)?.stroke ?? STROKE};stroke-width:2"/>`
+        + `<text x="${b.x + 24}" y="${y + HELD / 2 - 2}" style="fill:${INK};fill-opacity:.8;font-size:13px" dominant-baseline="central">${escape(k.name)}</text>`;
+    }).join("");
+  }
+  if (!n.body) return box + line(b.y + b.h / 2 - (worn ? font * .45 : 0), worn ? font * 1.8 : font) + (worn ? word(b.y + b.h / 2 + font * .7) : "");
   return box + line(b.y + 28)
     + set(markdown(n.body), { x, y: b.y + 48, w: b.w - 36, h: b.h - 60 }, { size: 16, colour: INK, faded: true }, 22);
 }

@@ -65,6 +65,7 @@ Cards can also be written on the slide as `###` headings, in place of a `cards` 
 | `layers` | things that rest on each other, the first on top | six cards at most |
 | `numbers` | a figure each | a card that opens with a bold figure, such as `**4,650**`. Figures in one unit also get bars |
 | `links` | how things connect | cards in files, with links between them |
+| `flow` | what goes in, what each passes on and what comes out | [system cards](/system-cards) with `inputs` and `outputs` |
 | `plot`, `figure` | numbers, and pictures: [Plots and figures](/plots) | a table or a CSV file; a picture |
 | `cards` | everything at once, sized by how much it says | |
 
@@ -88,4 +89,4 @@ Open a page in the player and press **Edit**, or add `&edit` to its address:
 **Save** downloads the page. Only the lines you changed differ. Text inside a card file is edited in
 that file.
 
-`samples/shop/deck.md` shows every visual, and `samples/site.md` uses a live site's pages.
+`samples/mndmap/deck.md` presents MndMap itself. `samples/shop/deck.md` shows every visual, and `samples/site.md` uses a live site's pages.

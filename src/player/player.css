@@ -54,7 +54,8 @@
 .mm-embed:modal { position: fixed; inset: 0; height: 100dvh; animation: mm-fade-in .25s ease; }
 html:has(.mm-embed:modal) { overflow: hidden; }
 
-/* A deck closed: its face, and the edges of the cards behind it, which fan out when pointed at */
+/* A deck closed: its face before two more slides, each narrower and further up, as a card with a presentation has them
+   (`.mm-deck`); they rise when pointed at */
 .mm-pile {
   --mm-ground: var(--mnd-ground, oklch(.17 .012 250));
   --mm-fill: var(--mnd-fill, oklch(.21 .014 250));
@@ -65,22 +66,23 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   position: relative;
   isolation: isolate;
   max-width: 420px;
-  margin: 0 14px 14px 0;
+  margin: 14px 0 0;
 }
 .mm-pile::before, .mm-pile::after {
   content: "";
   position: absolute;
-  inset: 0;
   z-index: -1;
+  box-sizing: border-box;
   border: 1px solid var(--mm-line);
   border-radius: var(--mnd-radius, 8px);
   background: var(--mm-fill);
-  transform: translate(calc(min(1, var(--mm-behind)) * 6px), calc(min(1, var(--mm-behind)) * 6px));
+  --mm-up: min(1, var(--mm-behind));
+  inset: calc(var(--mm-up) * -7px) calc(var(--mm-up) * 8px) auto;
+  height: 40px;
   transition: transform .25s cubic-bezier(.2, .8, .2, 1);
 }
-.mm-pile::after { z-index: -2; transform: translate(calc(var(--mm-behind) * 6px), calc(var(--mm-behind) * 6px)); }
-.mm-pile:is(:hover, :focus-within)::before { transform: translate(calc(min(1, var(--mm-behind)) * 9px), calc(min(1, var(--mm-behind)) * 5px)) rotate(calc(min(1, var(--mm-behind)) * .8deg)); }
-.mm-pile:is(:hover, :focus-within)::after { transform: translate(calc(var(--mm-behind) * 8px), calc(var(--mm-behind) * 5px)) rotate(calc(var(--mm-behind) * .8deg)); }
+.mm-pile::after { --mm-up: var(--mm-behind); z-index: -2; }
+.mm-pile:is(:hover, :focus-within)::before, .mm-pile:is(:hover, :focus-within)::after { transform: translateY(calc(var(--mm-up) * -2px)); }
 .mm-pile-face {
   display: grid;
   width: 100%;
@@ -261,11 +263,11 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   color: var(--mm-accent);
 }
 
-/* The deck's key, in full screen: a pill opening its legend under it */
+/* The deck's key, in full screen: a block opening its legend under it */
 .mm-key { position: relative; flex: none; align-self: center; margin-right: 8px; }
-.mm-key summary { display: block; padding: 3px 10px; border: 1px solid var(--mm-line); border-radius: 999px; list-style: none; cursor: pointer; }
+.mm-key summary { display: block; padding: 4px 10px; background: color-mix(in oklch, var(--mm-ink) 10%, transparent); list-style: none; cursor: pointer; }
 .mm-key summary::-webkit-details-marker { display: none; }
-.mm-key[open] summary { border-color: var(--mm-accent); color: var(--mm-accent); }
+.mm-key[open] summary { background: color-mix(in oklch, var(--mm-accent) 16%, transparent); color: var(--mm-accent); }
 :is(.mm-player, .mm-motion) .mm-key > .mm-legend {
   position: absolute;
   top: calc(100% + 6px);
@@ -388,7 +390,8 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 
 .mm-figure-stage { display: grid; place-items: center; min-width: 0; min-height: 0; margin: 20px 48px 8px; }
 .mm-figure-art { position: relative; transition: opacity .3s; }
-.mm-figure-art > img { display: block; width: 100%; height: 100%; border-radius: 6px; }
+/* The page around it may give its own pictures a margin or a border, which would move this one from under its notes */
+.mm-figure-art > img { display: block; width: 100%; max-width: none; height: 100%; margin: 0; border: 0; border-radius: 6px; }
 .mm-figure-lost { color: var(--mm-dim); }
 .mm-pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 0; background: none; color: var(--mm-ink); font: 600 14px/1.2 var(--mm-font); white-space: nowrap; cursor: pointer; transition: opacity .4s, transform .4s; }
 .mm-pin.mm-flip { flex-direction: row-reverse; margin: -14px -14px 0 0; transform: translateX(-100%); }
@@ -499,6 +502,10 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 
 .mm-steps .mm-run { display: grid; place-items: center; }
 .mm-run svg { fill: currentColor; }
+/* While playing, how long until the next step */
+.mm-steps .mm-run { position: relative; overflow: hidden; }
+.mm-run span { position: absolute; inset: auto 0 0; height: 2px; background: var(--mm-accent); transform-origin: left; animation: mm-wait linear both; }
+@keyframes mm-wait { from { transform: scaleX(0); } }
 
 .mm-steps i {
   flex: 0 1 auto;
@@ -567,7 +574,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 /* What is not drawn is no target (React Flow sets it on the element) */
 .mm-player .react-flow__node:is(.mm-hidden, .mm-leaving, :has(.mm-point)) { pointer-events: none !important; }
 
-/* Its icon and label as one line, its kind's word over them */
+/* Its label over its kind's word, its icon at the right */
 .mm-head { display: grid; justify-items: start; gap: 2px; }
 .mm-label { display: inline-flex; align-items: center; gap: 8px; line-height: 20px; }
 .mm-kind { color: var(--mm-dim); font-size: 13px; font-weight: 400; letter-spacing: .04em; }
@@ -593,13 +600,14 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 /* A holder: what it holds is drawn over it, its head at its top left */
 .mm-card.mm-holder { place-items: start; padding: 12px 14px; }
 
-/* A given size (a generated deck's) holds mndflow's text sizes in the suite card's head row: icon
-   and name on the left, the kind's word on the right, an identity edge in its hue; a holder's head
+/* A given size (a generated deck's) holds mndflow's text sizes in the suite card's head row: the
+   name on the left, the kind's word and the icon on the right, an identity edge in its hue; a holder's head
    is one short line */
 .mm-card.mm-given { place-items: stretch; align-content: start; padding: 6px 8px; font-size: 13px; }
 /* The name wins: as room runs out the kind's word wraps out of sight onto a hidden second line, then
    its status's icon, and only then is the name cut */
 .mm-given .mm-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 0 6px; min-width: 0; max-height: max(20px, 1.4em); overflow: hidden; }
+.mm-given .mm-names { display: flex; flex: 1; align-items: center; gap: 0 6px; max-height: inherit; }
 .mm-given .mm-label { flex: none; max-width: 100%; min-width: 0; overflow: hidden; line-height: max(20px, 1.4em); white-space: nowrap; }
 .mm-given .mm-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mm-given .mm-kind {
@@ -610,10 +618,24 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 /* An empty first item a line high, so the word, then the icon, wrap off onto the hidden line */
 .mm-given .mm-kind::before { content: ""; height: max(20px, 1.4em); }
 .mm-given .mm-icon { width: 14px; height: 14px; }
-.mm-given .mm-label { gap: 6px; }
 .mm-card.mm-holder { padding: 5px 10px; font-size: 13px; }
+.mm-card.mm-holder:not(.mm-given) { padding: 10px 16px; font-size: 20px; }
+.mm-card.mm-end { padding-inline: 16px; }
+.mm-card.mm-end .mm-icon { display: none; }
 .mm-holder .mm-kind { display: none; }
-.mm-holder .mm-icon { width: 14px; height: 14px; }
+.mm-holder .mm-head { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: space-between; }
+.mm-holder .mm-icon { width: 1.1em; height: 1.1em; }
+
+/* Two edges, one meaning each, never both, as mndflow's cards have them. Thick: it holds more, shown as small cards under
+   its head. A stack of slides: a presentation */
+.mm-card { --mm-deep: 0 0 transparent; --mm-slides: 0 0 transparent; }
+.mm-card.mm-deep { --mm-deep: inset 0 0 0 2px var(--mm-id); border-color: var(--mm-id); }
+.mm-card:is(.mm-deep, .mm-deck) { box-shadow: var(--mm-deep), var(--mm-slides); }
+.mm-card.mm-deep { place-items: stretch; align-content: start; padding: 0 12px 10px 14px; }
+.mm-deep > .mm-head { height: 64px; align-content: center; }
+.mm-holds { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.mm-holds > li { overflow: hidden; height: 20px; padding: 0 8px; border: 1px solid var(--mm-line); border-left: 2px solid var(--mm-id, var(--mm-stroke)); border-radius: 3px; background: var(--mm-ground); font-size: 13px; font-weight: 400; line-height: 18px; text-overflow: ellipsis; box-sizing: border-box; }
+.mm-card.mm-deck { --mm-slides: 0 -9px 0 -5px var(--mm-node), 0 -9px 0 -4px var(--mm-id, var(--mm-stroke)), 0 -18px 0 -10px var(--mm-node), 0 -18px 0 -9px var(--mm-stroke); }
 
 /* A card of text: its label above, its body's Markdown under it */
 
@@ -673,7 +695,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 
 .mm-player .react-flow__node.mm-marked .mm-card {
   border-color: var(--mm-accent);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--mm-accent) 25%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--mm-accent) 25%, transparent), var(--mm-deep), var(--mm-slides);
 }
 
 .mm-player .react-flow__edge.mm-marked:not(:has(.mm-now)) path {
@@ -869,18 +891,17 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   box-sizing: border-box;
   margin: 0;
   padding: 1px 8px;
-  border: 1px solid color-mix(in oklch, var(--mm-id) 55%, transparent);
-  border-radius: 999px;
+  background: color-mix(in oklch, var(--mm-id, var(--mm-ink)) 20%, transparent);
   color: var(--mm-ink);
   font-size: calc(12px * max(var(--chip, var(--z)), .9));
   line-height: 1.55;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: border-color .2s;
+  transition: background .2s;
 }
 
-.mm-chips li.mm-more { border-color: transparent; background: none; color: var(--mm-dim); }
+.mm-chips li.mm-more { background: none; color: var(--mm-dim); }
 
 /* The visuals (src/cards/arrange.ts): one card in each, only what is between and in front of them new */
 .mm-next { position: absolute; width: 9px; height: 9px; margin: -5px 0 0 -7px; border: solid var(--mm-dim); border-width: 2px 2px 0 0; transform: rotate(45deg); }
@@ -898,7 +919,8 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-brief > .mm-said > .mm-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n); overflow: hidden; margin: 0; }
 
 @media (hover: hover) {
-  .mm-group:hover, .mm-cell:hover, .mm-chips li:not(.mm-more):hover { border-color: var(--mm-accent); }
+  .mm-group:hover, .mm-cell:hover { border-color: var(--mm-accent); }
+  .mm-chips li:not(.mm-more, .mm-tag):hover { background: color-mix(in oklch, var(--mm-accent) 35%, transparent); }
   .mm-group:has([data-card]:hover), .mm-cell:has(li:not(.mm-more):hover) { border-color: var(--mm-line); border-top-color: var(--mm-id); }
   .mm-cell:has(li:not(.mm-more):hover) { border-top-color: var(--mm-line); border-left-color: var(--mm-id); }
 }
@@ -1089,13 +1111,12 @@ div.mm-panel-art { cursor: auto; }
 .mm-stack .mm-told { overflow: auto; }
 
 .mm-crumbs { color: var(--mm-dim); font-size: 13px; letter-spacing: .04em; }
-.mm-panel-title { margin: 6px 0 8px; font-size: 24px; line-height: 1.25; }
-.mm-lead { margin: 0 0 14px; color: var(--mm-dim); }
-.mm-panel-body { max-width: 72ch; margin-bottom: 14px; }
+.mm-panel-icon { fill: none; stroke: var(--mm-dim); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.mm-lead { color: var(--mm-dim); font-size: 15px; }
+.mm-panel-body { max-width: 72ch; font-size: 15px; }
 .mm-panel-body > * { margin: 0 0 8px; }
 .mm-panel-body a { color: var(--mm-accent); }
-.mm-panel h3 { margin: 16px 0 6px; color: var(--mm-dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
-.mm-panel-steps { margin: 0; padding-left: 2em; }
+.mm-panel .mm-panel-steps { padding-left: 2.6em; }
 .mm-panel-steps li { margin-bottom: 4px; }
 
 /* Kept at the panel's bottom and as wide as it, longer words fading out under it */

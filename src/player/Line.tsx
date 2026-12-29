@@ -1,9 +1,8 @@
-/** An edge as the stage draws it: a smooth line along its route, its label where the route keeps
+/** An edge as the stage draws it: a line along its route, its label where the route keeps
  *  room for it. While its ends move, the route bends with them. */
 import { BaseEdge, EdgeText, type Edge, type EdgeProps } from "@xyflow/react";
-import { curveBasis, curveLinear, line } from "d3-shape";
 import { useEffect, useRef } from "react";
-import { centre, type Box, type Point, type Route } from "../layout";
+import { centre, path as through, type Box, type Point, type Route } from "../layout";
 
 
 /** `now`: lit by the build playing, so drawn in over itself, to its heads in the lit colour
@@ -13,14 +12,10 @@ export type LineEdge = Edge<Route & { now?: boolean; flow?: boolean; litStart?: 
 // How long a lit line takes to draw in, and its datum to travel it, in seconds
 const DRAW = 1;
 
-// A laid-out route is smoothed; a given one is drawn as written
-const smooth = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveBasis);
-const exact = line<Point>().x((p) => p.x).y((p) => p.y).curve(curveLinear);
-
 
 export function Line({ id, data, label, style, markerStart, markerEnd }: EdgeProps<LineEdge>) {
-  const { points, label: at, given, now, flow, litStart, litEnd } = data!;
-  const path = (given ? exact : smooth)(points) ?? "";
+  const { points, label: at, now, flow, litStart, litEnd } = data!;
+  const path = through(points);
   return (<>
     <BaseEdge id={id} path={path} style={style} markerStart={markerStart} markerEnd={markerEnd} />
     {now && <LitLine path={path} flow={flow} markerStart={litStart} markerEnd={litEnd} />}
@@ -55,26 +50,14 @@ function Datum({ path }: { path: string }) {
 }
 
 
-/** `route`, laid out between boxes `from` and `to`, carried to their boxes now: each point keeps its
- *  share of the way between the two centres and its distance off that line. */
+/** `route`, laid out between boxes `from` and `to`, carried to their boxes now. Each axis moves on its own, by how far
+ *  along it a point is from one box to the other, so a squared line stays square on the way. */
 export function follow(route: Route, from: [Box, Box], to: [Box, Box]): Route {
-  const a = centre(from[0]);
-  const c = centre(to[0]);
-  const was = frame(a, centre(from[1]));
-  const now = frame(c, centre(to[1]));
-  const move = (p: Point): Point => {
-    const dx = p.x - a.x;
-    const dy = p.y - a.y;
-    const along = was.len ? (dx * was.ux + dy * was.uy) / was.len : 0;
-    const off = dy * was.ux - dx * was.uy;
-    return { x: c.x + along * now.len * now.ux - off * now.uy, y: c.y + along * now.len * now.uy + off * now.ux };
+  const [a, b, c, d] = [centre(from[0]), centre(from[1]), centre(to[0]), centre(to[1])];
+  const moved = (at: "x" | "y", p: number) => {
+    const t = b[at] === a[at] ? .5 : Math.max(0, Math.min(1, (p - a[at]) / (b[at] - a[at])));
+    return p + (c[at] - a[at]) * (1 - t) + (d[at] - b[at]) * t;
   };
+  const move = (p: Point): Point => ({ x: moved("x", p.x), y: moved("y", p.y) });
   return { ...route, points: route.points.map(move), label: move(route.label) };
-}
-
-
-/** The direction (a unit vector) and length from `a` to `b`; along x when they meet. */
-function frame(a: Point, b: Point) {
-  const len = Math.hypot(b.x - a.x, b.y - a.y);
-  return len ? { ux: (b.x - a.x) / len, uy: (b.y - a.y) / len, len } : { ux: 1, uy: 0, len: 0 };
 }
