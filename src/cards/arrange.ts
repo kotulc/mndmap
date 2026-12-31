@@ -1,13 +1,16 @@
 /** The visuals: ways to arrange one set of cards on a slide, by the slide's `layout`. Each gives every
  *  card its box and nothing else, so a card looks and opens the same in all of them, and a slide goes
- *  from one to another by one word (docs/visuals.md). `cards`, the treemap, is `tiles.ts`. */
+ *  from one to another by one word (docs/configure/visuals.md). `cards`, the treemap, is `tiles.ts`. */
 import type { Box } from "../layout";
+import { rowed, type Rows } from "./matrix";
 import type { Tree } from "./tree";
 
 /** `grid`, cards of equal rank; `steps`, in order, an arrow between; `compare`, side by side, what
- *  they hold lined up in rows; `layers`, one on another; `numbers`, a figure each; `profile`, one card
- *  between what goes in and what comes out; `board`, a column for each status, type or tag. */
-export const VISUALS = ["grid", "steps", "compare", "layers", "numbers", "profile", "board"] as const;
+ *  they hold lined up in rows (`matrix.ts`); `layers`, one on another; `numbers`, a figure each; `profile`, one card
+ *  between what goes in and what comes out; `board`, a column for each status, type or tag; `timeline`, along a
+ *  line, each at its time; `cycle`, in a ring, the last leading to the first; `matrix`, in rows and columns, or in four parts by
+ *  two questions. */
+export const VISUALS = ["grid", "steps", "compare", "layers", "numbers", "profile", "board", "timeline", "cycle", "matrix"] as const;
 export type Visual = typeof VISUALS[number];
 
 // The gap between cards, the gap an arrow is drawn in, and a box's padding
@@ -31,11 +34,14 @@ const HELD = 58;
 /** The box of every card the slide holds, and of the cards in those that show theirs, in `w` by `h`. */
 export function arrange(of: Tree, visual: Visual, w: number, h: number): Map<string, Box> {
   const ids = of.entries.get(of.root)!.kids;
-  if (visual === "compare") return compare(of, ids, w, h);
+  if (of.rows) return in_rows(of, w, h)?.boxes ?? grid(ids, w, h, SHAPE);
   if (visual === "layers") return layers(of, ids, w, h);
   if (visual === "steps") return steps(ids, w, h);
   if (visual === "profile") return profile(of, ids, w, h);
   if (visual === "board") return columns(of, ids, { x: 0, y: 0, w, h });
+  if (visual === "timeline") return timeline(ids, w, h);
+  if (visual === "cycle") return cycle(ids, w, h);
+  if (visual === "matrix") return matrix(of, ids, w, h);
   return grid(ids, w, h, visual === "numbers" ? 1.3 : SHAPE);
 }
 
@@ -71,25 +77,86 @@ function steps(ids: string[], w: number, h: number): Map<string, Box> {
 }
 
 
-/** A column each, the heads one height and the cards they hold in rows across them; stacked where a
- *  column would be too narrow to read. */
-function compare(of: Tree, ids: string[], w: number, h: number): Map<string, Box> {
-  const cw = (w - GAP * (ids.length - 1)) / ids.length;
-  if (cw < NARROW) return grid(ids, w, h, SHAPE);
-  const held = ids.map((id) => of.entries.get(id)!.kids);
-  const rows = Math.max(...held.map((k) => k.length));
-  const head = Math.max(...ids.map((id) => told(of, id, cw)));
-  const rh = Math.min(rows ? (h - head - PAD - GAP * (rows - 1)) / rows : 0, 190);
-  if (!rows || rh < HELD) return grid(ids, w, h, SHAPE);
+// The room over a row of a timeline for its line and times, and beside a column of one
+const TIMES = 62;
+const BESIDE = 96;
+
+/** One row under a line where each card has room, else one column beside it. */
+function timeline(ids: string[], w: number, h: number): Map<string, Box> {
+  const n = ids.length;
+  const cw = (w - GAP * (n - 1)) / n;
+  if (cw >= NARROW) {
+    const ch = Math.min(h - TIMES, Math.max(cw * 1.1, 190));
+    const top = (h - ch - TIMES) / 2 + TIMES;
+    return new Map(ids.map((id, i) => [id, { x: i * (cw + GAP), y: top, w: cw, h: ch }]));
+  }
+  const ch = Math.min(150, (h - GAP * (n - 1)) / n);
+  const top = (h - ch * n - GAP * (n - 1)) / 2;
+  return new Map(ids.map((id, i) => [id, { x: BESIDE, y: top + i * (ch + GAP), w: w - BESIDE, h: ch }]));
+}
+
+
+/** A timeline's line, and a mark on it for each card with the place of its time. */
+export function times(ids: string[], places: Map<string, Box>): { line: Box; marks: { x: number; y: number; at: Box }[] } {
+  const all = ids.map((id) => places.get(id)!);
+  const [first, last] = [all[0]!, all.at(-1)!];
+  if (all.length < 2 || first.y === last.y) return { line: { x: first.x, y: first.y - 18, w: last.x + last.w - first.x, h: 0 },
+    marks: all.map((b) => ({ x: b.x + 6, y: b.y - 18, at: { x: b.x, y: b.y - 54, w: b.w, h: 24 } })) };
+  return { line: { x: first.x - 16, y: first.y, w: 0, h: last.y + last.h - first.y },
+    marks: all.map((b) => ({ x: b.x - 16, y: b.y + 20, at: { x: 0, y: b.y + 8, w: BESIDE - 28, h: b.h - 8 } })) };
+}
+
+
+/** Two rows, the first read on and the second back, so the last stands under the first; two columns on an upright stage. */
+function cycle(ids: string[], w: number, h: number): Map<string, Box> {
+  const n = ids.length;
+  if (n < 3) return steps(ids, w, h);
+  const upright = h > w;
+  const [long, short] = upright ? [h, w] : [w, h];
+  const near = Math.ceil(n / 2);
+  const deep = Math.min((short - ARROW) / 2, upright ? Infinity : 230);
+  const top = (short - deep * 2 - ARROW) / 2;
+  const across = (count: number) => (long - ARROW * (count - 1)) / count;
+  if (upright ? deep < NARROW * .8 || across(near) < 60 : across(near) < NARROW) return grid(ids, w, h, SHAPE, ARROW);
+  return new Map(ids.map((id, i) => {
+    const back = i >= near;
+    const count = back ? n - near : near;
+    const size = across(count);
+    const at = (back ? count - 1 - (i - near) : i) * (size + ARROW);
+    const off = top + (back ? deep + ARROW : 0);
+    return [id, upright ? { x: off, y: at, w: deep, h: size } : { x: at, y: off, w: size, h: deep }];
+  }));
+}
+
+
+/** The room at the left and the foot of a matrix for what it asks. */
+export const ASKED = 34;
+
+/** Four parts, two by two, each holding its cards; past four, a grid. */
+function matrix(of: Tree, ids: string[], w: number, h: number): Map<string, Box> {
+  const [x, across, down] = [ASKED, w - ASKED, h - ASKED];
+  const [cw, ch] = [(across - GAP) / 2, (down - GAP) / 2];
   const out = new Map<string, Box>();
-  const ch = head + rows * rh + GAP * (rows - 1) + PAD;
-  const top = (h - ch) / 2;
-  ids.forEach((id, i) => {
-    const x = i * (cw + GAP);
-    out.set(id, { x, y: top, w: cw, h: ch });
-    held[i]!.forEach((k, r) => out.set(k, { x: x + PAD, y: top + head + r * (rh + GAP), w: cw - PAD * 2, h: rh }));
+  ids.slice(0, 4).forEach((id, i) => {
+    const b = { x: x + (i % 2) * (cw + GAP), y: Math.floor(i / 2) * (ch + GAP), w: cw, h: ch };
+    out.set(id, b);
+    const held = of.entries.get(id)!.kids;
+    const cols = Math.max(1, Math.min(held.length, Math.floor((cw - PAD * 2 + GAP) / (NARROW + GAP))));
+    const rows = Math.ceil(held.length / cols);
+    const head = told(of, id, cw);
+    const kh = Math.min(120, (ch - head - PAD - GAP * (rows - 1)) / rows);
+    // Too low to read, they are named in it
+    if (!held.length || kh < 44) return;
+    const kw = (cw - PAD * 2 - GAP * (cols - 1)) / cols;
+    held.forEach((k, j) => out.set(k, { x: b.x + PAD + (j % cols) * (kw + GAP), y: b.y + head + Math.floor(j / cols) * (kh + GAP), w: kw, h: kh }));
   });
   return out;
+}
+
+
+/** A slide's columns and rows (`matrix.ts`), when it has them and there is room; else none. */
+export function in_rows(of: Tree, w: number, h: number): Rows | undefined {
+  return of.rows ? rowed(of, of.entries.get(of.root)!.kids, w, h, (id, cw) => told(of, id, cw)) : undefined;
 }
 
 
@@ -215,12 +282,16 @@ export function passed(of: Tree): string[] {
 }
 
 
-/** The arrows between steps: at the middle of each gap, pointing on; none where a row ends. */
-export function arrows(ids: string[], places: Map<string, Box>): { x: number; y: number; down: boolean }[] {
-  return ids.slice(1).flatMap((id, i): { x: number; y: number; down: boolean }[] => {
+/** The arrows between steps: at the middle of each gap, pointing on (`turn`, in degrees from right); none where a
+ *  row ends. In a `ring`, one from the last to the first too. */
+export function arrows(ids: string[], places: Map<string, Box>, ring = false): { x: number; y: number; turn: number }[] {
+  return (ring && ids.length > 2 ? [...ids, ids[0]!] : ids).slice(1).flatMap((id, i): { x: number; y: number; turn: number }[] => {
     const [a, b] = [places.get(ids[i]!)!, places.get(id)!];
-    if (Math.abs(a.y - b.y) < 1) return [{ x: (a.x + a.w + b.x) / 2, y: a.y + a.h / 2, down: false }];
-    return Math.abs(a.x - b.x) < 1 ? [{ x: a.x + a.w / 2, y: (a.y + a.h + b.y) / 2, down: true }] : [];
+    const beside = [Math.max(a.y, b.y), Math.min(a.y + a.h, b.y + b.h)];
+    const over = [Math.max(a.x, b.x), Math.min(a.x + a.w, b.x + b.w)];
+    if (beside[1]! > beside[0]!) return [{ x: a.x < b.x ? (a.x + a.w + b.x) / 2 : (b.x + b.w + a.x) / 2, y: (beside[0]! + beside[1]!) / 2, turn: a.x < b.x ? 0 : 180 }];
+    return over[1]! > over[0]! && (ids.length < 3 || ring || Math.abs(a.x - b.x) < 1 && Math.abs(a.w - b.w) < 1)
+      ? [{ x: (over[0]! + over[1]!) / 2, y: a.y < b.y ? (a.y + a.h + b.y) / 2 : (b.y + b.h + a.y) / 2, turn: a.y < b.y ? 90 : -90 }] : [];
   });
 }
 

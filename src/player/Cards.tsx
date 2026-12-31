@@ -1,4 +1,4 @@
-/** A slide of cards on the stage (docs/format.md, "Cards"): its cards tiled to fill it, one open at a
+/** A slide of cards on the stage (docs/configure/format.md, "Cards"): its cards tiled to fill it, one open at a
  *  time. A click on a card opens it; on the ground, or its ×, goes back out. The card picked by the
  *  keys is told by the host (`onPick`). */
 import { useEffect, useMemo, useRef, type MouseEvent } from "react";

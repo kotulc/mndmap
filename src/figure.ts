@@ -1,4 +1,4 @@
-/** A figure (docs/plots.md): a picture shown whole, and notes at places on it, numbered. Each note is an
+/** A figure (docs/configure/plots.md): a picture shown whole, and notes at places on it, numbered. Each note is an
  *  item a build can show or mark. */
 import { escape, safe } from "./markdown";
 
@@ -6,7 +6,8 @@ import { escape, safe } from "./markdown";
 /** `at`: the note's place, in hundredths of the picture across and down; `label` beside it, `text` under
  *  the picture when a build shows or marks it. */
 export type Note = { id: string; at: [number, number]; label: string; text: string };
-export type Figure = { src: string; alt: string; notes: Note[] };
+/** `before`: an older picture of the same thing, wiped over this one; `names`: what each of the two is called. */
+export type Figure = { src: string; alt: string; notes: Note[]; before?: string; names?: [string, string] };
 
 type Raw = Record<string, unknown>;
 
@@ -27,7 +28,11 @@ export function read_figure(raw: Raw, at: string, problems: string[]): Figure | 
     }
     return [{ id: String(note.id ?? i + 1), at: place as [number, number], label: String(note.label ?? ""), text: String(note.text ?? note.label ?? "") }];
   });
-  return { src, alt: typeof raw.alt === "string" ? raw.alt : "", notes };
+  const before = typeof raw.before === "string" ? raw.before.trim() : "";
+  if (raw.before !== undefined && (!before || !safe(before))) problems.push(`${at}.before: the older picture's address`);
+  const names = Array.isArray(raw.names) && raw.names.length === 2 ? raw.names.map(String) as [string, string] : undefined;
+  if (raw.names !== undefined && !names) problems.push(`${at}.names: two names, of the picture before and the one after`);
+  return { src, alt: typeof raw.alt === "string" ? raw.alt : "", notes, ...(before && safe(before) && { before }), ...(names && { names }) };
 }
 
 

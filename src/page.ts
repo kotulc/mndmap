@@ -1,4 +1,4 @@
-/** A Markdown page as a deck (docs/format.md): the page's title is the deck's, each `##` section a
+/** A Markdown page as a deck (docs/configure/format.md): the page's title is the deck's, each `##` section a
  *  slide (its first paragraph the slide's line, the rest its body, a ```mndmap block its drawing
  *  and builds; with `layout: cards`, its `###` sections its cards, each holding those under it), and the page's opening, before its first section, its cover. A ```mndmap block
  *  before any section is the deck's drawing, for sections that `use` it. */
@@ -9,12 +9,17 @@ import { carded, check, DeckError, type Deck } from "./deck";
 import { slug } from "./markdown";
 import { csv, told } from "./plot/data";
 import { id_of, type Card, type Found } from "./cards/files";
-import { board, card_of, compared, depth, flowing, lines_between, named_in, profile } from "./cards/system";
+import { color_of, icon_words } from "./cards/wear";
+import { where } from "./cards/live";
+import { board, card_of, circle, compared, crossed, depth, flowing, held, lines_between, named_in, profile, side_of, SIDES } from "./cards/system";
 
 
 // A page's frontmatter, and the id mndsite lets a heading carry (`## Name [#id]`)
 const FRONT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const ID = /\s*\[#([\w-]+)\]\s*$/;
+
+// What a card wears, before its name: `### :clock: Faster`
+const WORN = /^:([a-z][\w ,-]*):\s*/i;
 
 // The most rows of a data file also written out as a table
 const TOLD = 40;
@@ -55,6 +60,8 @@ export function readPage(text: string, found: Found = new Map()): Deck {
     problems.push(...e.problems.map((p) => p.replace(/^slides\[(\d+)\]/, (_, i) => named[Number(i)] ?? _)));
   }
   if (problems.length || !deck) throw new DeckError(problems);
+  // Where the site has a reader, a drawing of the system says where it is in it
+  if (system?.reader && found.home) for (const [i, s] of slides.entries()) if (s.at) deck.slides[i]!.live = { reader: new URL(system.reader, found.home).href, at: s.at };
   return deck;
 
   // The opening as a slide, its line the page's description when it gives none
@@ -63,8 +70,17 @@ export function readPage(text: string, found: Found = new Map()): Deck {
     return own.text || typeof meta.description !== "string" ? own : { ...own, text: meta.description };
   }
 
+  // Where what a block draws of the system is, when it draws any
+  function placed(drawn: Raw) {
+    const id = (name: unknown) => system && name !== undefined ? named_in(system, String(name))?.id : undefined;
+    const [inside, of] = [id(drawn.inside), id(drawn.of)];
+    const cards = Array.isArray(drawn.cards) ? drawn.cards.flatMap((name) => id(name) ?? []) : [];
+    const layout = String(drawn.layout ?? "grid");
+    return system && (cards.length || ["flow", "around", "map"].includes(layout)) ? { at: where(system, { layout, cards, ...(inside && { inside }), ...(of && { of }) }) } : {};
+  }
+
   // A part as a slide: its block's drawing and builds, its first paragraph its line, the rest its body
-  function slide(p: Part) {
+  function slide(p: Part): Raw & { title: string; text: string; at?: string } {
     const prose = p.prose.filter((t) => t.type !== "space");
     const block = p.block ? yaml(p.block.text, `## ${p.title}`, problems) : {};
     // The section's own picture, for a figure; one in a section that draws nothing makes it a figure
@@ -75,11 +91,13 @@ export function readPage(text: string, found: Found = new Map()): Deck {
     const first = prose[0]?.type === "paragraph" ? prose.shift() : undefined;
     const text = first ? plain(first).replace(/\s+/g, " ") : "";
     if (drawn.layout === "plot") return { ...plotted(drawn, prose, `## ${p.title}`), title: p.title, text };
-    if (drawn.layout === "flow") return { ...flow(drawn, `## ${p.title}`), title: p.title, text, body: written(prose) };
-    if (Array.isArray(drawn.cards)) return { ...filed(drawn, `## ${p.title}`), title: p.title, text, body: written(prose) };
+    const at_it = placed(drawn);
+    if (drawn.layout === "flow") return { ...flow(drawn, `## ${p.title}`), ...at_it, title: p.title, text, body: written(prose) };
+    if (drawn.layout === "around" || drawn.layout === "map") return { ...told_of(drawn, `## ${p.title}`), ...at_it, title: p.title, text, body: written(prose) };
+    if (Array.isArray(drawn.cards)) return { ...filed(drawn, `## ${p.title}`), ...at_it, title: p.title, text, body: written(prose) };
     const at = carded(drawn.layout) ? prose.findIndex(headed) : -1;
     const own = at < 0 ? prose : prose.slice(0, at);
-    const nodes = at < 0 ? {} : { nodes: cards(prose.slice(at), Array.isArray(drawn.nodes) ? drawn.nodes : []) };
+    const nodes = at < 0 ? {} : { nodes: cards(prose.slice(at), Array.isArray(drawn.nodes) ? drawn.nodes : [], `## ${p.title}`, problems) };
     return { ...drawn, ...nodes, title: p.title, text, body: written(own) };
   }
 
@@ -104,6 +122,19 @@ export function readPage(text: string, found: Found = new Map()): Deck {
     const made = system && flowing(system, holder?.id);
     if (system && !made) problems.push(`${at}: nothing passes between these cards. One's \`outputs\` has to name what another has in \`inputs\``);
     return { ...own, ...(made ?? { nodes: [{ id: "none", label: "" }], edges: [] }) };
+  }
+
+  // One card with all it works with (`of`), or all a card holds as tiles (`inside`)
+  function told_of({ of, inside, ...drawn }: Raw, at: string): Raw {
+    const none = { ...drawn, layout: "auto", nodes: [{ id: "none", label: "" }], edges: [] };
+    const around = drawn.layout === "around";
+    const name = around ? of : inside;
+    if (!system) { problems.push(`${at}: ${around ? "what is around a card" : "a map"} needs a system's cards, by \`system:\` in the frontmatter`); return none; }
+    const card = name === undefined ? undefined : named_in(system, String(name));
+    if (name === undefined ? around : !card) { problems.push(`${at}.${around ? "of" : "inside"}: ${name === undefined ? "the card it is about" : `no card "${name}"`}`); return none; }
+    const made = around ? circle(system, card!) : { nodes: held(system, card?.id) };
+    if (!made.nodes.length) { problems.push(`${at}: ${around ? `${card!.name} works with no other card` : "there are no cards inside"}`); return none; }
+    return { ...drawn, hues: "none", layout: around ? "auto" : "cards", ...(around && { snug: true }), ...made };
   }
 
   // A slide of cards from files: arranged, or (`links`) drawn as a diagram of the links between them
@@ -135,11 +166,20 @@ export function readPage(text: string, found: Found = new Map()): Deck {
       return { ...own, nodes: read[0] ? profile(sys, named_in(sys, String(read[0].node.id))!).map(add) : [] };
     }
     if (drawn.layout === "board") {
-      const nodes = board(read, String(by ?? "status"));
+      // By status, whether or not a card's face says it
+      const nodes = board(by && by !== "status" ? read : read.map((c) => ({ node: { ...c.node, status: named_in(sys, String(c.node.id))!.status } })), String(by ?? "status"));
       if (typeof nodes === "string") problems.push(`${at}.${nodes}`);
       return { ...own, nodes: typeof nodes === "string" ? [] : nodes.map(add) };
     }
-    if (drawn.layout === "compare") return { ...own, nodes: compared(sys, read.map((c) => named_in(sys, String(c.node.id))!)).map(add) };
+    if (drawn.layout === "compare" || drawn.layout === "matrix" && (drawn.rows !== undefined || drawn.columns !== undefined)) {
+      const all = read.map((c) => named_in(sys, String(c.node.id))!);
+      const { rows, columns, ...rest } = own as Raw;
+      const [across, down] = [side_of(columns), side_of(Array.isArray(rows) ? rows[0] : rows)];
+      if (columns !== undefined && (!across || !down || across === down)) problems.push(`${at}: with \`columns\`, it and \`rows\` are each one of ${SIDES.join(", ")}, and not the same`);
+      const made = across && down ? crossed(sys, all, across, down) : compared(sys, all, rows === undefined ? undefined : (Array.isArray(rows) ? rows : [rows]).map(String));
+      if (typeof made === "string") problems.push(`${at}.${made}`);
+      return { ...rest, ...(typeof made === "string" ? { layout: "grid", nodes: read.map((c) => c.node) } : { nodes: made.nodes.map(add), ...(drawn.layout === "matrix" && { rows: made.rows }) }) };
+    }
     if (drawn.layout === "links") {
       // All that one card holds stand in that card
       const held = new Set(sys.cards.filter((c) => ids.has(c.id)).map((c) => c.parent));
@@ -155,24 +195,39 @@ export function readPage(text: string, found: Found = new Map()): Deck {
 /** The sections in `prose` as a slide's cards: each heading a card, its prose its body, held by the
  *  nearest heading above it of a lower depth. Its id is the heading's `[#id]`, else its title as one;
  *  a node `given` in the block by that id adds to it (a `hue`), any other is a card beside them. */
-function cards(prose: Token[], given: Raw[]): Raw[] {
+function cards(prose: Token[], given: Raw[], at: string, problems: string[]): Raw[] {
   const made: { depth: number; node: Raw; prose: Token[] }[] = [];
   const ids = new Set<string>();
   for (const t of prose) {
     if (!headed(t)) { made.at(-1)!.prose.push(t); continue; }
     const name = plain(t);
-    const label = name.replace(ID, "");
+    const worn = WORN.exec(name);
+    const label = name.replace(ID, "").replace(WORN, "");
+    const wears = worn ? wear(worn[1]!, `${at}: ${label}`, problems) : {};
     const base = ID.exec(name)?.[1] ?? slug(label);
     let id = base;
     for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
     ids.add(id);
     const holder = made.filter((m) => m.depth < t.depth).at(-1);
-    made.push({ depth: t.depth, node: { id, label, ...(holder && { parent: holder.node.id }) }, prose: [] });
+    made.push({ depth: t.depth, node: { id, label, ...wears, ...(holder && { parent: holder.node.id }) }, prose: [] });
   }
   return [
     ...made.map(({ node, prose: said }) => ({ ...node, body: written(said), ...given.find((g) => g?.id === node.id) })),
     ...given.filter((g) => !ids.has(String(g?.id))),
   ];
+}
+
+
+/** What a card's heading says it wears, `:clock:` or `:blue clock:`. */
+function wear(said: string, at: string, problems: string[]): Raw {
+  const out: Raw = {};
+  for (const word of said.trim().split(/[\s,]+/)) {
+    const [icon, ink] = [icon_words(word), color_of(word)];
+    if (ink) Object.assign(out, ink);
+    else if (icon.name) out.icon = icon.name;
+    else problems.push(`${at}: no icon or color "${word}". ${icon.hint}`);
+  }
+  return out;
 }
 
 

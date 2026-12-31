@@ -8,14 +8,14 @@ in it as decks, its diagrams given drawings, for a focused telling away from the
 
 | Part | Is |
 |---|---|
-| **deck** | a Markdown page: sections are slides, ```` ```mndmap ```` blocks their drawings (docs/format.md); or a YAML file of slides, for generated decks |
+| **deck** | a Markdown page: sections are slides, ```` ```mndmap ```` blocks their drawings (docs/configure/format.md); or a YAML file of slides, for generated decks |
 | **slide** | one drawing (nodes, edges) and its builds, under a title and one line |
 | **slide of cards** | a slide whose sections are cards tiled to fill the stage, each opening into those it holds (after mndsite's cards view), in one look shared with mndsite |
 | **build** | one key press: items revealed, ringed, the camera eased to them, the line rewritten |
 | **player** | the library's `Player`: plays a deck full screen, or shows it as an overview of slide tiles beside a panel (after mndsite's cards view), in any React page, rendered on a server too (mndsite embeds it) |
 | **app** | the static player: opens any deck file by URL, runs from any folder or host |
-| **suite** | the one look mndmap, mndsite and mndflow share: tokens, four themes, the shell and the card (`mndmap/theme.css`, docs/suite.md) |
-| **pages** | a deck as a Markdown folder mndsite builds: an overview of slides as cards, a page per slide, its frames as stills (docs/pages.md); decks publish as sites, mndsite the shell |
+| **suite** | the one look mndmap, mndsite and mndflow share: tokens, four themes, the card, the chip and the side panel (`mndmap/theme.css`, docs/suite.md) |
+| **pages** | a deck as a Markdown folder mndsite builds: an overview of slides as cards, a page per slide, its frames as stills (docs/advanced/pages.md); decks publish as sites, mndsite the shell |
 
 
 ## Principles

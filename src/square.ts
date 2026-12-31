@@ -194,14 +194,15 @@ function elbow(from: Box, to: Box, way: Way): Point[] {
 }
 
 
-/** Where a label sits on its line: on a stretch with room for it, clear of cards, names and other lines. */
+/** Where a label sits on its line: on a stretch with room for it, clear of cards, names and other lines; where there is
+ *  none, beside its line, and then over another line, which it covers, before over another's words. */
 function seat(points: Point[], { w, h }: { w: number; h: number }, walls: Box[], cuts: Cut[]): Point {
   const parts = points.slice(1).map((b, i) => { const a = points[i]!; const flat = a.y === b.y; return { a, b, flat, spare: Math.abs(b.x - a.x) + Math.abs(b.y - a.y) - (flat ? w : h) }; })
     .sort((p, q) => Number(q.flat && q.spare >= 0) - Number(p.flat && p.spare >= 0) || q.spare - p.spare);
-  for (const { a, b, spare } of parts) for (const t of spare > 0 ? [.5, .35, .65, .2, .8] : [.5]) {
-    const at = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  for (const [off, over] of [[0, false], [1, false], [-1, false], [0, true], [1, true], [-1, true]] as const) for (const { a, b, flat, spare } of parts) for (const t of spare > 0 ? [.5, .35, .65, .2, .8] : [.5]) {
+    const at = { x: a.x + (b.x - a.x) * t + (flat ? 0 : off * (w / 2 + 2)), y: a.y + (b.y - a.y) * t + (flat ? off * (h / 2 + 2) : 0) };
     const room = { x: at.x - w / 2, y: at.y - h / 2, w, h };
-    if (!walls.some((k) => k.x < room.x + w && room.x < k.x + k.w && k.y < room.y + h && room.y < k.y + k.h) && !cuts.some((c) => hits(c.a, c.b, room))) return at;
+    if (!walls.some((k) => k.x < room.x + w && room.x < k.x + k.w && k.y < room.y + h && room.y < k.y + k.h) && (over || !cuts.some((c) => hits(c.a, c.b, room)))) return at;
   }
   const { a, b } = parts[0]!;
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };

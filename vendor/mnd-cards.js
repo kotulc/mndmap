@@ -459,8 +459,8 @@ var PATHS = {
   // What a system card is about, where its author names an icon (`@mnd/cards` `ICONS`).
   about_search: "M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12M15 15l5 5",
   about_globe: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17M3.5 12h17M12 3.5c2.4 2.3 3.5 5.2 3.5 8.5s-1.1 6.2-3.5 8.5c-2.4-2.3-3.5-5.2-3.5-8.5s1.1-6.2 3.5-8.5",
-  /** A deck: the slide on top, played, over the edges of those behind it. */
-  about_slides: "M3.5 9h17v11.5h-17zM5.5 6h13M7.5 3h9M10.25 11.75l4.5 3-4.5 3z",
+  /** A deck: the slide in front, played, and two of its size behind it. */
+  about_slides: "M4 6.75h16v10.5H4zM8.25 3.5H23v9.75M1 10.75v9.75h14.75M10.25 9.5l4.5 2.5-4.5 2.5z",
   about_graph: "M6 4a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5M18 7.5a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5M9 15.5a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5M8.2 6.9l7.65 2.2M6.65 8.4l1.75 7.15M10.7 16.3l5.7-4.95",
   about_hub: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 3v6M12 15v6M3 12h6M15 12h6",
   about_feed: "M5.5 17a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M4 11a9 9 0 0 1 9 9M4 5a15 15 0 0 1 15 15",
@@ -725,14 +725,15 @@ var STATUSES = {
   future: "planned"
 };
 var SHOWN = ["type", "status", "description", "tags", "parts"];
+var USUAL_FACE = SHOWN.filter((x) => x !== "status");
 var PLAIN_LOOK = { cards: [], types: [], tags: [], problems: [] };
 function ink_of(said2) {
   const text = line(String(said2 ?? "")).toLowerCase();
   const at = COLORS.indexOf(text === "magenta" ? "pink" : text === "violet" ? "purple" : text === "teal" ? "cyan" : text);
   if (at >= 0) return { colour: at + 1 };
   if (/^[1-8]$/.test(text)) return { colour: Number(text) };
-  const hue2 = /^hue\s*(\d{1,3})$/.exec(text);
-  return hue2 && Number(hue2[1]) <= 360 ? { hue: Number(hue2[1]) } : void 0;
+  const hue = /^hue\s*(\d{1,3})$/.exec(text);
+  return hue && Number(hue[1]) <= 360 ? { hue: Number(hue[1]) } : void 0;
 }
 function icon_of(said2) {
   const text = String(said2 ?? "").trim().toLowerCase();
@@ -1065,7 +1066,10 @@ function join(cards, look = PLAIN_LOOK, { title = "System", description = "" } =
     for (const r of look.tags) if (r.ink && entries.some((e) => same(e.ink, r.ink))) legend2.push({ name: r.label ?? r.name, ink: r.ink });
   }
   if (legend2.length < 2) legend2.length = 0;
-  for (const s of ["done", "active", "blocked", "planned"]) if (entries.some((e) => e.status === s)) legend2.push({ name: s, status: s });
+  const show = look.show ?? USUAL_FACE;
+  if (show.includes("status")) {
+    for (const s of ["done", "active", "blocked", "planned"]) if (entries.some((e) => e.status === s)) legend2.push({ name: s, status: s });
+  }
   const drawn2 = related(lines, rules);
   legend2.push(...drawn2.legend);
   for (const r of look.cards) if (!rule_for(all.map((c) => ({ name: c.name })), r.name)) {
@@ -1108,7 +1112,7 @@ function join(cards, look = PLAIN_LOOK, { title = "System", description = "" } =
     legend: legend2,
     tags: look.tags.flatMap((r) => r.ink ? [{ name: r.name, ink: r.ink }] : []),
     ...look.relations?.length && { relations: look.relations },
-    ...look.show && { show: look.show },
+    show,
     notes
   };
 }
@@ -1189,6 +1193,45 @@ function flow_of(system, parent) {
   const drawn2 = [...lines.filter((l) => [l.from, l.to].every((id) => cards.some((c) => c.id === id))), ...out];
   return !lines.length && !(ends.some((e) => e.side === "in") && ends.some((e) => e.side === "out")) ? null : { cards: cards.filter((c) => drawn2.some((l) => l.from === c.id || l.to === c.id)), ends, lines: drawn2 };
 }
+function around(system, id) {
+  const by = new Map(system.cards.map((c) => [c.id, c]));
+  const holds = /* @__PURE__ */ new Set();
+  for (let at = by.get(id); at; at = at.parent ? by.get(at.parent) : void 0) holds.add(at.id);
+  const other = (from) => {
+    let at = by.get(from);
+    while (at?.parent && !holds.has(at.parent)) at = by.get(at.parent);
+    return at && !holds.has(at.id) ? at.id : void 0;
+  };
+  const inside = (from) => {
+    for (let at = by.get(from); at; at = at.parent ? by.get(at.parent) : void 0) if (at.id === id) return true;
+    return false;
+  };
+  const out = /* @__PURE__ */ new Map();
+  const found = /* @__PURE__ */ new Set([id]);
+  for (const l of [...system.flow ?? [], ...system.lines.filter((l2) => l2.kind !== "link"), ...system.lines.filter((l2) => l2.kind === "link")]) {
+    const [a, b] = [inside(l.from), inside(l.to)];
+    if (a === b) continue;
+    const far = other(a ? l.to : l.from);
+    if (!far) continue;
+    const [from, to] = a ? [id, far] : [far, id];
+    const had = out.get(`${from}>${to}`);
+    found.add(far);
+    if (!had) out.set(`${from}>${to}`, { ...l, from, to });
+    else if (l.label && l.kind !== "link" && !had.label.split(", ").includes(l.label)) out.set(`${from}>${to}`, { ...had, label: [had.label, l.label].filter(Boolean).join(", "), ...both(had, l) });
+  }
+  const own2 = by.get(id);
+  const same = (a, b) => key(thing(a)) === key(thing(b));
+  const ends = [];
+  const lines = [...out.values()];
+  for (const [side, said2] of [["in", own2?.inputs ?? []], ["out", own2?.outputs ?? []]]) for (const x of said2) {
+    if ((system.flow ?? []).some((l) => (side === "in" ? inside(l.to) && !inside(l.from) : inside(l.from) && !inside(l.to)) && same(l.label, x))) continue;
+    const end = `${side}.${slug(thing(x))}`;
+    if (ends.some((e) => e.id === end)) continue;
+    ends.push({ id: end, name: thing(x), side });
+    lines.push({ ...side === "in" ? { from: end, to: id } : { from: id, to: end }, label: "", kind: "data" });
+  }
+  return { cards: system.cards.filter((c) => found.has(c.id)), ends, lines };
+}
 function short(label) {
   const all = label.split(", ").filter(Boolean);
   return all.length > 2 ? `${all.slice(0, 2).join(", ")} +${all.length - 2}` : all.join(", ");
@@ -1232,88 +1275,6 @@ function read_system(files, { title, description } = {}) {
 }
 function noted({ card, file, line: line2, text }) {
   return `${file ? `${file}${line2 ? `:${line2}` : ""}  ` : ""}${card ? `${card}: ` : ""}${text}`;
-}
-
-// packages/cards/src/model.ts
-var hue = (ink) => "hue" in ink ? ink.hue : ID_HUES[ink.colour - 1];
-var BASES = { external: "external", outside: "external", person: "actor", actor: "actor", user: "actor", customer: "actor" };
-function body_of(c) {
-  const list2 = (name, all) => all.length ? [`**${name}**
-
-${all.map((x) => `- ${x}`).join("\n")}`] : [];
-  return [
-    ...c.purpose ? [`**Purpose**
-
-${c.purpose}`] : [],
-    ...list2("Inputs", c.inputs),
-    ...list2("Outputs", c.outputs),
-    ...list2("Maintains", c.maintains),
-    ...c.facts.map((f) => `**${f.name.replace(/^./, (x) => x.toUpperCase())}**
-
-${f.value}`),
-    ...c.body ? [c.body] : [],
-    ...c.sections.map((s) => `**${s.title}**
-
-${s.body}`)
-  ].join("\n\n");
-}
-function model_of(system) {
-  const top = "system";
-  const blocks = {
-    workspace: { id: "workspace", parent: null, name: system.title, ...system.description && { description: system.description } },
-    [top]: { id: top, parent: "workspace", name: system.title, type: "model", def: {}, order: 1, ...system.description && { description: system.description } }
-  };
-  const id = (card) => `${top}.${card}`;
-  const tags = [...new Set(system.cards.flatMap((c) => c.tags))];
-  if (tags.length) blocks["workspace"]["library"] = { tags: tags.map((name) => ({ id: `tag.${slug(name)}`, name })) };
-  const types = [...new Set(system.cards.flatMap((c) => c.type && !BASES[c.type.toLowerCase()] ? [c.type.toLowerCase()] : []))];
-  if (types.length) blocks["types"] = { id: "types", parent: "workspace", type: "folder", tree: "definitions", name: "Types", order: 2 };
-  types.forEach((type, i) => {
-    const like = system.cards.filter((c) => c.type?.toLowerCase() === type);
-    const ink = like[0].ink;
-    const shared = ink && like.every((c) => JSON.stringify(c.ink) === JSON.stringify(ink));
-    blocks[`type.${slug(type)}`] = {
-      id: `type.${slug(type)}`,
-      parent: "types",
-      type: "block",
-      def: {},
-      name: type,
-      order: i + 1,
-      settings: { card: { icon: like[0].icon }, ...shared && { style: { hue: hue(ink) } } }
-    };
-  });
-  system.cards.forEach((c, i) => {
-    const type = c.type?.toLowerCase();
-    const body = body_of(c);
-    const values = [...c.url ? [{ name: "address", value: c.url }] : [], ...c.repo ? [{ name: "repo", value: c.repo }] : []];
-    blocks[id(c.id)] = {
-      id: id(c.id),
-      parent: c.parent ? id(c.parent) : top,
-      name: c.name,
-      order: i + 1,
-      ...type && { type: BASES[type] ?? `type.${slug(type)}` },
-      ...c.description && { description: c.description },
-      ...body && { body },
-      ...c.tags.length && { tags: c.tags.map((t) => `tag.${slug(t)}`) },
-      ...values.length && { values },
-      settings: { card: { icon: c.icon, ...c.status && { status: c.status } }, ...c.ink && { style: { hue: hue(c.ink) } } }
-    };
-  });
-  const edges = {};
-  for (const at of [void 0, ...system.cards.filter((c) => c.kids.length).map((c) => c.id)]) {
-    layer(system, at).lines.forEach((l, i) => {
-      const own2 = `${id(l.from)}.to.${l.to}`;
-      edges[own2] = {
-        id: own2,
-        from: id(l.from),
-        to: id(l.to),
-        order: i + 1,
-        ...l.label && { name: short(l.label) },
-        settings: { line: { dir: "forward" }, ...l.kind === "mention" && { style: { border_style: "dotted" } } }
-      };
-    });
-  }
-  return { schema: "1.0", id: "workspace", graph: { root: "workspace", blocks, edges } };
 }
 
 // packages/cards/src/deck.ts
@@ -1365,6 +1326,48 @@ ${text}
 
 ${block("layout: flow", ...parent ? [`inside: ${parent}`] : [], "builds:", ...steps)}`];
 }
+function scene(system, { view, of, title, text }) {
+  const card = of ? system.cards.find((c) => c.id === of) : void 0;
+  const name = card?.name ?? system.title;
+  const head = (usual, says) => [title ?? usual, text ?? says];
+  if (view === "flow") return flowing(system, ...head(`How ${name} works`, "What goes in, what each part passes on, and what comes out."), of)[0] ?? "";
+  if (view === "relations") return connected(system, ...head(`How ${name}'s parts relate`, "Each line says how one relates to another."), of)[0] ?? "";
+  if (view === "card") return card ? `## ${title ?? name}
+
+${text ?? card.description ?? ""}
+
+${block("layout: profile", `cards: [${card.id}]`)}` : "";
+  if (view === "around") {
+    if (!card || !around(system, card.id).lines.length) return "";
+    const [t2, s2] = head(`Around ${name}`, `Everything ${name} works with.`);
+    return `## ${t2}
+
+${s2}
+
+${block("layout: around", `of: ${card.id}`)}`;
+  }
+  const kids = system.cards.filter((c) => !c.outside && (view === "map" ? !c.is : !!c.is) && (of ? c.parent === of : view === "map" ? !c.parent : true));
+  if (!kids.length) return "";
+  if (view === "map") {
+    const [t2, s2] = head(`What ${name} holds`, "Everything in it. Open a card to read it.");
+    return `## ${t2}
+
+${s2}
+
+${block("layout: map", ...of ? [`inside: ${of}`] : [])}`;
+  }
+  const [t, s] = head(`${name}'s pages`, "What there is to read.");
+  return `## ${t}
+
+${s}
+
+${block("layout: cards")}
+
+${kids.slice(0, EACH).map((k) => `### ${k.name}
+
+${k.description ?? ""}`.trim()).join("\n\n")}`;
+}
+var slides_in = (system) => 1 + (deck_of(system).match(/^## /gm)?.length ?? 0);
 function deck_of(system, { source = "system.json" } = {}) {
   const all = front(system);
   const top = layer(system, all).cards.filter((c) => !c.outside);
@@ -1420,7 +1423,7 @@ ${system.description ? `description: ${quote(system.description)}
 // packages/cards/src/pages.ts
 var bare = (url) => url.replace(/[?#].*$/, "").replace(/^\/+|\/+$/g, "");
 var said = (part) => part.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
-var words2 = (size = 0) => Math.sqrt(240 + size);
+var words2 = (size = 0) => Math.sqrt(120 + size);
 var blank = () => ({ inputs: [], outputs: [], maintains: [], tags: [], facts: [], body: "", sections: [], file: "", line: 0, kids: [] });
 function system_of_pages({ title, description, pages }) {
   const by = /* @__PURE__ */ new Map();
@@ -1448,6 +1451,7 @@ function system_of_pages({ title, description, pages }) {
       icon: "data_document",
       is: "page",
       size: p?.size ?? 0,
+      sections: [...p?.sections ?? []],
       tags: [...p?.tags ?? []],
       ...p?.desc && { description: p.desc },
       ...p && { page: path ? `${path}/` : "./" },
@@ -1545,4 +1549,40 @@ function graph_of(raw) {
   return { ...got, version: 1, title: text(got.title) || "System", cards: [...cards.values()], lines, legend: got.legend ?? [], tags: got.tags ?? [], notes: [] };
 }
 
-export { COLORS, ICONS, ID_HUES, PLAIN_LOOK, SHOWN, STANDARD, STATUS_ICON, VERBS, body_of, deck_of, drawn, find_card, flow_of, front, graph_of, icon_of, ink_of, is_card_file, is_deck, is_look, is_of, is_relations, join, key, layer, model_of, no_card, noted, outline, paths, read_cards, read_look, read_relations, read_system, related, relation_of, relations_file, rule_for, short, slug, status_of2 as status_of, system_of_pages, thing, usual_icon, weights, with_pages };
+// packages/cards/src/squared.ts
+function squared(items2, box) {
+  const all = [...items2].sort((a, b) => b.n - a.n);
+  const total = all.reduce((sum, i) => sum + i.n, 0);
+  if (!total || box.w <= 0 || box.h <= 0) return [];
+  const scale = box.w * box.h / total;
+  const out = [];
+  let { x, y, w, h } = box;
+  const worst = (row, side) => {
+    const s = row.reduce((a, b) => a + b, 0);
+    return Math.max(...row.map((r) => Math.max(side * side * r / (s * s), s * s / (side * side * r))));
+  };
+  for (let i = 0; i < all.length; ) {
+    const down = w > h * 1.15;
+    const side = down ? h : w;
+    const row = [all[i].n * scale];
+    while (i + row.length < all.length && worst([...row, all[i + row.length].n * scale], side) <= worst(row, side)) row.push(all[i + row.length].n * scale);
+    const deep = row.reduce((a, b) => a + b, 0) / side;
+    let along = 0;
+    row.forEach((area, k) => {
+      const len = area / deep;
+      out.push({ it: all[i + k].it, box: down ? { x, y: y + along, w: deep, h: len } : { x: x + along, y, w: len, h: deep } });
+      along += len;
+    });
+    if (down) {
+      x += deep;
+      w -= deep;
+    } else {
+      y += deep;
+      h -= deep;
+    }
+    i += row.length;
+  }
+  return out;
+}
+
+export { COLORS, ICONS, ID_HUES, PLAIN_LOOK, SHOWN, STANDARD, STATUS_ICON, VERBS, around, deck_of, drawn, find_card, flow_of, front, graph_of, icon_of, ink_of, is_card_file, is_deck, is_look, is_of, is_relations, join, key, layer, no_card, noted, outline, paths, read_cards, read_look, read_relations, read_system, related, relation_of, relations_file, rule_for, scene, short, slides_in, slug, squared, status_of2 as status_of, system_of_pages, thing, usual_icon, weights, with_pages };

@@ -24,7 +24,8 @@ export function table(host: HTMLElement, of: Tree, still: boolean) {
   let wanted = of.root;
   let looks = new Map<string, Light>();
   let flight = 0;
-  const stage = (): Box => ({ x: 0, y: 0, w: host.clientWidth, h: host.clientHeight });
+  // Whole pixels, and never one more than there is: `clientHeight` rounds up, and a last row's edge would be cut
+  const stage = (): Box => { const { width, height } = getComputedStyle(host); return { x: 0, y: 0, w: Math.floor(parseFloat(width)), h: Math.floor(parseFloat(height)) }; };
 
   // A scene's cards given their looks; what a lit card holds is lit with it
   const paint = (el: HTMLElement) => {

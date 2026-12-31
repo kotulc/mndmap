@@ -5,10 +5,11 @@ import type { Slide } from "../deck";
 import type { Frame } from "../frame";
 import { looks } from "../plot/looks";
 import { useSize } from "./size";
+import { Wipe } from "./Wipe";
 
 
 export function Figure({ slide, frame }: { slide: Slide; frame: Frame }) {
-  const { src, alt, notes } = slide.figure!;
+  const { src, alt, notes, before, names } = slide.figure!;
   const [host, { w, h }] = useSize<HTMLDivElement>();
   // The picture's own shape, once it has loaded; an SVG without a size has none
   const [shape, setShape] = useState(0);
@@ -23,6 +24,7 @@ export function Figure({ slide, frame }: { slide: Slide; frame: Frame }) {
         : <div className="mm-figure-art" style={{ width: wide, height: wide / (shape || 1.5), opacity: shape ? 1 : 0 }}>
           <img src={src} alt={alt || slide.title} draggable={false} onError={() => setLost(true)}
             onLoad={(e) => setShape(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || 1.5)} />
+          {before && <Wipe before={before} names={names} />}
           {notes.map((n, i) => {
             const l = look.get(n.id);
             const state = [l?.hidden && "mm-hidden", l?.dim && "mm-unlit", (l?.marked || frame.lit.has(n.id)) && "mm-lit", picked === n.id && "mm-picked", n.at[0] > 55 && "mm-flip"];

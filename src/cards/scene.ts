@@ -6,9 +6,10 @@
 import type { Box } from "../layout";
 import { drawn, GRID, status_icon } from "../glyphs";
 import { escape } from "../markdown";
-import { arrows, passed } from "./arrange";
+import { arrows, ASKED, in_rows, passed, times } from "./arrange";
+import { TYPE, type Rows } from "./matrix";
 import { head, tile } from "./tiles";
-import { words, type Entry, type Tree } from "./tree";
+import { named, words, type Entry, type Tree } from "./tree";
 
 
 // The room a scene keeps inside its edge, and the most of it the open card's own words take over the
@@ -70,12 +71,16 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
   const body = el.querySelector<HTMLElement>(".mm-scene-body")!;
   const top = root ? 0 : el.querySelector<HTMLElement>(".mm-scene-head")!.offsetHeight + 8;
   const pad = root ? 0 : PAD;
+  const lined = visual ? in_rows(of, w, h) : undefined;
+  if (lined) el.style.setProperty("--scale", String(lined.scale));
   if (holds) {
     const places = tile(of, id, w - pad * 2, h - top - pad);
-    body.innerHTML = entry.kids.map((k, i) => part(of, k, places, { x: -pad, y: -top }, visual === "steps" ? i + 1 : undefined)).join("")
-      + (visual === "steps" || visual === "profile" ? arrows(visual === "profile" ? passed(of) : entry.kids, places).map((a) => `<i class="mm-next${a.down ? " mm-next-down" : ""}" style="left:${a.x}px;top:${a.y}px"></i>`).join("") : "");
-    const cells = [...el.querySelectorAll<HTMLElement>(".mm-cell")];
-    fit(cells, el.querySelector(".mm-group") ? NESTED : LARGE[0]!);
+    body.innerHTML = entry.kids.map((k, i) => places.has(k) ? part(of, k, places, { x: -pad, y: -top }, visual === "steps" || visual === "cycle" ? i + 1 : undefined, lined) : "").join("")
+      + (visual === "steps" || visual === "cycle" || visual === "profile" ? arrows(visual === "profile" ? passed(of) : entry.kids, places, visual === "cycle").map((a) => `<i class="mm-next" style="left:${a.x}px;top:${a.y}px;--turn:${a.turn}deg"></i>`).join("") : "")
+      + (visual === "timeline" ? dated(of, entry.kids, places) : "") + (of.axes && visual === "matrix" ? asked(of.axes) : "");
+    // A chip in an answer is as large as its place was made for
+    const cells = [...el.querySelectorAll<HTMLElement>(".mm-cell:not(.mm-chip-in)")];
+    fit(cells, lined ? TYPE.name * lined.scale : el.querySelector(".mm-group") ? NESTED : LARGE[0]!, lined && [TYPE.name * lined.scale]);
     // Arranged cards are of one rank, so of one size: the smallest any was fitted at
     if (visual) for (const same of [cells.filter((c) => !c.closest(".mm-group")), cells.filter((c) => c.closest(".mm-group"))]) {
       const z = Math.min(...same.map((c) => Number(c.style.getPropertyValue("--z")) || 1));
@@ -85,7 +90,7 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
     const sizes = cells.filter((c) => c.querySelector(".mm-chips:not([hidden])")).map((c) => Number(c.style.getPropertyValue("--z")) || 1);
     if (sizes.length) body.style.setProperty("--chip", String(Math.min(...sizes)));
   } else {
-    body.innerHTML = `<div class="mm-read" style="top:${top}px"><div class="mm-words">${entry.said}</div></div>`;
+    body.innerHTML = `<div class="mm-read" style="top:${top}px"><div class="mm-words">${entry.picture ? shot(entry) : ""}${entry.said}</div></div>`;
     const read = body.querySelector<HTMLElement>(".mm-read")!;
     for (const size of READ) {
       read.style.fontSize = `${size}px`;
@@ -93,6 +98,26 @@ export function scene(host: HTMLElement, of: Tree, id: string, box: Box): HTMLEl
     }
   }
   return el;
+}
+
+
+const shot = ({ picture }: Entry) => `<img class="mm-shot" src="${escape(picture!.src)}" alt="${escape(picture!.alt)}">`;
+
+
+/** A timeline's line, its marks and times. */
+function dated(of: Tree, ids: string[], places: Map<string, Box>): string {
+  const { line, marks } = times(ids, places);
+  return `<i class="mm-time-line" style="left:${line.x}px;top:${line.y}px;width:${line.w}px;height:${line.h}px"></i>` + marks.map(({ x, y, at }, i) => {
+    const { when = "", colour } = of.entries.get(ids[i]!)!;
+    return `<i class="mm-time-mark" style="left:${x}px;top:${y}px${colour ? `;--mm-id:${colour}` : ""}"></i><span class="mm-time" style="left:${at.x}px;top:${at.y}px;width:${at.w}px">${escape(when)}</span>`;
+  }).join("");
+}
+
+
+/** What a matrix asks, along its foot and up its left. */
+function asked({ across, up }: NonNullable<Tree["axes"]>): string {
+  const ends = ([a, b]: [string, string]) => `<span>${escape(a)}</span><i></i><span>${escape(b)}</span>`;
+  return `<div class="mm-axis" style="left:${ASKED}px">${ends(across)}</div><div class="mm-axis mm-axis-up" style="bottom:${ASKED}px">${ends(up)}</div>`;
 }
 
 
@@ -115,20 +140,23 @@ export function spot(el: HTMLElement, of: Tree, id: string): { el: HTMLElement; 
 
 /** A card as a tile, or as a box of its own cards' tiles when they were laid; placed from `from`, its
  *  holder's corner. */
-function part(of: Tree, id: string, places: Map<string, Box>, from: { x: number; y: number }, step?: number): string {
+function part(of: Tree, id: string, places: Map<string, Box>, from: { x: number; y: number }, step?: number, lined?: Rows): string {
   const entry = of.entries.get(id)!;
   const b = places.get(id)!;
   const style = `${entry.colour ? `--mm-id:${entry.colour};` : ""}left:${b.x - from.x}px;top:${b.y - from.y}px;width:${b.w}px;height:${b.h}px`;
   const target = `data-card="${escape(id)}" tabindex="0" role="button" aria-label="${escape(entry.title)}" style="${style}"`;
+  // In rows: a chip in an answer, its name and what there is room to say, and the answer round its chips
+  if (lined?.lines.has(id)) return `<div class="mm-cell mm-chip-in" ${target}>${name(entry, false)}${lined.lines.get(id) && entry.said ? `<p style="--n:${lined.lines.get(id)}">${words(entry)}</p>` : ""}</div>`;
+  if (lined && entry.kids.length && lined.lines.has(entry.kids[0]!)) return `<div class="mm-group mm-answer" ${target}>${name(entry, false)}${entry.kids.map((k) => part(of, k, places, { x: b.x + 3, y: b.y + 1 }, undefined, lined)).join("")}</div>`;
   if (entry.kids.length && places.has(entry.kids[0]!)) {
     // A box's cards are placed inside its border
     const inner = { x: b.x + 1, y: b.y + 2 };
     const said = entry.said && `<p class="mm-group-said" style="--n:${head(of, id, b.w).lines}">${words(entry)}</p>`;
-    return `<div class="mm-group${entry.plain ? " mm-plain" : ""}" ${entry.plain ? `style="${style}"` : target}>${name(entry, true, step)}${said}${entry.kids.map((k) => part(of, k, places, inner)).join("")}</div>`;
+    return `<div class="mm-group${entry.plain ? " mm-plain" : ""}" ${entry.plain ? `style="${style}"` : target}>${name(entry, true, step)}${said}${entry.kids.map((k) => part(of, k, places, inner, undefined, lined)).join("")}</div>`;
   }
   // Its parts, to open, then its tags; what it says of itself is inside it
-  const chips = entry.kids.filter((k) => !of.entries.get(k)!.facet).map((k) => `<li data-card="${escape(k)}">${escape(of.entries.get(k)!.title)}</li>`).join("") + tags(entry);
-  return `<div class="mm-cell" ${target}>${name(entry, false, step)}<div class="mm-said mm-words">${entry.said}</div>`
+  const chips = named(of, entry).map((k) => `<li data-card="${escape(k.id)}">${escape(k.title)}</li>`).join("") + tags(entry);
+  return `<div class="mm-cell${entry.picture && b.h > 150 ? " mm-shown" : ""}${!entry.said && !chips ? " mm-bare" : ""}${lined && !entry.said && !chips ? " mm-blank" : ""}" ${target}>${entry.picture && b.h > 150 ? shot(entry) : ""}${name(entry, false, step)}<div class="mm-said mm-words">${entry.said}</div>`
     + `${chips ? `<ul class="mm-chips">${chips}</ul>` : ""}</div>`;
 }
 
@@ -153,8 +181,8 @@ function name(entry: Entry, told: boolean, step?: number): string {
 
 /** Fit every tile in step, its name at most `most` large, so the page is laid out once a step, not once a tile: each tile's fitting
  *  asks whether what it set fits, and is told once every tile has asked. */
-function fit(tiles: HTMLElement[], most: number) {
-  let live = tiles.map((el) => ({ run: settle(el, most), ask: (() => true) as Ask }));
+function fit(tiles: HTMLElement[], most: number, first = LARGE) {
+  let live = tiles.map((el) => ({ run: settle(el, most, first), ask: (() => true) as Ask }));
   let told = live.map(() => true);
   while (live.length) {
     live = live.filter((f, i) => {
@@ -170,7 +198,7 @@ function fit(tiles: HTMLElement[], most: number) {
 /** Fit a tile's contents: all of them, at the largest size they fit whole. When they don't at any, its
  *  name at the largest size that fits whole and leaves room for a line, then an excerpt of its text and
  *  as many chips as fit, the rest counted; without chips, its text, fading where it ends. */
-function* settle(el: HTMLElement, most: number): Fit {
+function* settle(el: HTMLElement, most: number, first: number[]): Fit {
   const name = el.querySelector<HTMLElement>(".mm-card-name")!;
   const title = name.querySelector<HTMLElement>(".mm-card-title")!;
   const said = el.querySelector<HTMLElement>(".mm-said")!;
@@ -192,7 +220,7 @@ function* settle(el: HTMLElement, most: number): Fit {
   };
 
   // A tile of names alone keeps near the others' size
-  const large = LARGE.filter((size) => size <= (tells ? most : Math.min(most, PLAIN)));
+  const large = first.filter((size) => size <= (tells ? most : Math.min(most, PLAIN)));
   if (yield* tries(large, whole)) return;
   if (!(yield* tries(SIZES, () => named() && left() >= BELOW)) && !(yield* tries(SIZES, () => named() && left() >= 0))) {
     el.classList.add("mm-break");

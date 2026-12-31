@@ -34,7 +34,7 @@ export type SlidesProps = {
 };
 
 // How long the slide left stays, in milliseconds: the longest leaving animation (player.css)
-const LEAVE = 650;
+const LEAVE = 460;
 
 
 export function Slides({ scene, index, still, ...rest }: SlidesProps) {

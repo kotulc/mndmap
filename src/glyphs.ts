@@ -33,7 +33,7 @@ export function shape(n: Node): Shape {
 /** An item's colour, a CSS colour: an identity `colour` (1–8, the theme's `--mnd-id-N`, else its
  *  hue without the theme), else its `hue`; none when it has neither. */
 export function ink(p: { colour?: number; hue?: number }): string | undefined {
-  if (p.colour) return `var(--mnd-id-${p.colour}, oklch(.62 .14 ${ID_HUES[p.colour - 1]}))`;
+  if (p.colour) return `var(--mnd-id-${p.colour}, oklch(.62 .09 ${ID_HUES[p.colour - 1]}))`;
   return p.hue === undefined ? undefined : `oklch(.62 .12 ${p.hue})`;
 }
 

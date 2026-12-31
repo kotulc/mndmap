@@ -1,7 +1,6 @@
 ---
 title: Three tools, one look
 description: What mndmap, mndflow and mndsite each do, told as cards.
-pace: 4
 ---
 
 # Three tools, one look
@@ -231,4 +230,4 @@ This deck is one Markdown page: `samples/suite.md`.
 
 - each `##` is a slide
 - under `layout: cards`, each `###` is a card, and each `####` a card inside it
-- `docs/format.md` has the rest
+- `docs/configure/format.md` has the rest

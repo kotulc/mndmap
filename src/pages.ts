@@ -1,4 +1,4 @@
-/** A deck as pages (docs/pages.md): a Markdown folder a site builds, an overview with a section per
+/** A deck as pages (docs/advanced/pages.md): a Markdown folder a site builds, an overview with a section per
  *  slide and a page per slide, its body then a section per frame, each frame shown by its still. With a
  *  `player`, pages are MDX and each also plays the deck full screen through that site component. */
 import type { Deck, Slide } from "./deck";
@@ -135,9 +135,11 @@ function front(title: string, description: string, folder?: string): string {
 }
 
 
-/** A figure's picture, as the page's own. */
+/** A figure's picture, as the page's own; one with an older picture has both, the older first. */
 function seen({ figure, title }: Slide): string {
-  return `![${(figure!.alt || title).replace(/[[\]]/g, "")}](${figure!.src})`;
+  const { alt, src, before, names = ["Before", "After"] } = figure!;
+  const shown = (said: string, at: string) => `![${said.replace(/[[\]]/g, "")}](${at})`;
+  return before ? [shown(`${names[0]}: ${alt || title}`, before), shown(`${names[1]}: ${alt || title}`, src)].join("\n\n") : shown(alt || title, src);
 }
 
 

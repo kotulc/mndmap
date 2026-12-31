@@ -1,4 +1,4 @@
-/** Cards kept in files of their own (docs/visuals.md): a slide names them in order (`cards: [orders,
+/** Cards kept in files of their own (docs/configure/visuals.md): a slide names them in order (`cards: [orders,
  *  payments#Retries]`) and says how to arrange them. A card is a Markdown page, as mndsite and mndflow
  *  read one: its name, type and status in the frontmatter, what it says, and a card inside it for each
  *  `##` section. A link to another card on the slide is a line between them, named by the link's title.
@@ -12,8 +12,8 @@ import type { System } from "../../vendor/mnd-cards";
 /** A card read: as a node of the slide, the cards inside it, and the addresses it links to. */
 export type Card = { node: Record<string, unknown>; kids: Record<string, unknown>[]; links: { to: string; label: string }[] };
 /** What was found, by the name a slide gives it: a card, or a data file's text; null when there is none.
- *  `system`: the one its cards belong to, where they belong to one. */
-export type Found = Map<string, Card | string | null> & { system?: System };
+ *  `system`: the one its cards belong to, where they belong to one; `home`, the address it was read from. */
+export type Found = Map<string, Card | string | null> & { system?: System; home?: string };
 
 type Site = { cards: Record<string, { title: string; summary?: string; kids?: string[]; to?: (string | { id?: string })[] }> };
 
@@ -72,6 +72,8 @@ export async function gather(page: string, base: string, have: Found = new Map()
     for (const name of files.keys()) { const c = named_in(own, name) ?? own.cards.find((k) => k.file === `${name}.md`); if (c) out.set(name, card_of(own, c)); }
   }
   if (system) out.system = system;
+  const home = have.home ?? (at && system ? new URL(at, base).href : undefined);
+  if (home) out.home = home;
   return out;
 }
 

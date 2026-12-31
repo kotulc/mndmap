@@ -1,7 +1,7 @@
 /** System cards on a slide, tested as built (`npm run build` first): what a host imports. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DeckError, gather, place, readPage, still, visual } from "../dist/lib/mndmap.js";
+import { DeckError, gather, place, readPage, still, visual, where } from "../dist/lib/mndmap.js";
 import { deck_of, read_system } from "../vendor/mnd-cards.js";
 
 const files = {
@@ -21,17 +21,64 @@ test("a generated deck plays as it is, and every slide draws", async () => {
   deck.slides.forEach((s, i) => { for (let step = 0; step <= s.builds.length; step++) assert.match(still(s, step, `s${i}`), /^<svg[\s\S]*<\/svg>$/); });
 });
 
+test("a drawing says where it is in MndFlow, on a site that carries the reader", async () => {
+  assert.equal(where(system, { layout: "flow", inside: "shop" }), "?view=flow#shop/");
+  assert.equal(where(system, { layout: "around", of: "bank" }), "?view=connections#bank/");
+  assert.equal(where(system, { layout: "links", cards: ["shop", "bank"] }), "?view=relations#*");
+  assert.equal(where(system, { layout: "profile", cards: ["till"] }), "?in=shop#till");
+  const page = "---\ntitle: T\nsystem: system.json\n---\n## Both\n\n```mndmap\nlayout: links\ncards: [shop, bank]\n```\n\n## Words\n\nNo drawing.\n";
+  const read = async (said) => readPage(page, await gather(page, "https://x.test/a/talk.md", undefined, async () => JSON.stringify(said)));
+  assert.deepEqual((await read({ ...system, reader: "_reader/index.html" })).slides.map((s) => s.live), [{ reader: "https://x.test/a/_reader/index.html", at: "?view=relations#*" }, undefined]);
+  assert.equal((await read(system)).slides[0].live, undefined);
+});
+
 test("each visual of a system's cards draws", () => {
   for (const layout of ["links", "grid", "cards", "steps", "layers", "numbers", "compare", "board"]) {
     const { slides: [slide] } = visual(system, { layout, ...(layout === "board" && { by: "status" }) });
     assert.match(still(slide, 0, layout), /Shop/, layout);
   }
-  assert.ok(labels(visual(system, { layout: "profile", cards: ["shop"] }).slides[0]).includes("Works with"));
+  assert.ok(labels(visual(system, { layout: "profile", cards: ["shop"] }).slides[0]).includes("Related"));
+});
+
+test("a matrix asks its rows of every card, and lists are chips", () => {
+  const [slide] = visual(system, { layout: "matrix", cards: ["shop", "bank"], rows: ["purpose", "inputs", "parts"] }).slides;
+  assert.deepEqual(slide.rows, ["Purpose", "Inputs", "Parts"]);
+  assert.deepEqual(slide.nodes.filter((n) => n.parent === "bank").map((n) => n.id), ["bank.purpose", "bank.inputs", "bank.parts"]);
+  assert.equal(slide.nodes.find((n) => n.id === "shop.parts.1").label, "Till");
+  assert.match(still(slide, 0, "m"), /Till/);
+  assert.throws(() => visual(system, { layout: "matrix", rows: ["colour"] }), (e) => e instanceof DeckError && /colour/.test(e.problems.join()));
+});
+
+test("a matrix sorts cards by two things, each in its cell", () => {
+  const [slide] = visual(system, { layout: "matrix", columns: "type", rows: "status" }).slides;
+  assert.deepEqual(slide.nodes.filter((n) => !n.parent).map((n) => n.label), ["Service", "Site"]);
+  const held = (name) => { const at = slide.nodes.find((n) => n.label === name).parent; const cell = slide.nodes.find((n) => n.id === at); return [slide.nodes.find((n) => n.id === cell.parent).label, cell.label]; };
+  assert.deepEqual([held("Shop"), held("Bank")], [["Site", "Active"], ["Service", "Done"]]);
+  assert.match(still(slide, 0, "c"), /Shop/);
+  assert.throws(() => visual(system, { layout: "matrix", columns: "size", rows: "status" }), /columns/);
+});
+
+test("a matrix written on its slide has a blank where a card says nothing", () => {
+  const page = "---\ntitle: T\n---\n## Steps\n\n```mndmap\nlayout: matrix\nrows: [Needs, Risk]\n```\n\n### Bake\n\n#### Needs\n\n- Flour\n- Oven\n\n### Sell\n\n#### Risk\n\nA queue.\n";
+  const [slide] = readPage(page).slides;
+  const [bake, sell] = slide.nodes.filter((n) => !n.parent);
+  const cells = (of) => slide.nodes.filter((n) => n.parent === of.id);
+  assert.deepEqual([bake, sell].map((c) => cells(c).map((n) => n.label)), [["Needs", "Risk"], ["Needs", "Risk"]]);
+  assert.deepEqual(cells(cells(bake)[0]).map((n) => n.label), ["Flour", "Oven"]);
+  assert.equal(cells(sell)[0].body, "");
+  assert.throws(() => readPage(page.replace("rows: [Needs, Risk]", "rows: [Needs, Cost]")), (e) => /Cost/.test(e.problems.join()));
 });
 
 test("a drawing of links holds the lines the cards state", () => {
   const [slide] = visual(system, { layout: "links" }).slides;
   assert.deepEqual(slide.edges.map((e) => [e.from, e.label, e.to]), [["shop", "uses", "bank"], ["bank", "receipts", "shop"]]);
+});
+
+test("a card's face names its parts only where the look shows them", () => {
+  const cards = { name: "shop.md", text: "# Shop\ndescription: Sells.\n\n## Cart\ndescription: Holds." };
+  const drawn = (show) => still(visual(read_system([cards, { name: "bank.md", text: "# Bank" }, { name: "look.yaml", text: `show: [${show}]` }]), { layout: "grid" }).slides[0], 0, "T");
+  assert.match(drawn("type, parts"), /Cart/);
+  assert.doesNotMatch(drawn("type"), /Cart/);
 });
 
 test("a card that is not there is named", () => {

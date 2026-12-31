@@ -29,7 +29,7 @@ export function Caption({ title, text, link, slide, slides, step, steps, onBack,
     <div className="mm-caption">
       {title && <h2 className="mm-title" key={`title${slide}`}>{title}</h2>}
       <p className="mm-text" key={`${slide}.${step}`} aria-live="polite">{text}</p>
-      {link && <a className="mm-link" href={link.url}>{link.title}</a>}
+      {link && <a className="mm-link" href={link.url} target="_top">{link.title}</a>}
       {/* One slide of one step has nowhere to go */}
       {(slides > 1 || steps > 1) && <div className="mm-steps">
         <button type="button" aria-label="Back" onClick={onBack}>‹</button>
