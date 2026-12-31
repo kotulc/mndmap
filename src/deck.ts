@@ -1,10 +1,12 @@
-/** A deck read from its YAML file and checked (docs/format.md): slides, each a drawing of nodes and
+/** A deck read from its YAML file and checked (docs/configure/format.md): slides, each a drawing of nodes and
  *  edges (its own, or drawn from the deck's) and the builds that reveal it. Every problem found is
  *  reported at once, by its place. */
 import { STATUS_ICON, type Status } from "@mnd/glyphs";
 import { load } from "js-yaml";
 import { VISUALS, type Visual } from "./cards/arrange";
-import { safe } from "./markdown";
+import { lined } from "./cards/matrix";
+import { safe, slug } from "./markdown";
+import { icon_of } from "../vendor/mnd-cards";
 import { noted, read_figure, type Figure } from "./figure";
 import { items as plotted, read_plot, type Plot } from "./plot/data";
 
@@ -22,8 +24,9 @@ export type Node = {
   id: string; label: string; body: string; role: string; kind: string; icon?: string; colour?: number; hue?: number; status?: Status;
   parent?: string; end?: "in" | "out"; holds?: Tagged[]; deck?: boolean;
   /** On a slide of cards: its tags, as chips; `facet`, one of the things its holder says, not a part of it;
+   *  `unsaid`, a part its holder's face does not name; `alien`, of no card shown, so without its holder's colour;
    *  `plain`, a heading over the cards it holds, with no edge of its own. */
-  tags?: Tagged[]; facet?: boolean; plain?: boolean;
+  tags?: Tagged[]; facet?: boolean; unsaid?: boolean; plain?: boolean; alien?: boolean;
   at?: [number, number]; w?: number; h?: number; size?: number; portrait?: Pick<Node, "at" | "w" | "h">;
 };
 export type Tagged = { name: string; colour?: number; hue?: number };
@@ -67,14 +70,19 @@ const HUING: Hues[] = ["group", "card", "none"];
 /** `plot`, `figure`: what a slide laid out so shows; its nodes are then the plot's series and rows, or the
  *  figure's notes, for builds to name. */
 /** `focus`: what the camera fits as the slide opens, and for builds naming no focus of their own.
- *  `link`: where to read more, offered under its line. */
+ *  `link`: where to read more, offered under its line. `live`: the system it is a drawing of, to move around in: MndFlow's
+ *  reader, and the place in it (`cards/live.ts`). */
 export type Slide = Sketch & {
-  plot?: Plot; figure?: Figure; link?: Link;
+  plot?: Plot; figure?: Figure; link?: Link; live?: { reader: string; at: string };
+  /** The rows of a matrix, by name. */
+  rows?: string[];
+  /** What a matrix asks: the two ends across, and from low to high. */
+  axes?: { across: [string, string]; up: [string, string] };
   title: string; text: string; body: string; use: boolean; builds: Build[]; focus: string[]; hues: Hues; transition: Transition;
 };
 export type Link = { title: string; url: string };
 /** Seconds between builds while playing, when a deck does not say: slow enough to follow. */
-const PACE = 3.5;
+const PACE = 1.6;
 
 /** `reads`: the pace is ours, so what has more to read is held longer. `legend`: what the deck's colours and statuses mean, a row each (a name, and its `colour`, `hue` or
  *  `status`). `cover`: a picture's address, for its first slide and wherever it shows closed. */
@@ -164,6 +172,8 @@ function slide(given: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition
   const used = raw.use === "all" ? deck.nodes : deck.nodes.filter((n) => named.includes(n.id));
   for (const id of named) if (!deck.nodes.some((n) => n.id === id)) problems.push(`${at}.use: the deck's drawing has no node "${id}"`);
   const own = sketch(raw, at, problems, use ? used : undefined);
+  const rows = own.layout === "matrix" && raw.rows !== undefined ? list(raw.rows).map(String) : undefined;
+  if (own.layout === "compare" || rows) own.nodes = lined(own.nodes, rows);
   if (use && own.nodes.some((n) => !n.at)) problems.push(`${at}: a node added to the deck's drawing needs \`at\``);
 
   if (use && carded(own.layout)) problems.push(`${at}: a slide of cards holds its own nodes, not the deck's (\`use\`)`);
@@ -184,6 +194,18 @@ function slide(given: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition
       transition: one(build.transition, TRANSITIONS, `${at}.builds[${i}].transition`, problems) ?? transition,
     };
   });
+  const ends = (v: unknown): [string, string] | undefined => list(v).length === 2 ? list(v).map(String) as [string, string] : undefined;
+  const [across, up] = [ends(object(raw.axes).across), ends(object(raw.axes).up)];
+  const axes = across && up ? { across, up } : undefined;
+  if (rows) {
+    if (raw.axes !== undefined) problems.push(`${at}: a matrix has \`rows\`, or \`axes\` for four parts, not both`);
+    if (!rows.length) problems.push(`${at}.rows: a list of what each column answers`);
+    for (const r of rows) if (!own.nodes.some((n) => n.parent && slug(n.label) === slug(r) && (n.body || own.nodes.some((k) => k.parent === n.id)))) problems.push(`${at}.rows: no column says "${r}"`);
+  } else if (own.layout === "matrix") {
+    if (raw.axes !== undefined && !axes) problems.push(`${at}.axes: two ends for each, such as { across: [Easy, Hard], up: [Low value, High value] }`);
+    const n = own.nodes.filter((x) => !x.parent).length;
+    if (n !== 4) problems.push(`${at}: a matrix has four cards, read across and then down; this has ${n}`);
+  }
   const { title, url } = object(raw.link);
   const link = typeof title === "string" && typeof url === "string" && safe(url) ? { title, url } : undefined;
   if (raw.link !== undefined && !link) problems.push(`${at}.link: a title and a url`);
@@ -196,7 +218,7 @@ function slide(given: Raw, deck: Sketch, style: Pick<Slide, "hues" | "transition
   return {
     title: string(raw.title, `${at}.title`, problems, true), text: string(raw.text, "", problems),
     body: [string(raw.body, "", problems), figure ? noted(figure) : ""].filter(Boolean).join("\n\n"),
-    ...(plot && { plot }), ...(figure && { figure }), ...(link && { link }), layout: own.layout, ...(own.snug && { snug: true }), use, nodes, edges, builds, focus,
+    ...(plot && { plot }), ...(figure && { figure }), ...(link && { link }), ...(axes && { axes }), ...(rows && { rows }), layout: own.layout, ...(own.snug && { snug: true }), use, nodes, edges, builds, focus,
     hues: one(raw.hues, HUING, `${at}.hues`, problems) ?? style.hues, transition,
   };
 }
@@ -212,7 +234,9 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const shape = node.role === undefined ? SHAPES[String(node.kind)] : undefined;
     const role = string(node.role, "", problems) || shape?.role || "block";
     const kind = shape ? "" : string(node.kind, "", problems);
-    const icon = string(node.icon, "", problems) || shape?.icon;
+    const worn = string(node.icon, "", problems);
+    // By the word people use for it, else its own name
+    const icon = icon_of(worn) ?? (worn || shape?.icon);
     const parent = string(node.parent, "", problems);
     const place = pair(node.at);
     const size = (k: "w" | "h" | "size", from = node) => typeof from[k] === "number" && from[k] > 0 ? { [k]: from[k] as number } : {};
@@ -220,7 +244,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
     const upright = up && { ...(pair(up.at) && { at: pair(up.at) }), ...size("w", up), ...size("h", up) };
     return {
       id, label: node.label === undefined ? id : string(node.label, "", problems), body: string(node.body, "", problems), role, kind,
-      ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...status(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(node.end === "in" || node.end === "out" ? { end: node.end as "in" | "out" } : {}), ...tagged(node), ...(node.deck === true && { deck: true }), ...(node.facet === true && { facet: true }), ...(node.plain === true && { plain: true }), ...(place && { at: place }), ...size("w"), ...size("h"),
+      ...(icon && { icon }), ...paint(node, `${at}.nodes[${i}]`, problems), ...status(node, `${at}.nodes[${i}]`, problems), ...(parent && { parent }), ...(node.end === "in" || node.end === "out" ? { end: node.end as "in" | "out" } : {}), ...tagged(node), ...(node.deck === true && { deck: true }), ...(node.facet === true && { facet: true }), ...(node.unsaid === true && { unsaid: true }), ...(node.plain === true && { plain: true }), ...(node.alien === true && { alien: true }), ...(place && { at: place }), ...size("w"), ...size("h"),
       ...size("size"), ...(upright && { portrait: upright }),
     };
   });
@@ -261,7 +285,7 @@ function sketch(raw: Raw, at: string, problems: string[], beside?: Node[]): Sket
   if (!beside && given && given < nodes.length) problems.push(`${at}: give \`at\` on every node or on none`);
 
   const layout = raw.layout === "down" || raw.layout === "right" || raw.layout === "plot" || raw.layout === "figure" || carded(raw.layout) ? raw.layout as Layout : "auto";
-  if (raw.layout !== undefined && raw.layout !== layout) problems.push(`${at}.layout: ${["auto", "right", "down", "cards", ...VISUALS, "plot", "figure"].join(", ")}, links or flow, not "${raw.layout}"`);
+  if (raw.layout !== undefined && raw.layout !== layout) problems.push(`${at}.layout: ${["auto", "right", "down", "cards", ...VISUALS, "plot", "figure"].join(", ")}, links, flow, around or map, not "${raw.layout}"`);
   if (carded(layout) && edges.length) problems.push(`${at}: a slide of cards draws no edges`);
   return { layout, nodes, edges, ...(raw.snug === true && { snug: true }) };
 }

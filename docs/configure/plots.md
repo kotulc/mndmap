@@ -1,5 +1,6 @@
 ---
 title: Plots and figures
+moved_from: /plots/
 description: Draw a table's numbers, or show a picture with notes on it, a step at a time
 ---
 
@@ -79,5 +80,13 @@ builds:
 - A note's id is its number, unless it has an `id`.
 - A picture alone needs no block: a section with nothing but its words and one picture shows the picture.
 - On a phone, a note shows its number until its step comes or it is pressed.
+- `before` lays an older picture over it, to wipe away by dragging or with the arrow keys. `names` says what each of the
+  two is called:
+
+```yaml
+layout: figure
+before: site-2020.png
+names: [2020, Today]
+```
 
 `samples/evidence/deck.md` has all of these.

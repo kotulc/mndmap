@@ -12,8 +12,9 @@
  *  | → Space PageDown | the next build, else the next slide | → the next slide, ↓ the one below |
  *  | ← PageUp | back the same way | ← the one before, ↑ the one above |
  *  | Home End | the first slide, the last | the same |
- *  | (entered) | it plays by itself, slowly, until the reader moves; not for one who asks for less motion | |
+ *  | (entered) | it plays by itself until the reader moves; not for one who asks for less motion | |
  *  | P | play from here at the deck's pace (at the end, from the start), or pause | |
+ *  | E | move around in the system the slide draws, in MndFlow's reader, or back to the slide | |
  *  | ↓ ↑ | the next card on the stage, the one before | by a row |
  *  | Enter | on a card: closer (opened, on a slide of cards), or back | full screen at the picked slide |
  *  | Esc Backspace | out one level: back from a card, else the overview, at this slide (presented over a page: the page) | | */
@@ -26,6 +27,7 @@ import { frame, step, type Place } from "../frame";
 import { Bar, type BarProps, type Crumb, type Seen } from "./Bar";
 import { Caption } from "./Caption";
 import { brief } from "./Cards";
+import { Live } from "../library/Live";
 import { Overview, type Layout } from "./Overview";
 import { Slides } from "./Slides";
 
@@ -46,16 +48,16 @@ export type PlayerProps = {
   slide?: number;
   step?: number;
   playing?: boolean;
-  /** Show the bar (title, trail, place, views); a host with its own controls hides it, or draws it. */
-  bar?: boolean | ((bar: BarProps) => ReactNode);
+  /** Show the bar (title, trail, place, views); a host with its own controls hides it. */
+  bar?: boolean;
   /** Opened over a page by the host: Close, and Esc where there is nothing nearer to leave, call it. */
   onLeave?: () => void;
   /** Part of a page: the stage alone, its views kept for when Present opens it over the window. */
   embed?: boolean;
-  /** A host's own buttons, at the bar's top right; the rest of the bar then takes a second line. */
+  /** The way here from the host's own places, before the deck's name in the trail. */
+  way?: Crumb[];
+  /** A host's own buttons, last in the bar. */
   tools?: ReactNode;
-  /** Called with the title the reader gives the deck in the bar; without it the title is only shown. */
-  onTitle?: (title: string) => void;
   /** Called on every move: the slide and build shown (from 0), full screen or not, playing or not. */
   onMove?: (at: Place & { full: boolean; playing: boolean }) => void;
 };
@@ -74,7 +76,7 @@ const IN_SIGHT = .6;
 const CARDS = ".react-flow__node, .mm-cards [data-card]";
 
 
-export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, embed = false, tools, onLeave, onTitle, onMove,
+export function Player({ deck, start, hash = false, focus = false, view: first = "full", slide: held, step: build, playing: run, bar = true, embed = false, tools, way = [], onLeave, onMove,
 }: PlayerProps) {
   // The opening slide: `start`, else the hash's (read only in a browser), else the first
   const named = held !== undefined ? held + 1 : hash && start === undefined && typeof location !== "undefined" && location.hash.length > 1
@@ -109,6 +111,15 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     keep();
   };
 
+  // The system the slide draws, opened in MndFlow's reader in the slide's place, until the next move; on the card looked at
+  const [live, setLive] = useState<{ at: string; pick?: string }>();
+  const exploring = !!slide.live && live?.at === here;
+  const explore = () => {
+    setPlaying(false);
+    setLive(exploring ? undefined : { at: here, ...(near && { pick: near }) });
+    keep();
+  };
+
   // A slide of cards: the card open on it, the one the reader opened, else its step's
   const of = useMemo(() => carded(slide.layout) && slide.nodes.length ? tree(slide) : undefined, [slide]);
   // On the cover, the deck's picture; its title and line are on the stage, not in the caption
@@ -118,15 +129,18 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const [card, setCard] = useState<string>();
   useEffect(() => setCard(undefined), [at.slide]);
   const picked = of && card ? of.entries.get(card) : undefined;
+  /** Open a card; one with nothing inside, a name in a list, opens what lists it. */
   const enter = (id: string) => {
+    const { parent, said, kids, picture } = of!.entries.get(id)!;
     setPlaying(false);
-    setLook({ id, at: here });
+    setLook({ id: of!.rows && parent && !said && !kids.length && !picture ? parent : id, at: here });
     keep();
   };
   // Back from the card looked at, else out of the full screen (or, over a page, back to the page)
   const closer = open !== ROOT || !!near && !of;
   const back = () => {
-    if (open !== ROOT) enter(of!.entries.get(open)!.parent!);
+    if (exploring) explore();
+    else if (open !== ROOT) enter(of!.entries.get(open)!.parent!);
     else if (closer) onNear();
     else if (embed) leave();
     else if (onLeave) onLeave();
@@ -231,7 +245,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
   const keys: Record<string, () => void> = {
     ArrowRight: () => move(1), " ": () => move(1), PageDown: () => move(1), ArrowLeft: () => move(-1), PageUp: () => move(-1),
     Home: () => { setPlaying(false); setAt({ slide: 0, step: 0 }); }, End: () => { setPlaying(false); setAt({ slide: deck.slides.length - 1, step: 0 }); },
-    p: play, Escape: back, Backspace: back,
+    p: play, ...(slide.live && { e: explore }), Escape: back, Backspace: back,
     ArrowDown: () => beside(1), ArrowUp: () => beside(-1),
   };
 
@@ -258,7 +272,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     const look = () => of ? enter(card!.dataset.card!) : onNear(card!.dataset.id);
     const map = card ? { ...keys, Enter: look } : full ? keys : picks;
     // In a page, the way out of nothing is the page's own key
-    if (embed && !over && !closer && /^(Escape|Backspace)$/.test(e.key)) return;
+    if (embed && !over && !closer && !exploring && /^(Escape|Backspace)$/.test(e.key)) return;
     if (e.altKey || e.ctrlKey || e.metaKey || !map[e.key]) return;
     e.preventDefault();
     if (card && !e.key.match(/^Arrow(Up|Down)$/)) keep();
@@ -292,13 +306,16 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     show(to === "full", at.slide);
   }
 
-  // The way to where the reader is: the overview, the slide, then the cards opened on it
+  // The way to where the reader is: the deck (its overview), the slide, then the cards opened on it. A deck in a page has no
+  // overview, so its name leads out of the cards
   const views = !embed || over;
-  const trail: Crumb[] = views ? [{ label: "Overview", go: () => show(false, at.slide) }] : [];
+  const whole = () => exploring ? explore() : of ? enter(ROOT) : onNear();
+  const trail: Crumb[] = [...way, { label: deck.title, go: views ? () => show(false, at.slide) : whole }];
   if (full) {
-    trail.push({ label: slide.title, go: () => of ? enter(ROOT) : onNear() });
+    if (views) trail.push({ label: slide.title === deck.title ? "Cover" : slide.title, go: whole });
     if (of) for (const id of line(of, open).reverse().slice(1)) trail.push({ label: of.entries.get(id)!.title, go: () => enter(id) });
-    else if (near) trail.push({ label: slide.nodes.find((n) => n.id === near)?.label ?? near });
+    else if (near && !exploring) trail.push({ label: slide.nodes.find((n) => n.id === near)?.label ?? near });
+    if (exploring) trail.push({ label: "MndFlow" });
   }
   delete trail.at(-1)!.go;
 
@@ -314,6 +331,7 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     <div style={{ viewTransitionName: `${name}-zoom` }} className="mm-stage">
       <Slides scene={{ slide, frame: now, of, open, cover }} index={at.slide} drawing={deck.drawing} still={still} near={near} onNear={onNear}
         onOpen={enter} onOut={() => { if (open !== ROOT) back(); }} onPick={setCard} />
+      {exploring && <Live key={here} {...slide.live!} {...(live!.pick && { pick: live!.pick })} title={`${slide.title}, in MndFlow`} onLeave={explore} />}
     </div>
     <Caption title={cover === undefined ? slide.title : ""} text={cover !== undefined && !at.step ? "" : picked ? [picked.title, brief(picked) || picked.tally].filter(Boolean).join(": ") : now.text} link={slide.link} slide={at.slide} slides={deck.slides.length} step={at.step} steps={slide.builds.length + 1}
       onBack={() => move(-1)} onNext={() => move(1)}>
@@ -324,16 +342,16 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
     </Caption>
   </div>;
 
-  const said: BarProps = { title: deck.title, place: full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slide${deck.slides.length > 1 ? "s" : ""}`,
-    trail: views || trail.length > 1 ? trail : [], seen: full ? "full" : layout, tight, legend: deck.legend, tools, views,
-    onPresent: embed && !over ? present : undefined, onClose: over ? leave : onLeave, onSee: see, onTitle, onDone: keep };
+  const said: BarProps = { place: full ? `${at.slide + 1} / ${deck.slides.length}` : `${deck.slides.length} slide${deck.slides.length > 1 ? "s" : ""}`,
+    trail, seen: full ? "full" : layout, tight, legend: exploring ? [] : deck.legend, tools, views, live: exploring, onLive: full && slide.live ? explore : undefined,
+    onPresent: embed && !over ? present : undefined, onClose: over ? leave : onLeave, onSee: see, onDone: keep };
 
   // A player that has the window needs no ring to say the keys are its own
   const player = (
-    <div className={`mm-player mm-view-${full ? "full" : layout}${bar === true ? "" : " mm-bare"}${focus || over ? " mm-own" : ""}`} tabIndex={0} onKeyDown={press} ref={root}
+    <div className={`mm-player mm-view-${full ? "full" : layout}${bar ? "" : " mm-bare"}${focus || over ? " mm-own" : ""}`} tabIndex={0} onKeyDown={press} ref={root}
       onPointerDownCapture={() => { waits.current = false; }} onKeyDownCapture={() => { waits.current = false; }}
       aria-roledescription="presentation" aria-label={deck.title}>
-      {typeof bar === "function" ? bar(said) : bar && <Bar {...said} />}
+      {bar && <Bar {...said} />}
       {full ? stage
         : <Overview deck={deck} layout={layout} pick={at.slide} name={name} tiles={tiles} onPick={pick} onOpen={(i) => show(true, i)}
           onPlay={(i) => show(true, i, deck.pace > 0)} />}
@@ -346,14 +364,14 @@ export function Player({ deck, start, hash = false, focus = false, view: first =
 
 
 /** Seconds a step is held while playing: the deck's own pace, or, where it leaves that to us, as long as what is
- *  new takes to read, between the pace and twice it; a cover, a picture and a title, the pace. */
+ *  new takes to glance over, between the pace and a little over twice it; a cover, a picture and a title, the pace. */
 function held_for(deck: Deck, at: Place): number {
   if (!deck.reads || !at.step && covers(deck, at.slide)) return deck.pace;
   const slide = deck.slides[at.slide]!;
   const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
   const said = words(frame(slide, at.step).text);
   const drawn = at.step ? 0 : slide.nodes.reduce((sum, n) => sum + words(`${n.label} ${n.body}`), 0);
-  return Math.min(deck.pace * 2, Math.max(deck.pace, 1.5 + said / 3 + drawn / 5));
+  return Math.min(deck.pace * 2.2, Math.max(deck.pace, .6 + said / 5.5 + drawn / 16));
 }
 
 

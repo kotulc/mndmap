@@ -90,12 +90,12 @@ function plotted(slide: Slide, step: number): string {
 }
 
 
-/** `slide` whole, as its overview shows it: its last frame, or every card of a slide of cards (whose
+/** `slide` whole, as its overview shows it: its last frame with nothing marked, or every card of a slide of cards (whose
  *  last build may have opened one), or every line of a plot; a figure's picture. */
 export function whole(slide: Slide, name: string, drawing?: Sketch): string {
   if (slide.figure) return image(slide.figure);
   if (slide.plot) return plotted({ ...slide, builds: [] }, 0);
-  return carded(slide.layout) ? cards({ ...slide, builds: [], focus: [] }, 0) : still(slide, slide.builds.length, name, drawing);
+  return carded(slide.layout) ? cards({ ...slide, builds: [], focus: [] }, 0) : still({ ...slide, builds: slide.builds.map((b) => ({ ...b, mark: [] })) }, slide.builds.length, name, drawing);
 }
 
 

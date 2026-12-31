@@ -1,5 +1,5 @@
 /** A deck's legend: what its colours and statuses mean, a swatch (or a status's icon) and a name a
- *  row (docs/format.md, `legend`). */
+ *  row (docs/configure/format.md, `legend`). */
 import type { Row } from "../deck";
 import { GRID, ink, status_icon } from "../glyphs";
 

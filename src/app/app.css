@@ -1,0 +1,29 @@
+/* The player in the whole window. Rows held to it: an auto row would grow with what the player holds */
+.mm-alone { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: 100%; }
+.mm-alone > .mm-player { position: relative; min-width: 0; min-height: 0; }
+
+/* Its columns, and the way here above the content, are where a page of a site has them (mndsite `styles/frame.css`,
+   mndmap/theme.css `.mnd-crumbs`) */
+.mm-alone .mm-bar { box-sizing: border-box; padding: 14px 24px 8px; letter-spacing: normal; }
+.mm-alone .mm-trail { margin: 0; overflow: visible; }
+.mm-alone .mm-trail > * { padding: 0; color: var(--mm-dim); font-size: 13px; font-weight: 400; line-height: 1.4; }
+.mm-alone .mm-trail > :first-child { flex-shrink: 0; }
+.mm-alone .mm-trail > :last-child { color: var(--mm-ink); }
+.mm-alone .mm-trail > * + * { margin-left: .45rem; }
+.mm-alone .mm-trail > * + *::before { margin-right: .45rem; color: var(--mnd-stroke); }
+.mm-alone .mm-tools button { padding: 0 8px; border: 0; color: var(--mm-dim); }
+.mm-alone .mm-overview { border-top: 0; }
+@media (min-width: 768px) {
+  /* The slides stand where a page has its tree, from the top, with the rest beside them */
+  .mm-alone .mm-view-stack { grid-template: auto minmax(0, 1fr) / 16rem minmax(0, 1fr); }
+  .mm-alone .mm-view-stack > .mm-bar { grid-area: 1 / 2; }
+  .mm-alone .mm-view-stack > .mm-overview { display: contents; }
+  .mm-alone .mm-view-stack .mm-tiles { grid-area: 1 / 1 / 3 / 2; padding: 1.5rem .85rem; }
+  .mm-alone .mm-view-stack .mm-panel { grid-area: 2 / 2; }
+}
+@media (min-width: 1280px) {
+  .mm-alone .mm-stack :is(.mm-panel-art, .mm-told) { padding-inline: 3rem; }
+  .mm-alone .mm-stack .mm-panel-nav { margin-inline: -3rem; padding-inline: 3rem; }
+  .mm-alone .mm-view-stack > .mm-bar { padding-inline: 3rem 24px; }
+}
+@media (max-width: 767px) { .mm-alone .mm-bar { padding-inline: 1rem; } }

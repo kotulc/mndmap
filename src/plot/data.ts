@@ -1,4 +1,4 @@
-/** What a plot draws (docs/plots.md): a table's rows, its first column (or the one named `x`) across and
+/** What a plot draws (docs/configure/plots.md): a table's rows, its first column (or the one named `x`) across and
  *  up to four others (or those named `y`) as series. Each series and each row is an item a build can
  *  show or mark: a series by its name as an id, a row by its first cell as written. */
 import { slug } from "../markdown";

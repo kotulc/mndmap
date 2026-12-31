@@ -150,6 +150,8 @@ type Entry = Omit<Card, "relations" | "color" | "status" | "icon" | "part_of" | 
     is?: "page";
     size?: number;
     pages?: Pages;
+    /** How many slides the walk through what it holds has, for a tool that plays one; `deck` is a page of its author's. */
+    slides?: number;
 };
 /** A card's pages before they are read: how many, the largest by name, and the system they are (`system_of_pages`),
  *  at an address from the system's own. */
@@ -204,11 +206,10 @@ type System = {
     notes: Note[];
     /** What passes from card to card, whether or not a relation draws it: what `flow_of` follows. */
     flow?: Line[];
-    /** Where a site plays the cards' deck and explores them, from the system's own address. */
-    deck?: string;
+    /** Where a site explores the cards, from the system's own address; `reader`, what draws them in a frame on any page. */
     explorer?: string;
-    /** The page that plays that deck, and the card a drawing of many sites opens inside. */
-    present?: string;
+    reader?: string;
+    /** The card a drawing of many sites opens inside. */
     home?: string;
     /** Its pages, where no one card holds the rest to have them. */
     pages?: Pages;
@@ -253,6 +254,14 @@ declare function flow_of(system: System, parent?: string): {
     ends: End[];
     lines: Line[];
 } | null;
+/** **One card and all it works with**, wherever that is in the system: what it takes and from whom, what it gives and to whom,
+ *  and how it relates. The lines of the cards inside it are its own. Another card is drawn as large as it can be without
+ *  holding this one. What nobody gives it, or takes from it, is an end. */
+declare function around(system: System, id: string): {
+    cards: Entry[];
+    ends: End[];
+    lines: Line[];
+};
 /** A line's name, short enough for a drawing: its first two, and how many more. */
 declare function short(label: string): string;
 /** The card a person means by `name`: its id, or its name however it is spaced or cased. */
@@ -282,29 +291,21 @@ declare function read_system(files: readonly File[], { title, description }?: Fo
 /** A note as one line: where it is, whose it is, and what to do. */
 declare function noted({ card, file, line, text }: System["notes"][number]): string;
 
-/** **A system as a model MndFlow opens**: each card a block that holds the cards inside it, each type a
- *  definition with its colour and icon, and each line drawn on the layer where its two ends part. */
-
-type Block = Record<string, unknown> & {
-    id: string;
-};
-type Model = {
-    schema: "1.0";
-    id: string;
-    graph: {
-        root: string;
-        blocks: Record<string, Block>;
-        edges: Record<string, Block>;
-    };
-};
-/** What a card says, as the Markdown its block holds: the parts a person wrote, in one order. */
-declare function body_of(c: Pick<Entry, "purpose" | "inputs" | "outputs" | "maintains" | "facts" | "body" | "sections">): string;
-declare function model_of(system: System): Model;
-
 /** **A deck drafted from a system**: a Markdown page MndMap plays, its slides chosen by what the cards
  *  say. It names the cards and never repeats them, so it stays right as they change; written out, it is
  *  its author's to reorder and reword. */
 
+/** What a slide of a story shows: one of a system's diagrams, or (`card`) one card with what goes in and comes out. */
+type Scene = {
+    view: "flow" | "relations" | "map" | "around" | "pages" | "links" | "card";
+    of?: string;
+    title?: string;
+    text?: string;
+};
+/** A scene as a slide's Markdown, or nothing where the system has no such thing to show. */
+declare function scene(system: System, { view, of, title, text }: Scene): string;
+/** How many slides the deck of a system has: its title's, then one for each heading. */
+declare const slides_in: (system: System) => number;
 declare function deck_of(system: System, { source }?: {
     source?: string | undefined;
 }): string;
@@ -314,7 +315,7 @@ declare function deck_of(system: System, { source }?: {
  *  made whole enough to draw. */
 
 /** A page by its address in the site, `/guide/start`; `links` are addresses in the same site, `size` its words,
- *  `folder` what the folder it opens is called (else the folder's own name: an index is often only "Overview"). */
+ *  `sections` its headings with an opening line each, `folder` what the folder it opens is called (else the folder's own name: an index is often only "Overview"). */
 type Page = {
     url: string;
     name: string;
@@ -322,6 +323,10 @@ type Page = {
     tags?: string[];
     links?: string[];
     size?: number;
+    sections?: {
+        title: string;
+        body: string;
+    }[];
     folder?: string;
 };
 declare function system_of_pages({ title, description, pages }: {
@@ -340,6 +345,22 @@ declare function with_pages(system: System, holder: string | undefined, pages: S
  *  left out. Null when it is no graph. */
 declare function graph_of(raw: unknown): System | null;
 
+/** Boxes that share a room by their size: a treemap's one layer. */
+type Box = {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+};
+/** `items` filling `box` in rows as near square as they come, largest first (Bruls et al., 2000). */
+declare function squared<T>(items: readonly {
+    it: T;
+    n: number;
+}[], box: Box): {
+    it: T;
+    box: Box;
+}[];
+
 /** Words: ids, lists and names as a person writes them. */
 /** A name as an id: `Search Index` is `search-index`. */
 declare function slug(name: string): string;
@@ -348,5 +369,5 @@ declare function key(name: string): string;
 /** What passes between two cards, without what is said of it in brackets: `docs (system cards)` is `docs`. */
 declare function thing(text: string): string;
 
-export { COLORS, ICONS, PLAIN_LOOK, SHOWN, STANDARD, VERBS, body_of, deck_of, find_card, flow_of, front, graph_of, icon_of, ink_of, is_card_file, is_deck, is_look, is_of, is_relations, join, key, layer, model_of, no_card, noted, outline, read_cards, read_look, read_relations, read_system, related, relation_of, relations_file, rule_for, short, slug, status_of, system_of_pages, thing, usual_icon, weights, with_pages };
-export type { Card, End, Entry, File, FolderOptions, Found, Ink, Key, Line, Look, Model, Note, Page, Pages, Relation, Rule, Said, Section, Shown, System };
+export { COLORS, ICONS, PLAIN_LOOK, SHOWN, STANDARD, VERBS, around, deck_of, find_card, flow_of, front, graph_of, icon_of, ink_of, is_card_file, is_deck, is_look, is_of, is_relations, join, key, layer, no_card, noted, outline, read_cards, read_look, read_relations, read_system, related, relation_of, relations_file, rule_for, scene, short, slides_in, slug, squared, status_of, system_of_pages, thing, usual_icon, weights, with_pages };
+export type { Box, Card, End, Entry, File, FolderOptions, Found, Ink, Key, Line, Look, Note, Page, Pages, Relation, Rule, Said, Scene, Section, Shown, System };

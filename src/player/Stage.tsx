@@ -19,7 +19,7 @@ import { useTouch } from "./touch";
 
 
 // How long a slide's move and the camera's take
-const MOVE = 900;
+const MOVE = 600;
 // How much larger a drawing must draw down than right before it turns
 const BIAS = 1.1;
 

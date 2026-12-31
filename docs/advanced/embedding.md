@@ -1,5 +1,6 @@
 ---
 title: Embed a deck
+moved_from: /embedding/
 description: Play a deck in your own React page
 ---
 
@@ -47,10 +48,9 @@ export default function Deck({ source }) {
 | `hash` | `false` | keep the slide in the address's hash (`#3`), as the standalone app does |
 | `focus` | `false` | take the keyboard's focus on mount, as the standalone app does |
 | `slide`, `step`, `playing` | none | held by the host (slide and build from 0): each change moves the player there; the player still moves itself and reports it through `onMove`, so either side drives. A host keeping them should set them from `onMove` |
-| `bar` | `true` | show the bar (title, trail, place, views); a host with its own controls hides it |
+| `bar` | `true` | show the bar (the way to where the reader is, the place, the views); a host with its own controls hides it |
 | `embed` | `false` | part of a page: the stage alone, no overview (`view` is ignored); **Present** opens it over the whole window with both views, and **Close** or Esc gives the page back at the slide reached |
-| `tools` | none | the host's own buttons, at the bar's top right; the trail, place and views then sit under a line, in the body (on a window under 500px high, all on one line) |
-| `onTitle` | none | makes the title editable, called with the new one; the host gives back a `deck` titled so |
+| `tools` | none | the host's own buttons, last in the bar |
 | `onMove` | none | called on every move with `{ slide, step, full, playing }` (slide and build from 0), so a host can follow along |
 | `view` | `"full"` | the view it opens in: `"full"` (full screen), `"overview"` (laid out by the player's own shape), `"grid"` or `"stack"`; a slide in the hash opens full screen |
 
@@ -71,10 +71,10 @@ export default function Deck({ source }) {
   and ↓ ↑ reach the cards, Enter picks one. On a slide of cards (docs/format.md) a click opens the
   card, and goes out a level at a time.
 - **Keys**: only while it has the focus (a click or Tab gives it). It handles →, Space, ←,
-  ↓, ↑, Backspace, Home, End, P and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
+  ↓, ↑, Backspace, Home, End, P, E and Esc (full screen), the arrows, Home, End and Enter (overview), and calls `preventDefault` on each, so the page's own shortcuts
   (which skip handled events) never fire for them; unfocused, it takes no key.
 - **Views**: full screen and the overview share the slide: the one picked in the overview opens
-  full screen (Enter, a double click, the bar's icon; Play from here also starts it playing), and Esc or Backspace goes back to it; the bar's trail (Overview / slide / card) goes back to any level. The
+  full screen (Enter, a double click, the bar's icon; Play from here also starts it playing), and Esc or Backspace goes back to it; the bar's trail (deck / slide / card) goes back to any level. The
   overview is a **stack** (a column of tiles beside the picked slide
   drawn large and told; a wide player) or a **grid** (tiles over a panel; a player under 980px
   or upright), until the reader picks one of the bar's icons; under 600px always a grid, the stack not offered.
@@ -91,10 +91,7 @@ export default function Deck({ source }) {
   development build warns about it in the console once; production builds don't.
 - **Server rendering**: renders on a server (`renderToString`) without touching `window` or
   `document`; motion, the camera and the reader's motion setting start when it mounts.
-- **Colours**: tokens under `.mm-player`, which a page may set: `--mm-ground`, `--mm-fill`
-  (panels, tiles), `--mm-node` (a node's card: the ink at 8% over the ground unless set), `--mm-line`, `--mm-stroke`
-  (a node's border: the ink at 32%), `--mm-ink`, `--mm-dim`, `--mm-accent`, `--mm-font`, `--mm-wash` (behind a picked card or tile), `--mm-unlit` (the opacity of what a build leaves unlit, default .5; what holds a lit item stays lit). Stills take `--mm-node`
-  and `--mm-stroke` too, else a tint of the text colour.
+- **Colors**: tokens under `.mm-player`, which a page may set: [Change the look](/customize/look).
 
 ## A deck closed
 
@@ -110,8 +107,6 @@ import { read, Stack } from "mndmap";
 `unit` and `count` say what it holds when not slides ("12 pages"), `cover` is a picture for its face (default: the deck's own `cover`; `placed(deck, url, root)` resolves that
 from where the deck was fetched), and `start`
 the slide it opens at. A host that opens a `Player` over its page itself passes `onLeave`, which Close and Esc call.
-`bar` may be a function: it gets all the bar would show, for a host that draws it elsewhere.
-
 ## A deck that does not read
 
 `read` throws a `DeckError` whose `problems` list each problem by its place
@@ -156,17 +151,6 @@ tiles filling the stage, chips, opening by zoom, in the one look.
   delegating its own events on `host`.
 - Styles come with `mndmap/style.css`; colours follow `--mnd-*`.
 
-## Colormaps
-
-mndmap re-exports `@mnd/glyphs`' colormaps, so a host takes one package: `resolve(map, { tags, kind,
-folder })` (the first rule giving a colour, in the map's order, a card's paths match), `status_of(map, card)` (the
-first giving a status), `legend(map, used)` (colour rows, then status rows), `STATUS_ICON`, `is_status`, `tag(value)`
-(a tag as all three tools write it: `Risk / Critical` is `risk/critical`), `under`, `problems`,
-`paint_of`, `hue_of`, `ID_HUES` and their types. The same, alone (no React, no player, about 1 KB),
-as `mndmap/colormap`, in ESM and CommonJS: for a host that resolves tags on every page. A deck carries the result, not the map: a node's
-`colour` or `hue` and `status`, and the deck's `legend`. The types name `@mnd/glyphs`: a TypeScript host without it
-sees them as `any`.
-
 ## A side panel
 
 `mndmap/theme.css` holds the suite's one side panel, which mndsite's sidebar and mndflow's explorer both use: plain HTML, no script.
@@ -180,3 +164,21 @@ sees them as `any`.
 | `.mnd-switch` | an empty `span`, last in a row with `role="switch"` |
 
 A host that keeps what is folded keeps the blocks' names in `localStorage`, under `mnd.folded`.
+
+## A library
+
+`mndmap/library` is the page both MndMap's app and MndFlow's open on: the sites at the left, and what the one chosen holds at
+the right. It needs no player.
+
+```jsx
+import "mndmap/library.css";
+import { Library, sites_of, wear } from "mndmap/library";
+
+const sites = await sites_of({ site, hub });   // what the network has, this site first
+```
+
+- `sites_of({ site, hub })` asks the site at `site`, and the network's index at `hub` when it has one, what presentations there are.
+- `media_at(site.url)` asks a site which images and diagrams its pages show (`media` in its `mnd.json`).
+- `groups` are things of other kinds, each under its title. One with a `mark` (an icon) and `art` (a picture) shows both.
+- `held`, `step(url)` and `tell_place()` keep an app's place in the address and history of the page holding it.
+- `wear(theme)` puts an app inside a site's page in that page's theme, colors and corners.

@@ -9,23 +9,30 @@ content: ./docs
 output: ./dist/site
 components: ./site/components
 assets: ./site/assets
+cards: { from: ./cards, explorer: "https://kotulc.github.io/mndflow/" }  # Explored in MndFlow
+hub: { title: MndSpace, url: "https://mndspace.io/" }
 
+# The library, which is the front page, then the same four folders as every project's docs, from first steps to details
 nav_order:
-  "": [play, overview, charts, system-cards, visuals, plots, system, format, embedding, pages]
+  "": [get-started, configure, customize, advanced]
+  get-started: [introduction, stories, charts]
+  configure: [format, visuals, plots, system-cards]
+  advanced: [embedding, pages]
 
-landing_page: /play/   # the project opens on its player; its docs are behind the navbar's icon
+# The cards' own pages are gone: the diagram has it all
+moved:
+  /system/: https://kotulc.github.io/mndflow/
+  /system/explore/: https://kotulc.github.io/mndflow/
+  /system/mndmap/: https://kotulc.github.io/mndflow/
 
 display:
-  crumbs: false
-  ribbon: app   # the player's own title and tools, and no links
   navbar:
-    - theme
-    - { title: Docs, url: /overview/, icon: docs }
     - github
+    - { title: Docs, url: /get-started/introduction/, icon: docs }
+    - theme
 
 theme:
   default: dark
   navbar: background
   footer: background
 footer: MndMap · MIT Licensed
-credit: { title: Powered by MndSpace, url: "https://mndspace.io/" }

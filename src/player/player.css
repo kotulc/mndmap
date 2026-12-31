@@ -152,42 +152,6 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   letter-spacing: .04em;
 }
 
-/* With a host's tools, a header (the deck and its tools) and, under a line across, the body's first
-   row: the trail, the place and the views */
-.mm-bar.mm-two {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 8px 16px;
-  padding-bottom: 0;
-}
-.mm-two .mm-tools { grid-column: 2 / -1; }
-.mm-two::after { content: ""; grid-area: 2 / 1 / 3 / -1; height: 1px; margin: 0 -16px 0 -24px; background: color-mix(in oklch, var(--mm-line) 60%, transparent); }
-.mm-two > :is(.mm-trail, .mm-place, .mm-views) { grid-row: 3; }
-.mm-two + .mm-overview { border-top: none; }
-
-.mm-deck-title { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--mm-ink); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
-.mm-two .mm-deck-title { font-size: 17px; letter-spacing: 0; }
-
-/* The title edited in place: text until pointed at, then a field as wide as what it holds */
-.mm-title-edit { display: flex; align-items: center; gap: 4px; margin-left: -9px; cursor: text; }
-.mm-title-edit input {
-  field-sizing: content;
-  min-width: 6ch;
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: 3px 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-overflow: ellipsis;
-}
-@media (hover: hover) { .mm-title-edit:hover input { border-color: var(--mm-line); } }
-.mm-title-edit input:focus { outline: none; border-color: var(--mm-accent); background: var(--mm-fill); }
-.mm-title-edit svg { flex: none; fill: none; stroke: var(--mm-dim); stroke-width: 1.3; stroke-linejoin: round; opacity: .6; }
-
 .mm-tools { display: flex; justify-content: flex-end; gap: 6px; }
 .mm-tools button {
   display: inline-flex;
@@ -196,7 +160,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   min-height: var(--mnd-target, 32px);
   padding: 0 10px;
   border: 1px solid var(--mm-line);
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: none;
   color: var(--mm-ink);
   font: inherit;
@@ -207,8 +171,10 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 
 /* The trail: each step back a button, where the reader is last */
 .mm-trail { display: flex; flex: 1; align-items: center; min-width: 0; margin-left: -2px; overflow: hidden; }
-.mm-trail > * { flex: 0 1 auto; min-width: 2ch; overflow: hidden; padding: 4px 2px; white-space: nowrap; text-overflow: ellipsis; }
-.mm-trail > :last-child { flex-shrink: .3; color: var(--mm-ink); }
+.mm-trail > * { flex: 0 4 auto; min-width: 2ch; overflow: hidden; padding: 4px 2px; white-space: nowrap; text-overflow: ellipsis; }
+.mm-trail > :last-child { flex-shrink: 1; color: var(--mm-ink); }
+/* The deck's name, whichever step of it the reader is on */
+.mm-trail > :first-child { color: var(--mm-ink); font-size: 14px; font-weight: 600; letter-spacing: 0; }
 .mm-trail > * + *::before { content: "/"; margin-right: 8px; color: var(--mm-line); }
 .mm-trail > * + * { margin-left: 6px; }
 .mm-trail button { border: none; border-radius: 4px; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
@@ -225,7 +191,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   height: var(--mnd-target, 32px);
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: none;
   color: var(--mm-dim);
   cursor: pointer;
@@ -278,7 +244,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   white-space: nowrap;
   padding: 10px 14px;
   border: 1px solid var(--mm-line);
-  border-radius: 8px;
+  border-radius: var(--mnd-radius, 8px);
   background: var(--mm-fill);
   box-shadow: 0 6px 24px rgb(0 0 0 / .18);
 }
@@ -300,6 +266,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   touch-action: pan-y;
 }
 
+.mm-stage { position: relative; }
 .mm-stage, .mm-slides, .mm-layer {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -360,7 +327,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-plot .mm-hidden.mm-hidden { opacity: 0; }
 .mm-plot .mm-unlit { opacity: .22; }
 .mm-plot .mm-unlit .mm-unlit { opacity: 1; }
-.mm-plot .mm-line-mark { stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s cubic-bezier(.4, 0, .2, 1), stroke-width .3s; }
+.mm-plot .mm-line-mark { stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .8s cubic-bezier(.4, 0, .2, 1), stroke-width .3s; }
 .mm-plot .mm-hidden .mm-line-mark { stroke-dashoffset: 1; }
 .mm-plot .mm-marked > .mm-line-mark { stroke-width: 4; }
 .mm-plot .mm-bar-mark { transform-box: fill-box; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
@@ -374,7 +341,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   gap: 3px;
   padding: 8px 12px;
   border: 1px solid var(--mm-line);
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: var(--mm-fill);
   color: var(--mm-ink);
   font-size: 14px;
@@ -391,7 +358,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-figure-stage { display: grid; place-items: center; min-width: 0; min-height: 0; margin: 20px 48px 8px; }
 .mm-figure-art { position: relative; transition: opacity .3s; }
 /* The page around it may give its own pictures a margin or a border, which would move this one from under its notes */
-.mm-figure-art > img { display: block; width: 100%; max-width: none; height: 100%; margin: 0; border: 0; border-radius: 6px; }
+.mm-figure-art > img { display: block; width: 100%; max-width: none; height: 100%; margin: 0; border: 0; border-radius: var(--mnd-radius-sm, 6px); }
 .mm-figure-lost { color: var(--mm-dim); }
 .mm-pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 28px; margin: -14px 0 0 -14px; padding: 0; border: 0; background: none; color: var(--mm-ink); font: 600 14px/1.2 var(--mm-font); white-space: nowrap; cursor: pointer; transition: opacity .4s, transform .4s; }
 .mm-pin.mm-flip { flex-direction: row-reverse; margin: -14px -14px 0 0; transform: translateX(-100%); }
@@ -546,7 +513,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   padding: 0 18px;
   border: 1px solid var(--mm-line);
   border-left: 3px solid var(--mm-id);
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: var(--mm-node);
   color: var(--mm-ink);
   font-size: 20px;
@@ -728,13 +695,13 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   stroke: var(--mm-accent);
   stroke-width: 2.5;
   stroke-dasharray: 1;
-  animation: mm-draw 1s ease-out both;
+  animation: mm-draw .65s ease-out both;
   pointer-events: none;
 }
 
 /* Its heads fill as it reaches them: a path drawn as its marker alone */
 :is(.mm-player, .mm-motion) .mm-now-head { fill: none; stroke-opacity: 0; pointer-events: none; animation: mm-fade-in .15s linear both; }
-:is(.mm-player, .mm-motion) .mm-now-end { animation-delay: .7s; }
+:is(.mm-player, .mm-motion) .mm-now-end { animation-delay: .45s; }
 
 :is(.mm-player, .mm-motion) .mm-datum { fill: var(--mm-accent); }
 
@@ -755,12 +722,12 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   from { opacity: 0; transform: translateY(6px); }
 }
 
-/* How a slide comes in and the one before goes out (docs/format.md, `transition`; `Slides`): shifted,
+/* How a slide comes in and the one before goes out (docs/configure/format.md, `transition`; `Slides`): shifted,
    the two pass as one strip, to the side the deck moves (`--mm-way`: 1 forward, -1 back). A layer
    moves whole: what it draws comes with it, not fading in by itself. Every leaving animation ends
    within the time the old slide stays */
-.mm-enter-shift { animation: mm-shift-in .6s cubic-bezier(.45, 0, .15, 1) both; }
-.mm-leave-shift { animation: mm-shift-out .6s cubic-bezier(.45, 0, .15, 1) both; }
+.mm-enter-shift { animation: mm-shift-in .42s cubic-bezier(.45, 0, .15, 1) both; }
+.mm-leave-shift { animation: mm-shift-out .42s cubic-bezier(.45, 0, .15, 1) both; }
 .mm-enter-fade { animation: mm-fade-in .4s ease .15s both; }
 .mm-leave-fade { animation: mm-fade-out .3s ease both; }
 .mm-leave-cards { animation: mm-fade-out .12s linear both; }
@@ -803,7 +770,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   transform-origin: 0 0;
   border: 1px solid var(--mm-line);
   border-top-color: var(--mm-id);
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: var(--mm-ground);
 }
 
@@ -824,7 +791,7 @@ html:has(.mm-embed:modal) { overflow: hidden; }
   height: max(32px, var(--mnd-target, 32px));
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: none;
   color: var(--mm-dim);
   font: 20px/1 var(--mm-font);
@@ -836,6 +803,16 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 
 .mm-card-name { display: flex; align-items: baseline; gap: .5em; min-width: 0; padding: 12px 14px 4px; font-size: 15px; line-height: 1.25; }
 .mm-card-title { min-width: 0; color: var(--mm-ink); font-weight: 700; hyphens: none; }
+/* In rows (src/cards/matrix.ts): an answer is a tile of chips, each a small card */
+.mm-answer { border-top: 1px solid var(--mm-line); border-left: 3px solid var(--mm-id); background: var(--mm-fill); }
+.mm-group.mm-answer > .mm-card-name { padding: 10px 14px 4px; font-size: calc(15px * var(--scale)); }
+.mm-blank { opacity: .55; }
+.mm-cell.mm-chip-in { justify-content: center; padding: 0 8px; border-radius: 3px; background: color-mix(in oklch, var(--mm-id) 9%, var(--mm-ground)); }
+.mm-cell.mm-chip-in > .mm-card-name { align-items: center; padding: 0; font-size: calc(13px * var(--scale)); line-height: calc(17px * var(--scale)); }
+.mm-chip-in > .mm-card-name .mm-card-names { min-width: 0; }
+.mm-chip-in > .mm-card-name .mm-card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; }
+.mm-chip-in .mm-card-mark { display: none; }
+.mm-chip-in > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--n); overflow: hidden; margin: 0; color: var(--mm-dim); font-size: calc(12px * var(--scale)); line-height: 1.4; }
 .mm-tally { flex: none; color: var(--mm-dim); font-size: 13px; }
 
 .mm-group,
@@ -904,11 +881,22 @@ html:has(.mm-embed:modal) { overflow: hidden; }
 .mm-chips li.mm-more { background: none; color: var(--mm-dim); }
 
 /* The visuals (src/cards/arrange.ts): one card in each, only what is between and in front of them new */
-.mm-next { position: absolute; width: 9px; height: 9px; margin: -5px 0 0 -7px; border: solid var(--mm-dim); border-width: 2px 2px 0 0; transform: rotate(45deg); }
-.mm-next-down { margin: -8px 0 0 -5px; transform: rotate(135deg); }
+.mm-next { position: absolute; width: 9px; height: 9px; margin: -5px 0 0 -5px; border: solid var(--mm-dim); border-width: 2px 2px 0 0; transform: rotate(var(--turn)) translateX(-2px) rotate(45deg); }
+.mm-time-line { position: absolute; box-sizing: border-box; border: solid var(--mm-line); border-width: 2px 0 0 2px; }
+.mm-time-mark { position: absolute; width: 10px; height: 10px; margin: -4px 0 0 -4px; background: var(--mm-id, var(--mm-dim)); }
+.mm-time { position: absolute; overflow: hidden; color: var(--mm-ink); font-size: 15px; font-weight: 700; line-height: 1.25; }
+.mm-axis { position: absolute; right: 0; bottom: 0; display: flex; gap: 12px; align-items: center; height: 24px; color: var(--mm-dim); font-size: 14px; }
+.mm-axis i { flex: 1; height: 1px; background: var(--mm-line); }
+.mm-axis-up { top: 0; right: auto; left: 0; width: 24px; height: auto; writing-mode: vertical-rl; transform: rotate(180deg); }
+.mm-axis-up i { width: 1px; height: auto; }
+/* A card that opens with a picture wears it over its name */
+.mm-cell > .mm-shot { flex: none; display: block; width: 100%; max-width: none; height: calc((100% - 44px) * .6); margin: 0; border: 0; border-radius: 0; object-fit: cover; object-position: top; }
+.mm-bare > .mm-shot { height: calc(100% - 52px); }
+.mm-read .mm-shot { display: block; max-width: 100%; max-height: 46vh; margin: 0 0 .8em; border-radius: 4px; }
 .mm-step { flex: none; color: var(--mm-id); font-weight: 700; }
 .mm-words > .mm-figure { margin: 0 0 .1em; color: var(--mm-ink); font-size: 2em; font-weight: 700; line-height: 1.2; }
 .mm-as-numbers .mm-words > .mm-figure { font-size: 2.6em; }
+.mm-figure small { color: var(--mm-dim); font-size: .45em; font-weight: 500; }
 .mm-as-numbers > .mm-scene-body > .mm-cell > .mm-card-name .mm-card-title { font-weight: 500; }
 .mm-bar-of { height: 6px; margin: .3em 0 .9em; border-radius: 3px; background: linear-gradient(var(--mm-id), var(--mm-id)) 0 / calc(var(--share) * 100%) 100% no-repeat color-mix(in oklch, var(--mm-ink) 8%, transparent); }
 
@@ -946,7 +934,7 @@ li.mm-ghost { color: transparent; }
 .mm-words strong { color: var(--mm-ink); }
 .mm-words a { color: var(--mm-accent); }
 .mm-words code { font: .9em ui-monospace, monospace; }
-.mm-words pre { padding: .6em .8em; overflow: auto; border-radius: 6px; background: color-mix(in oklch, var(--mm-ink) 6%, transparent); line-height: 1.45; }
+.mm-words pre { padding: .6em .8em; overflow: auto; border-radius: var(--mnd-radius-sm, 6px); background: color-mix(in oklch, var(--mm-ink) 6%, transparent); line-height: 1.45; }
 .mm-words table { border-collapse: collapse; font-size: .92em; }
 .mm-words :is(th, td) { padding: .3em .7em; border: 1px solid var(--mm-line); text-align: left; }
 
@@ -1018,7 +1006,7 @@ li.mm-ghost { color: transparent; }
   place-items: center;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: var(--mm-ground);
 }
 
@@ -1137,7 +1125,7 @@ div.mm-panel-art { cursor: auto; }
 .mm-panel-nav button {
   padding: 5px 12px;
   border: 1px solid var(--mm-line);
-  border-radius: 6px;
+  border-radius: var(--mnd-radius-sm, 6px);
   background: none;
   color: inherit;
   font: inherit;
@@ -1169,7 +1157,7 @@ div.mm-panel-art { cursor: auto; }
   height: auto;
   padding: 20px 24px;
   border: 1px solid var(--mm-line);
-  border-radius: 8px;
+  border-radius: var(--mnd-radius, 8px);
 }
 
 .mm-problems .mm-title {
@@ -1185,19 +1173,14 @@ div.mm-panel-art { cursor: auto; }
   font: 13px/1.6 ui-monospace, monospace;
 }
 
-/* One line holds the title and the trail only when there is room for both */
-
-@container mm-player (max-width: 600px) {
-  .mm-bar:not(.mm-two) .mm-deck-title { flex: 1; }
-  .mm-bar:not(.mm-two) .mm-trail { display: none; }
-}
-
 /* A narrow player (a phone, or a column): less room kept round the text */
 
 @container mm-player (max-width: 520px) {
   .mm-bar { gap: 8px; padding: 6px 8px 6px 16px; }
-  .mm-bar.mm-two { gap: 4px 8px; }
   .mm-trail > :nth-last-child(n+3) { display: none; }
+  /* The dots under a slide say its place */
+  .mm-place { display: none; }
+  .mm-word-button > span { position: absolute; clip-path: inset(50%); }
   .mm-cards { margin: 4px 12px; }
   .mm-read { padding: 4px 14px 14px; }
   .mm-caption { padding: 4px 16px 14px; }
@@ -1207,15 +1190,10 @@ div.mm-panel-art { cursor: auto; }
   .mm-slides .mm-slide-body { font-size: clamp(15px, 5.6cqh, 18px); }
 }
 
-/* A short window (a phone on its side): the bar on one line without its trail, a smaller caption */
+/* A short window (a phone on its side): a smaller bar and caption */
 
 @media (max-height: 500px) {
-  .mm-bar.mm-two { display: flex; padding-block: 4px; }
-  .mm-two .mm-deck-title { flex: 1; font-size: 15px; }
-  .mm-two .mm-trail { display: none; }
-  .mm-two .mm-tools { order: 1; }
-  .mm-two::after { display: none; }
-  .mm-two + .mm-overview { border-top: 1px solid color-mix(in oklch, var(--mm-line) 60%, transparent); }
+  .mm-bar { padding-block: 4px; }
   .mm-full > .mm-caption { padding-block: 4px; }
   .mm-full .mm-title { margin-bottom: 0; font-size: 20px; }
   .mm-full .mm-text { font-size: 15px; }

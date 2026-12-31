@@ -13,6 +13,15 @@
       "import": "./dist/lib/colormap.js",
       "require": "./dist/lib/colormap.cjs"
     },
+    "./library": {
+      "types": "./dist/lib/library/index.d.ts",
+      "import": "./dist/lib/library.js"
+    },
+    "./library.css": "./src/library/library.css",
+    "./wipe": {
+      "types": "./dist/lib/player/Wipe.d.ts",
+      "import": "./dist/lib/wipe.js"
+    },
     "./style.css": "./dist/lib/style.css",
     "./theme.css": "./src/theme.css"
   },
@@ -21,7 +30,8 @@
   },
   "files": [
     "dist/lib",
-    "src/theme.css"
+    "src/theme.css",
+    "src/library/library.css"
   ],
   "sideEffects": [
     "*.css"

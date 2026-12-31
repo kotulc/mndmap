@@ -1,5 +1,6 @@
 ---
 title: Publish as pages
+moved_from: /pages/
 description: Turn a deck into pages with pictures, from the command line
 ---
 

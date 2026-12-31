@@ -26,7 +26,7 @@ export function placed(deck: Deck, base: string, root = ""): Deck {
   return {
     ...deck, ...(deck.cover && { cover: at(deck.cover) }),
     slides: deck.slides.map((s) => ({
-      ...s, ...(s.figure && { figure: { ...s.figure, src: at(s.figure.src) } }), ...(s.link && { link: { ...s.link, url: at(s.link.url) } }),
+      ...s, nodes: s.nodes.map((n) => n.body.includes("![") ? { ...n, body: n.body.replace(/(!\[[^\]]*\]\(\s*)([^)\s]+)/g, (_, open: string, src: string) => open + at(src)) } : n), ...(s.figure && { figure: { ...s.figure, src: at(s.figure.src), ...(s.figure.before && { before: at(s.figure.before) }) } }), ...(s.link && { link: { ...s.link, url: at(s.link.url) } }),
     })),
   };
 }

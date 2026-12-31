@@ -1,0 +1,61 @@
+/* The library (Library.tsx), in the suite's tokens; its columns are those of a site's page (mndsite `styles/frame.css`), so
+   going from a page into an app moves nothing. */
+.mnd-library { --side: 14.5rem; --pad: 1.5rem; --gap: 1.5rem; box-sizing: border-box; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 0 var(--gap); height: 100%; overflow: auto; padding: 0 var(--pad); background: var(--mnd-ground); color: var(--mnd-ink); font: 1rem/1.5 var(--mnd-font); }
+.mnd-library :is(ul, h1, h2, h3, p) { margin: 0; padding: 0; list-style: none; }
+.mnd-library button { font: inherit; color: inherit; text-align: left; border: 0; background: none; cursor: pointer; }
+.mnd-library :is(a, button):focus-visible { outline: 2px solid var(--mnd-accent); outline-offset: 2px; }
+.mnd-library > nav { position: sticky; top: 0; align-self: start; box-sizing: border-box; min-height: 100%; padding: 1.5rem 0; border-right: 1px solid var(--mnd-line); }
+.mnd-library > nav h3 { margin-bottom: .25rem; color: var(--mnd-dim); font-size: .8125rem; font-weight: 600; }
+.mnd-library > nav ul + h3 { margin-top: 1.5rem; }
+.mnd-library > nav button { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; width: calc(100% + .65rem); margin-left: -.65rem; padding: .45rem .65rem; border-radius: var(--mnd-radius-sm, 4px); font-size: .875rem; font-weight: 600; }
+.mnd-library > nav button:hover { background: var(--mnd-fill); }
+.mnd-library > nav [aria-current] { background: var(--mnd-wash); color: var(--mnd-accent); }
+.mnd-library > main { min-width: 0; padding: 1.375rem 0 3rem; }
+.mnd-library > main > .mnd-crumbs { margin-bottom: .5rem; }
+.mnd-library > main > header { margin-bottom: 1.5rem; }
+.mnd-library h1 { font-size: 1.75rem; line-height: 1.25; font-weight: 700; }
+.mnd-library > main > header > p { margin-top: .25rem; color: var(--mnd-dim); }
+.mnd-library .mnd-library-about { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; }
+.mnd-library a { color: var(--mnd-accent); text-decoration: none; }
+.mnd-library a:hover { text-decoration: underline; }
+.mnd-library-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.mnd-library-items > li { display: grid; }
+.mnd-library-items button { display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: .15rem 0; overflow: hidden; padding: 0 0 .85rem; border: 1px solid var(--mnd-line); border-radius: var(--mnd-radius, 6px); background: var(--mnd-fill); }
+.mnd-library-items button:hover { border-color: var(--mnd-accent); }
+.mnd-library-items button > :not(.mnd-library-art) { padding-inline: 1rem; }
+.mnd-library-items b { font-size: 1rem; }
+.mnd-library-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--mnd-dim); font-size: .875rem; }
+.mnd-library-items small { margin-top: .35rem; color: var(--mnd-dim); font-size: .8125rem; }
+.mnd-library section > h2 { margin-bottom: .75rem; font-size: 1.0625rem; }
+.mnd-library section + section { margin-top: 2.25rem; }
+/* A thing known by its icon: a block, with the edge a card of its kind has everywhere */
+.mnd-library-items.marked { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.mnd-library-items.marked button { grid-template: auto auto 1fr / 1fr auto; padding: .75rem .9rem; border-left: 3px solid var(--own, var(--mnd-stroke)); }
+.mnd-library-items.marked button > :not(.mnd-library-mark) { grid-column: 1; padding: 0; }
+.mnd-library-items.marked button > .mnd-library-text { grid-column: 1 / -1; }
+.mnd-library-items .mnd-library-mark { grid-area: 1 / 2; padding: 0 0 0 .75rem; color: var(--own, var(--mnd-dim)); }
+/* One with a picture too: its picture over it, and its name on one line */
+.mnd-library-items.seen button { grid-template: auto auto 1fr / 1fr auto; padding: 0 0 .7rem; }
+.mnd-library-items.seen button > .mnd-library-art { grid-area: 1 / 1 / auto / -1; margin-bottom: .6rem; }
+.mnd-library-items.seen .mnd-library-mark { grid-area: 2 / 2; padding: 0 .75rem 0 .5rem; }
+.mnd-library-items.marked.seen button > :is(b, small) { grid-column: 1; padding-left: .75rem; }
+.mnd-library-items.seen button > b { grid-row: 2; overflow: hidden; font-size: .9375rem; text-overflow: ellipsis; white-space: nowrap; }
+.mnd-library-items.seen button > small { margin-top: 0; }
+.mnd-library-mark > svg { display: block; width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mnd-library-art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: .75rem; overflow: hidden; border-bottom: 1px solid var(--mnd-line); background: var(--mnd-ground); }
+.mnd-library-art > :is(svg, img) { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; }
+.mnd-library-art > svg { padding: .75rem; }
+.mnd-library-art > img { object-fit: cover; object-position: top; }
+.mnd-library-art > h2 { margin: 0; padding: 0 1.5rem; font-size: 1.15rem; text-align: center; }
+.mnd-library-art[aria-busy]::after { content: ""; width: 45%; height: 2px; background: var(--mnd-line); }
+.mnd-library .mnd-library-more { margin-top: 2rem; color: var(--mnd-dim); font-size: .875rem; }
+.mnd-library-more button { padding: 0; color: var(--mnd-accent); }
+.mnd-library-more button:hover { text-decoration: underline; }
+@media (width >= 1280px) { .mnd-library { --gap: 3rem; } }
+@media (width < 768px) {
+  .mnd-library { --pad: 1rem; display: block; }
+  .mnd-library > nav { position: static; display: flex; align-items: center; gap: .5rem; min-height: 0; margin-inline: calc(-1 * var(--pad)); padding: .5rem var(--pad); overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--mnd-line); }
+  .mnd-library > nav h3 { display: none; }
+  .mnd-library > nav ul { display: flex; flex: none; gap: .25rem; }
+  .mnd-library > nav button { width: auto; min-height: 2.5rem; align-items: center; margin: 0; white-space: nowrap; }
+}

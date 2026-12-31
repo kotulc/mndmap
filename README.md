@@ -6,9 +6,9 @@ across slides moves to its new place, builds reveal one thing at a time, and the
 what matters. A React library on React Flow, a static app that plays any deck, and a CLI; and the
 mnd suite's one look (`mndmap/theme.css`), shared with mndsite and mndflow ([docs/suite.md](docs/suite.md)).
 
-[VISION.md](VISION.md) says where this is going; [PLAN.md](PLAN.md) what exists and what is next;
-[docs/format.md](docs/format.md) is the deck format, [docs/embedding.md](docs/embedding.md) how a
-page plays one, [docs/pages.md](docs/pages.md) how a deck becomes pages a site builds.
+[VISION.md](VISION.md) says where this is going;
+[docs/configure/format.md](docs/configure/format.md) is the deck format, [docs/advanced/embedding.md](docs/advanced/embedding.md) how a
+page plays one, [docs/advanced/pages.md](docs/advanced/pages.md) how a deck becomes pages a site builds.
 
 ````markdown
 # How mndsite builds
@@ -85,7 +85,7 @@ after its title. Nothing is kept in the browser: a reload drops an opened file a
 ## The site
 
 The docs and the app, published with [mndsite](https://github.com/kotulc/mndsite) on every push to
-`main` (`.github/workflows/pages.yml`). Settings are in `mndsite.yaml`; `docs/play.md` shows the app,
+`main` (`.github/workflows/pages.yml`). Settings are in `mndsite.yaml`; `docs/home.md` shows the app,
 which is built into `site/assets/` and ignored by Git. A page in `docs/` with `status: draft` is not
 published.
 
