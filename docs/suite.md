@@ -15,7 +15,8 @@ Five projects, each useful alone. This page says what they share, for whoever ch
 | **MndMap** | Plays presentations. Owns the shared look (`mndmap/theme.css`) and the library both apps open on (`mndmap/library`) |
 | **MndFlow** | Draws a system from its cards. Owns the icons (`@mnd/glyphs`) and the reading of cards (`@mnd/cards`) |
 | **MndSite** | Builds a site from Markdown, with cards and presentations in it |
-| **MndFeed** | Indexes the sites: search, activity and tags |
+| **MndHub** | Brings the sites together: search, activity, tags and a map of it all |
+| **MndFeed** | Optional: answers the same live |
 | **MndSpace** | Serves them together, and is their home |
 
 ## What depends on what
