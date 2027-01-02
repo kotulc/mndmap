@@ -1443,6 +1443,7 @@ function system_of_pages({ title, description, pages }) {
     const up = path.includes("/") ? put(path.slice(0, path.lastIndexOf("/"))) : void 0;
     const p = listed2.get(path);
     const ink = up?.ink ?? { colour: turn++ % 8 + 1 };
+    const away = p?.away ?? (p?.links ?? []).filter((l) => /^https?:/.test(l)).map((url) => ({ url }));
     const card = {
       ...blank(),
       id: free(path),
@@ -1454,6 +1455,8 @@ function system_of_pages({ title, description, pages }) {
       sections: [...p?.sections ?? []],
       tags: [...p?.tags ?? []],
       ...p?.desc && { description: p.desc },
+      ...p?.holds && { holds: p.holds },
+      ...away.length && { away: [...away] },
       ...p && { page: path ? `${path}/` : "./" },
       ...up && { parent: up.id }
     };
@@ -1484,7 +1487,8 @@ function weights(cards) {
     if (had !== void 0) return had;
     const kids = c.kids.flatMap((k) => by.get(k) ?? []);
     const unread = c.pages && !kids.some((k) => k.is === "page") ? c.pages.count * words2() : 0;
-    const n = kids.reduce((sum, k) => sum + weigh(k), unread) || words2(c.size);
+    const held = kids.reduce((sum, k) => sum + weigh(k), unread);
+    const n = kids.some((k) => k.is !== "section") && held || unread || words2(c.size);
     out.set(c.id, n);
     return n;
   };
@@ -1494,7 +1498,13 @@ function weights(cards) {
 var TOP = 6;
 function outline(pages) {
   const size = weights(pages.cards);
+  const away = /* @__PURE__ */ new Map();
+  for (const c of pages.cards) for (const { url } of c.away ?? []) {
+    const name = url.replace(/^https?:\/\/(www\.)?/, "").split(/[/?#]/)[0];
+    away.set(name, (away.get(name) ?? 0) + 1);
+  }
   return {
+    away: [...away].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, TOP),
     count: pages.cards.filter((c) => c.page).length,
     top: pages.cards.filter((c) => !c.parent).map((c) => ({ name: c.name, size: Math.round(size.get(c.id)) })).sort((a, b) => b.size - a.size).slice(0, TOP)
   };

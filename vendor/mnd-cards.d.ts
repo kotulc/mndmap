@@ -13,9 +13,12 @@ type Said = {
     label: string;
     back?: true;
 };
+/** `size` and `holds` are of a page's: its length in words, and how many of each kind of block it has. */
 type Section = {
     title: string;
     body: string;
+    size?: number;
+    holds?: Record<string, number>;
 };
 type Card = {
     id: string;
@@ -146,14 +149,22 @@ type Entry = Omit<Card, "relations" | "color" | "status" | "icon" | "part_of" | 
     outside?: true;
     /** Its page, from the system's own address, where a site publishes one. */
     page?: string;
-    /** A page of the card it is inside and no card itself, and its length in words; on a card, what pages it has. */
-    is?: "page";
+    /** A page of the card it is inside, or a section of a page, and no card itself, and its length in words; on a card, what pages it has. */
+    is?: "page" | "section";
     size?: number;
     pages?: Pages;
+    /** On a page or a section of one: how many of each kind of block it is made of, such as `table`; and the places elsewhere a page links to. */
+    holds?: Record<string, number>;
+    away?: Away[];
     /** How many slides the walk through what it holds has, for a tool that plays one; `deck` is a page of its author's. */
     slides?: number;
 };
-/** A card's pages before they are read: how many, the largest by name, and the system they are (`system_of_pages`),
+/** A link that leads out of the site. */
+type Away = {
+    url: string;
+    name?: string;
+};
+/** A card's pages before they are read: how many, the largest by name, the sites they link to most (`away`), and the system they are (`system_of_pages`),
  *  at an address from the system's own. */
 type Pages = {
     at: string;
@@ -161,6 +172,10 @@ type Pages = {
     top: {
         name: string;
         size: number;
+    }[];
+    away?: {
+        name: string;
+        count: number;
     }[];
 };
 /** How two cards are joined: `said`, a relation one of them states; `data`, what one gives and the other
@@ -315,7 +330,8 @@ declare function deck_of(system: System, { source }?: {
  *  made whole enough to draw. */
 
 /** A page by its address in the site, `/guide/start`; `links` are addresses in the same site, `size` its words,
- *  `sections` its headings with an opening line each, `folder` what the folder it opens is called (else the folder's own name: an index is often only "Overview"). */
+ *  `sections` its headings with an opening line each, `folder` what the folder it opens is called (else the folder's own name: an index is often only "Overview"),
+ *  `holds` how many of each kind of block it has, and `away` what it links to elsewhere, else those of `links` that are whole addresses. */
 type Page = {
     url: string;
     name: string;
@@ -323,11 +339,10 @@ type Page = {
     tags?: string[];
     links?: string[];
     size?: number;
-    sections?: {
-        title: string;
-        body: string;
-    }[];
+    sections?: Section[];
     folder?: string;
+    holds?: Record<string, number>;
+    away?: Away[];
 };
 declare function system_of_pages({ title, description, pages }: {
     title: string;
@@ -336,8 +351,8 @@ declare function system_of_pages({ title, description, pages }: {
 }): System;
 /** How large each card is drawn on a map: by the words of all it holds, pages not yet fetched too. */
 declare function weights(cards: readonly Entry[]): Map<string, number>;
-/** What a card says of the pages in it before they are fetched: how many, and the largest, by what each holds. */
-declare function outline(pages: System): Pick<Pages, "count" | "top">;
+/** What a card says of the pages in it before they are fetched: how many, the largest, by what each holds, and where they link to most. */
+declare function outline(pages: System): Pick<Pages, "count" | "top" | "away">;
 /** `pages` put inside the card `holder`, or at the top of a system that no one card holds. */
 declare function with_pages(system: System, holder: string | undefined, pages: System): System;
 /** **A graph from anywhere, as a system**: `cards` with a `name` or an `id`, and `lines` with `from` and `to`, are
@@ -370,4 +385,4 @@ declare function key(name: string): string;
 declare function thing(text: string): string;
 
 export { COLORS, ICONS, PLAIN_LOOK, SHOWN, STANDARD, VERBS, around, deck_of, find_card, flow_of, front, graph_of, icon_of, ink_of, is_card_file, is_deck, is_look, is_of, is_relations, join, key, layer, no_card, noted, outline, read_cards, read_look, read_relations, read_system, related, relation_of, relations_file, rule_for, scene, short, slides_in, slug, squared, status_of, system_of_pages, thing, usual_icon, weights, with_pages };
-export type { Box, Card, End, Entry, File, FolderOptions, Found, Ink, Key, Line, Look, Note, Page, Pages, Relation, Rule, Said, Scene, Section, Shown, System };
+export type { Away, Box, Card, End, Entry, File, FolderOptions, Found, Ink, Key, Line, Look, Note, Page, Pages, Relation, Rule, Said, Scene, Section, Shown, System };
