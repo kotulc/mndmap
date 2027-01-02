@@ -21,6 +21,9 @@ const FEW = 4;
 const MARGIN = 8;
 const HEAD = 44;
 
+// A card lower than this is its name on one line, smaller, with no icon
+const LOW = 100;
+
 const INK = "var(--mm-ink, var(--site-gray-900, currentColor))";
 const LINE = "var(--mm-line, color-mix(in oklab, currentColor 25%, transparent))";
 const FILL = "var(--mm-fill, color-mix(in oklab, currentColor 4%, transparent))";
@@ -81,12 +84,13 @@ function card(of: Tree, entry: Entry, { x, y, w, h }: Box, places: Map<string, B
   const room = { x: x + 14, w: Math.max(0, w - 26), end: y + h - 8 };
 
   // The name, on one line over tiles, else wrapped; under it its status and kind; its icon at the right, beside both
-  const size = entry.plain ? 14 : answer ? TYPE.name * lined.scale : 18;
+  const small = !box && !answer && h < LOW;
+  const size = entry.plain ? 14 : answer ? TYPE.name * lined.scale : small ? 14 : 18;
   const kind = escape(entry.kind ?? "");
   const worn = !!(kind || entry.status);
-  const px = !entry.icon ? 0 : worn && !box ? 36 : 20;
+  const px = !entry.icon || small ? 0 : worn && !box ? 36 : 20;
   const beside = box && worn ? (entry.status ? 18 : 0) + wide(kind, 12) + 12 : 0;
-  const names = wrap(escape(entry.title), room.w - (px && px + 10) - beside, box ? 1 : 3, size, true);
+  const names = wrap(escape(entry.title), room.w - (px && px + 10) - beside, box || small ? 1 : 3, size, true);
   const shot = entry.picture && !box && h > 150 ? Math.round((h - 44) * (entry.said || entry.tags || entry.kids.length ? .6 : .92)) : 0;
   let at = y + shot + (entry.plain ? 4 : 10);
   const drawn = names.map((n) => text(n, room.x, (at += 24) - 6, { size, colour: INK, bold: true, ...(entry.plain && { faded: true }) }));

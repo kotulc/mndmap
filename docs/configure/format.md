@@ -124,7 +124,7 @@ Models a system as blocks and relations.         <- what it says
 
 | | |
 |---|---|
-| what it draws | its cards tiled to fill the stage, in reading order, larger where they say more; a card holding others shows them as tiles where their text fits, else names them in chips |
+| what it draws | its cards in reading order, all one size and no larger than they read well at; a card holding others shows them as small cards inside where they fit, else names them in chips |
 | opening one | a click, a tap, or ↓ ↑ and Enter: the stage zooms into it; a card holding none shows its words large; the ground, ×, Esc or Backspace goes back out, one level at a time |
 | → and ← | still step the deck, from any depth |
 | chips | a card's own cards, named in outlined chips where their tiles don't fit; tiles are filled, chips outlined, all one size in a scene; a chip's name that doesn't fit is cut short (…); a tile's or open card's words that don't fit end on a whole line, fading |

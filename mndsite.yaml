@@ -11,7 +11,7 @@ components: ./site/components
 assets: ./site/assets
 cards: { from: ./cards, explorer: "https://kotulc.github.io/mndflow/" }  # Explored in MndFlow
 network: https://mndspace.io/  # One search over the suite
-hub: { title: MndSpace, url: "https://mndspace.io/hub/" }
+hub: { title: MndSpace, url: "https://mndspace.io/blog/" }
 
 # The library, which is the front page, then the same four folders as every project's docs, from first steps to details
 nav_order:

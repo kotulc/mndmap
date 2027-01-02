@@ -71,9 +71,9 @@ Cards can also be written on the slide as `###` headings, in place of a `cards` 
 | `links` | how things connect | cards in files, with links between them |
 | `flow` | what goes in, what each passes on and what comes out | [system cards](/configure/system-cards) with `inputs` and `outputs` |
 | `around` | one card and everything it works with: `of: payments` | [system cards](/configure/system-cards) |
-| `map` | everything in a system, the larger the more there is in it | system cards |
+| `map` | everything in a system: a card for each part, with what it holds inside | system cards |
 | `plot`, `figure` | numbers, and pictures: [Plots and figures](/configure/plots) | a table or a CSV file; a picture |
-| `cards` | everything at once, sized by how much it says | |
+| `cards` | everything at once, each card with those it holds inside | |
 
 ## Matrix [#matrix]
 

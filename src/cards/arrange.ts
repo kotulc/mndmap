@@ -1,6 +1,6 @@
 /** The visuals: ways to arrange one set of cards on a slide, by the slide's `layout`. Each gives every
  *  card its box and nothing else, so a card looks and opens the same in all of them, and a slide goes
- *  from one to another by one word (docs/configure/visuals.md). `cards`, the treemap, is `tiles.ts`. */
+ *  from one to another by one word (docs/configure/visuals.md). `cards`, each with what it holds, is `tiles.ts`. */
 import type { Box } from "../layout";
 import { rowed, type Rows } from "./matrix";
 import type { Tree } from "./tree";
@@ -34,7 +34,7 @@ const HELD = 58;
 /** The box of every card the slide holds, and of the cards in those that show theirs, in `w` by `h`. */
 export function arrange(of: Tree, visual: Visual, w: number, h: number): Map<string, Box> {
   const ids = of.entries.get(of.root)!.kids;
-  if (of.rows) return in_rows(of, w, h)?.boxes ?? grid(ids, w, h, SHAPE);
+  if (of.rows) return in_rows(of, w, h)?.boxes ?? grid(ids, w, h);
   if (visual === "layers") return layers(of, ids, w, h);
   if (visual === "steps") return steps(ids, w, h);
   if (visual === "profile") return profile(of, ids, w, h);
@@ -42,24 +42,27 @@ export function arrange(of: Tree, visual: Visual, w: number, h: number): Map<str
   if (visual === "timeline") return timeline(ids, w, h);
   if (visual === "cycle") return cycle(ids, w, h);
   if (visual === "matrix") return matrix(of, ids, w, h);
-  return grid(ids, w, h, visual === "numbers" ? 1.3 : SHAPE);
+  return grid(ids, w, h, visual === "numbers" ? { shape: 1.3 } : {});
 }
 
 
+/** How a grid is laid: the shape its cards are nearest, the gap between them, the widest they are, whether they start at the top, and how tall one is for its width. */
+type Grid = { shape?: number; gap?: number; wide?: number; high?: boolean; tall?: (cw: number) => number };
+
 /** Rows of equal cards, in the count of columns that keeps them nearest `shape` and leaves the fewest
- *  places empty; no taller than their width needs. */
-function grid(ids: string[], w: number, h: number, shape: number, gap = GAP): Map<string, Box> {
+ *  places empty; no taller than their width needs, or as `tall` has it. */
+export function grid(ids: string[], w: number, h: number, { shape = SHAPE, gap = GAP, wide = Infinity, high = false, tall = (cw) => cw / shape * 1.35 }: Grid = {}): Map<string, Box> {
   const n = ids.length;
   const size = (cols: number) => {
     const rows = Math.ceil(n / cols);
-    const cw = (w - gap * (cols - 1)) / cols;
-    return { cols, rows, cw, ch: Math.min((h - gap * (rows - 1)) / rows, cw / shape * 1.35) };
+    const cw = Math.min(wide, (w - gap * (cols - 1)) / cols);
+    return { cols, rows, cw, ch: Math.min((h - gap * (rows - 1)) / rows, tall(cw)) };
   };
   const cost = (s: ReturnType<typeof size>) => Math.abs(Math.log(s.cw / s.ch / shape))
     + (s.cols * s.rows - n) * .2 + (s.cw < NARROW && s.cols > 1 ? 5 : 0) + (1 - s.cw * s.ch * n / (w * h)) * 1.5;
   const { cols, rows, cw, ch } = Array.from({ length: n }, (_, i) => size(i + 1)).reduce((a, b) => cost(b) < cost(a) ? b : a);
-  const top = (h - rows * ch - gap * (rows - 1)) / 2;
-  return new Map(ids.map((id, i) => [id, { x: (i % cols) * (cw + gap), y: top + Math.floor(i / cols) * (ch + gap), w: cw, h: ch }]));
+  const [left, top] = [(w - cols * cw - gap * (cols - 1)) / 2, high ? 0 : (h - rows * ch - gap * (rows - 1)) / 2];
+  return new Map(ids.map((id, i) => [id, { x: left + (i % cols) * (cw + gap), y: top + Math.floor(i / cols) * (ch + gap), w: cw, h: ch }]));
 }
 
 
@@ -73,7 +76,7 @@ function steps(ids: string[], w: number, h: number): Map<string, Box> {
   }
   const ch = (h - ARROW * (n - 1)) / n;
   if (h > w && ch >= 60) return new Map(ids.map((id, i) => [id, { x: 0, y: i * (ch + ARROW), w, h: ch }]));
-  return grid(ids, w, h, SHAPE, ARROW);
+  return grid(ids, w, h, { gap: ARROW });
 }
 
 
@@ -117,7 +120,7 @@ function cycle(ids: string[], w: number, h: number): Map<string, Box> {
   const deep = Math.min((short - ARROW) / 2, upright ? Infinity : 230);
   const top = (short - deep * 2 - ARROW) / 2;
   const across = (count: number) => (long - ARROW * (count - 1)) / count;
-  if (upright ? deep < NARROW * .8 || across(near) < 60 : across(near) < NARROW) return grid(ids, w, h, SHAPE, ARROW);
+  if (upright ? deep < NARROW * .8 || across(near) < 60 : across(near) < NARROW) return grid(ids, w, h, { gap: ARROW });
   return new Map(ids.map((id, i) => {
     const back = i >= near;
     const count = back ? n - near : near;
@@ -140,17 +143,24 @@ function matrix(of: Tree, ids: string[], w: number, h: number): Map<string, Box>
   ids.slice(0, 4).forEach((id, i) => {
     const b = { x: x + (i % 2) * (cw + GAP), y: Math.floor(i / 2) * (ch + GAP), w: cw, h: ch };
     out.set(id, b);
-    const held = of.entries.get(id)!.kids;
-    const cols = Math.max(1, Math.min(held.length, Math.floor((cw - PAD * 2 + GAP) / (NARROW + GAP))));
-    const rows = Math.ceil(held.length / cols);
-    const head = told(of, id, cw);
-    const kh = Math.min(120, (ch - head - PAD - GAP * (rows - 1)) / rows);
-    // Too low to read, they are named in it
-    if (!held.length || kh < 44) return;
-    const kw = (cw - PAD * 2 - GAP * (cols - 1)) / cols;
-    held.forEach((k, j) => out.set(k, { x: b.x + PAD + (j % cols) * (kw + GAP), y: b.y + head + Math.floor(j / cols) * (kh + GAP), w: kw, h: kh }));
+    for (const [k, box] of within(of, id, b, 120).boxes) out.set(k, box);
   });
   return out;
+}
+
+
+/** The cards `id` holds, in its box `b`, in rows of equal cards at most `most` tall, and how `tall` the box is that holds them so.
+ *  None where they would be too low to read: they are named in it. */
+export function within(of: Tree, id: string, b: Box, most: number): { boxes: Map<string, Box>; tall: number } {
+  const held = of.entries.get(id)!.kids;
+  if (!held.length) return { boxes: new Map(), tall: 0 };
+  // No more across than the rows need, so each is as wide as it can be
+  const rows = Math.ceil(held.length / Math.max(1, Math.floor((b.w - PAD * 2 + GAP) / (NARROW * .8 + GAP))));
+  const cols = Math.ceil(held.length / rows);
+  const head = told(of, id, b.w);
+  const round = head + PAD + GAP * (rows - 1);
+  const [kw, kh] = [(b.w - PAD * 2 - GAP * (cols - 1)) / cols, Math.min(most, (b.h - round) / rows)];
+  return { tall: round + most * rows, boxes: new Map(kh < 44 ? [] : held.map((k, j) => [k, { x: b.x + PAD + (j % cols) * (kw + GAP), y: b.y + head + Math.floor(j / cols) * (kh + GAP), w: kw, h: kh }])) };
 }
 
 
